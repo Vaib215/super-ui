@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>Super UI Showreel</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1080px; height: 1920px; background: #0a0a0b; overflow: hidden; }
+      body { font-family: "Inter", system-ui, sans-serif; color: #111; -webkit-font-smoothing: antialiased; }
+
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+      }
+
+      /* Global full-bleed dark background (safe pattern per HF core rules) */
+      .bg {
+        position: absolute; inset: 0;
+        background: radial-gradient(120% 60% at 50% 0%, #16161a 0%, #0a0a0b 55%, #050506 100%);
+      }
+
+      /* Scene stage — each clip is absolutely positioned over the whole frame */
+      .clip {
+        position: absolute; inset: 0;
+        display: flex; align-items: center; justify-content: center;
+      }
+
+      /* Card container used by every component scene */
+      .card {
+        position: relative;
+        width: 880px;
+        background: #ffffff;
+        border-radius: 44px;
+        box-shadow: 0 60px 120px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.06);
+        padding: 56px 56px 64px;
+        color: #111;
+      }
+      .card-eyebrow {
+        font-size: 24px; font-weight: 700; letter-spacing: 0.28em;
+        text-transform: uppercase; color: #8a8a90;
+        margin-bottom: 40px;
+      }
+
+      /* ============ Scene 1 — Title ============ */
+      .s1-wrap { flex-direction: column; gap: 40px; }
+      .s1-mark { color: #fff; font-weight: 900; font-size: 220px; letter-spacing: -0.03em; line-height: 0.9; }
+      .s1-word { display: inline-block; }
+      .s1-sub { color: #b6b6bc; font-size: 34px; font-weight: 500; letter-spacing: 0.02em; text-align: center; }
+
+      /* ============ Scene 2 — Buttons ============ */
+      .s2-stack { display: flex; flex-direction: column; gap: 28px; align-items: stretch; }
+      .btn {
+        height: 96px; border-radius: 48px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 34px; font-weight: 700;
+        will-change: transform, background-color;
+      }
+      .btn-filled { background: #111; color: #fff; }
+      .btn-secondary { background: #F1F1F3; color: #111; }
+      .btn-link {
+        background: transparent; color: #111; text-decoration: underline;
+        text-underline-offset: 8px; text-decoration-thickness: 3px;
+      }
+
+      /* ============ Scene 3 — Input ============ */
+      .s3-field {
+        position: relative;
+        border: 2px solid #E2E2E5; border-radius: 22px;
+        padding: 24px 32px 26px;
+      }
+      .s3-label { font-size: 22px; font-weight: 600; color: #6b6b71; margin-bottom: 10px; letter-spacing: 0.02em; }
+      .s3-value {
+        font-size: 38px; font-weight: 600; color: #111;
+        font-family: "Inter", system-ui, sans-serif;
+        min-height: 52px;
+      }
+      .s3-cursor {
+        display: inline-block; width: 3px; height: 42px; background: #111;
+        vertical-align: -8px; margin-left: 2px;
+      }
+
+      /* ============ Scene 4 — OTP ============ */
+      .s4-row { display: flex; gap: 20px; justify-content: center; }
+      .otp-cell {
+        width: 108px; height: 128px;
+        border: 2px solid #E2E2E5; border-radius: 22px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 62px; font-weight: 700; color: #111;
+        background: #fff;
+      }
+      .otp-cell.active { border-color: #111; border-width: 3px; }
+
+      /* ============ Scene 5 — Switch + Checkbox + Radio ============ */
+      .s5-row { display: flex; flex-direction: column; gap: 44px; }
+      .s5-line { display: flex; align-items: center; justify-content: space-between; }
+      .s5-label { font-size: 34px; font-weight: 600; color: #111; }
+      .sw {
+        width: 132px; height: 78px; border-radius: 42px;
+        background: #DADADD; position: relative;
+        transition: none;
+      }
+      .sw-thumb {
+        position: absolute; left: 6px; top: 6px;
+        width: 66px; height: 66px; border-radius: 33px;
+        background: #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+      }
+      .cb {
+        width: 56px; height: 56px; border-radius: 12px;
+        border: 2.5px solid #111;
+        background: transparent;
+        display: flex; align-items: center; justify-content: center;
+        color: #fff;
+      }
+      .cb svg { width: 34px; height: 34px; opacity: 0; }
+      .rd { width: 56px; height: 56px; border-radius: 30px; border: 3px solid #111; position: relative; }
+      .rd::after {
+        content: ""; position: absolute; left: 50%; top: 50%;
+        width: 28px; height: 28px; border-radius: 14px;
+        background: #111; transform: translate(-50%,-50%) scale(0);
+      }
+
+      /* ============ Scene 6 — Numpad ============ */
+      .s6-display {
+        text-align: right;
+        font-size: 96px; font-weight: 700; color: #111;
+        letter-spacing: 0.02em;
+        margin: 8px 8px 36px;
+        font-family: "JetBrains Mono", monospace;
+        min-height: 116px;
+      }
+      .s6-grid {
+        display: grid; grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+      }
+      .np {
+        height: 140px; border-radius: 24px;
+        background: #F5F5F7;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 46px; font-weight: 600; color: #111;
+      }
+
+      /* ============ Scene 7 — Signature ============ */
+      .s7-canvas {
+        height: 520px; border: 2px solid #E2E2E5; border-radius: 32px;
+        background: #fff; position: relative; overflow: hidden;
+      }
+      .s7-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+      .s7-path {
+        fill: none; stroke: #111; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round;
+      }
+      .s7-hint {
+        position: absolute; bottom: 20px; right: 26px;
+        font-size: 22px; color: #b6b6bc; font-weight: 500;
+      }
+
+      /* ============ Scene 8 — Sheet ============ */
+      .s8-frame {
+        position: relative; width: 620px; height: 1200px;
+        border-radius: 60px;
+        background: #eef0f4;
+        overflow: hidden;
+        box-shadow: 0 60px 120px rgba(0,0,0,0.55), 0 0 0 8px #111, 0 0 0 10px #2a2a30;
+      }
+      .s8-dim { position: absolute; inset: 0; background: rgba(0,0,0,0); }
+      .s8-sheet {
+        position: absolute; left: 0; right: 0; bottom: 0;
+        height: 780px; background: #fff;
+        border-radius: 36px 36px 0 0;
+        padding: 32px 32px 40px;
+        transform: translateY(100%);
+      }
+      .s8-handle {
+        width: 96px; height: 6px; border-radius: 3px; background: #d8d8dd;
+        margin: 4px auto 24px;
+      }
+      .s8-title { font-size: 32px; font-weight: 700; color: #111; margin-bottom: 26px; }
+      .s8-row {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 20px 8px; border-bottom: 1px solid #EFEFF1;
+        font-size: 26px; color: #222; font-weight: 500;
+      }
+      .s8-row:last-child { border-bottom: none; }
+      .s8-chev { color: #b6b6bc; font-size: 30px; }
+
+      /* ============ Scene 9 — Tabs + Accordion ============ */
+      .s9-tabs {
+        background: #F1F1F3; border-radius: 26px; padding: 6px;
+        display: flex; position: relative; margin-bottom: 32px;
+      }
+      .s9-indicator {
+        position: absolute; top: 6px; bottom: 6px;
+        border-radius: 22px; background: #111;
+        left: 6px; width: calc((100% - 12px) / 3);
+      }
+      .s9-tab {
+        position: relative; z-index: 2; flex: 1;
+        height: 78px; display: flex; align-items: center; justify-content: center;
+        font-size: 26px; font-weight: 600; color: #111;
+      }
+      .s9-tab.on { color: #fff; }
+
+      .s9-list {
+        border: 1.5px solid #E5E5E8; border-radius: 26px;
+        overflow: hidden; background: #fff;
+      }
+      .s9-item { border-bottom: 1.5px solid #EFEFF1; }
+      .s9-item:last-child { border-bottom: none; }
+      .s9-item-header {
+        padding: 26px 32px; display: flex; align-items: center; justify-content: space-between;
+        font-size: 28px; font-weight: 600; color: #111;
+      }
+      .s9-chev { color: #b6b6bc; font-size: 26px; transform-origin: center; }
+      .s9-body {
+        padding: 0 32px;
+        font-size: 22px; line-height: 1.5; color: #6b6b71;
+        overflow: hidden;
+        height: 0;
+      }
+      .s9-body-inner { padding: 6px 0 26px; }
+
+      /* ============ Scene 10 — Bar Graph + Badges ============ */
+      .s10-graph {
+        background: #fff; border-radius: 28px; border: 1.5px solid #E5E5E8;
+        padding: 28px 28px 24px;
+        margin-bottom: 30px;
+      }
+      .s10-graph-title {
+        font-size: 22px; font-weight: 700; color: #6b6b71; letter-spacing: 0.14em;
+        text-transform: uppercase; margin-bottom: 22px;
+      }
+      .s10-bars {
+        display: grid; grid-template-columns: repeat(12, 1fr);
+        gap: 10px; height: 260px; align-items: end;
+      }
+      .s10-bar {
+        background: #16A34A; border-radius: 8px;
+        height: 0; transform-origin: bottom;
+      }
+      .s10-labels {
+        display: grid; grid-template-columns: repeat(12, 1fr);
+        gap: 10px; margin-top: 14px;
+        font-size: 18px; color: #b6b6bc; text-align: center; font-weight: 500;
+      }
+      .s10-badge-row { display: flex; flex-wrap: wrap; gap: 12px; }
+      .badge {
+        padding: 10px 18px; border-radius: 12px;
+        font-size: 22px; font-weight: 600;
+        display: inline-flex; align-items: center; gap: 8px;
+      }
+      .badge .dot { width: 10px; height: 10px; border-radius: 5px; background: currentColor; }
+      .b-neutral { background: #EFEFF1; color: #111; }
+      .b-info { background: #DBEAFE; color: #1E40AF; }
+      .b-success { background: #D1FAE5; color: #065F46; }
+      .b-warn { background: #FEF3C7; color: #92400E; }
+      .b-danger { background: #FEE2E2; color: #991B1B; }
+
+      /* ============ Scene 11 — Auto Progress Button ============ */
+      .apb {
+        position: relative; height: 118px; border-radius: 59px;
+        background: #F1F1F3; overflow: hidden;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 34px; font-weight: 700; color: #111;
+      }
+      .apb-fill {
+        position: absolute; left: 0; top: 0; bottom: 0;
+        width: 0%;
+        background: #111;
+      }
+      .apb-label { position: relative; z-index: 2; color: #111; }
+      .apb-check {
+        position: absolute; z-index: 3; opacity: 0;
+        color: #fff; font-size: 40px; font-weight: 800;
+      }
+
+      /* ============ Scene 12 — Outro ============ */
+      .out-mark { color: #fff; font-weight: 900; font-size: 180px; letter-spacing: -0.03em; line-height: 0.9; }
+      .out-url {
+        color: #b6b6bc; font-size: 32px; font-weight: 500;
+        margin-top: 24px; font-family: "JetBrains Mono", monospace;
+      }
+      .out-credit {
+        color: #55555c; font-size: 20px; font-weight: 500;
+        margin-top: 60px; text-align: center; line-height: 1.5;
+      }
+      .out-column { display: flex; flex-direction: column; align-items: center; }
+
+      /* Beat pulse — a tiny scale bump the timeline drives (opt-in per element) */
+      .pulse { will-change: transform; }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="61"
+      data-width="1080"
+      data-height="1920"
+    >
+      <!-- Global dark bg (full-bleed) -->
+      <div id="bg" class="bg clip" data-start="0" data-duration="61" data-track-index="0"></div>
+
+      <!-- Music -->
+      <audio id="bgm" data-timeline-role="music" data-start="0" data-duration="61" src="assets/bgm.mp3" preload="auto"></audio>
+
+      <!-- Scene 1: Title (0.0 → 2.0s) -->
+      <section id="s1" class="clip" data-start="0" data-duration="2.0" data-track-index="1">
+        <div class="s1-wrap">
+          <div class="s1-mark">
+            <span class="s1-word" id="s1-w1">SUPER</span>
+            <span class="s1-word" id="s1-w2">UI</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 2: Buttons (2.0 → 5.96s) -->
+      <section id="s2" class="clip" data-start="2.0" data-duration="3.96" data-track-index="1">
+        <div class="card">
+          <div class="card-eyebrow">Button</div>
+          <div class="s2-stack">
+            <div id="s2-b1" class="btn btn-filled">Continue</div>
+            <div id="s2-b2" class="btn btn-secondary">Skip for now</div>
+            <div id="s2-b3" class="btn btn-link">Learn more</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 3: Input (5.96 → 11.84s) -->
+      <section id="s3" class="clip" data-start="5.96" data-duration="5.88" data-track-index="1">
+        <div class="card">
+          <div class="card-eyebrow">Input</div>
+          <div class="s3-field">
+            <div class="s3-label">Email</div>
+            <div class="s3-value"><span id="s3-typed"></span><span id="s3-cur" class="s3-cursor"></span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 4: OTP (11.84 → 17.77s) -->
+      <section id="s4" class="clip" data-start="11.84" data-duration="5.93" data-track-index="1">
+        <div class="card">
+          <div class="card-eyebrow">OTP Input</div>
+          <div class="s4-row">
+            <div class="otp-cell" id="otp-1"></div>
+            <div class="otp-cell" id="otp-2"></div>
+            <div class="otp-cell" id="otp-3"></div>
+            <div class="otp-cell" id="otp-4"></div>
+            <div class="otp-cell" id="otp-5"></div>
+            <div class="otp-cell" id="otp-6"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 5: Switch + Checkbox + Radio (17.77 → 26.61s) -->
+      <section id="s5" class="clip" data-start="17.77" data-duration="8.84" data-track-index="2">
+        <div class="card">
+          <div class="card-eyebrow">Switch · Checkbox · Radio</div>
+          <div class="s5-row">
+            <div class="s5-line">
+              <div class="s5-label">Push notifications</div>
+              <div class="sw" id="s5-sw"><div class="sw-thumb" id="s5-swt"></div></div>
+            </div>
+            <div class="s5-line">
+              <div class="s5-label">I accept the terms</div>
+              <div class="cb" id="s5-cb">
+                <svg viewBox="0 0 24 24" id="s5-cbsvg"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M5 12 l4 4 L19 6"/></svg>
+              </div>
+            </div>
+            <div class="s5-line">
+              <div class="s5-label">Ship to home</div>
+              <div class="rd" id="s5-rd"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 6: Numpad (26.61 → 33.55s) -->
+      <section id="s6" class="clip" data-start="26.61" data-duration="6.94" data-track-index="2">
+        <div class="card">
+          <div class="card-eyebrow">Numpad</div>
+          <div id="s6-disp" class="s6-display">0</div>
+          <div class="s6-grid">
+            <div class="np" data-key="1">1</div>
+            <div class="np" data-key="2">2</div>
+            <div class="np" data-key="3">3</div>
+            <div class="np" data-key="4">4</div>
+            <div class="np" data-key="5">5</div>
+            <div class="np" data-key="6">6</div>
+            <div class="np" data-key="7">7</div>
+            <div class="np" data-key="8">8</div>
+            <div class="np" data-key="9">9</div>
+            <div class="np" data-key=".">.</div>
+            <div class="np" data-key="0">0</div>
+            <div class="np" data-key="del">
+              <svg viewBox="0 0 24 24" width="34" height="34"><path fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M20 6H9L3 12l6 6h11a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2z M17 10l-4 4 M13 10l4 4"/></svg>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 7: Signature (33.55 → 38.4s) -->
+      <section id="s7" class="clip" data-start="33.55" data-duration="4.85" data-track-index="2">
+        <div class="card">
+          <div class="card-eyebrow">Signature</div>
+          <div class="s7-canvas">
+            <svg class="s7-svg" viewBox="0 0 760 520" preserveAspectRatio="none">
+              <path id="s7-p" class="s7-path"
+                d="M60 340 C 110 240, 140 260, 180 320 S 240 380, 280 300 C 320 220, 350 240, 400 320 S 460 400, 500 320 C 540 260, 580 280, 640 260 C 680 250, 700 260, 700 240" />
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 8: Sheet (38.4 → 43.15s) -->
+      <section id="s8" class="clip" data-start="38.4" data-duration="4.75" data-track-index="2">
+        <div class="s8-frame">
+          <div class="s8-dim" id="s8-dim"></div>
+          <div class="s8-sheet" id="s8-sheet">
+            <div class="s8-handle"></div>
+            <div class="s8-title">Choose an option</div>
+            <div class="s8-row">Share <span class="s8-chev">›</span></div>
+            <div class="s8-row">Add to favorites <span class="s8-chev">›</span></div>
+            <div class="s8-row">Copy link <span class="s8-chev">›</span></div>
+            <div class="s8-row">Report <span class="s8-chev">›</span></div>
+            <div class="s8-row">Delete <span class="s8-chev">›</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 9: Tabs + Accordion (43.15 → 49.22s) -->
+      <section id="s9" class="clip" data-start="43.15" data-duration="6.07" data-track-index="3">
+        <div class="card">
+          <div class="card-eyebrow">Tabs · Accordion</div>
+          <div class="s9-tabs">
+            <div class="s9-indicator" id="s9-ind"></div>
+            <div class="s9-tab on" id="s9-t1">Overview</div>
+            <div class="s9-tab" id="s9-t2">Activity</div>
+            <div class="s9-tab" id="s9-t3">Settings</div>
+          </div>
+          <div class="s9-list">
+            <div class="s9-item">
+              <div class="s9-item-header">Account details <span class="s9-chev" id="s9-c1">›</span></div>
+              <div class="s9-body" id="s9-b1"><div class="s9-body-inner">Name, email, avatar and language preferences for your workspace.</div></div>
+            </div>
+            <div class="s9-item">
+              <div class="s9-item-header">Notifications <span class="s9-chev" id="s9-c2">›</span></div>
+              <div class="s9-body" id="s9-b2"><div class="s9-body-inner">Push, email, and in-app alerts. Fine tune each channel.</div></div>
+            </div>
+            <div class="s9-item">
+              <div class="s9-item-header">Billing <span class="s9-chev" id="s9-c3">›</span></div>
+              <div class="s9-body" id="s9-b3"><div class="s9-body-inner">Plan, invoices, payment method, tax details.</div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 10: Bar Graph + Badges (49.22 → 55.0s) -->
+      <section id="s10" class="clip" data-start="49.22" data-duration="5.78" data-track-index="3">
+        <div class="card">
+          <div class="card-eyebrow">Graph · Badge</div>
+          <div class="s10-graph">
+            <div class="s10-graph-title">Trades · last 12 months</div>
+            <div class="s10-bars" id="s10-bars">
+              <div class="s10-bar" data-h="72"></div>
+              <div class="s10-bar" data-h="120"></div>
+              <div class="s10-bar" data-h="88"></div>
+              <div class="s10-bar" data-h="150"></div>
+              <div class="s10-bar" data-h="200"></div>
+              <div class="s10-bar" data-h="170"></div>
+              <div class="s10-bar" data-h="140"></div>
+              <div class="s10-bar" data-h="220"></div>
+              <div class="s10-bar" data-h="180"></div>
+              <div class="s10-bar" data-h="250"></div>
+              <div class="s10-bar" data-h="210"></div>
+              <div class="s10-bar" data-h="260"></div>
+            </div>
+            <div class="s10-labels">
+              <div>J</div><div>F</div><div>M</div><div>A</div><div>M</div><div>J</div>
+              <div>J</div><div>A</div><div>S</div><div>O</div><div>N</div><div>D</div>
+            </div>
+          </div>
+          <div class="s10-badge-row" id="s10-badges">
+            <div class="badge b-neutral"><span class="dot"></span>Draft</div>
+            <div class="badge b-info"><span class="dot"></span>In review</div>
+            <div class="badge b-success"><span class="dot"></span>Live</div>
+            <div class="badge b-warn"><span class="dot"></span>Warning</div>
+            <div class="badge b-danger"><span class="dot"></span>Failed</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 11: Auto Progress Button (55.0 → 58.09s) -->
+      <section id="s11" class="clip" data-start="55.0" data-duration="3.09" data-track-index="3">
+        <div class="card">
+          <div class="card-eyebrow">Auto-progress Button</div>
+          <div class="apb" id="s11-apb" data-layout-allow-overlap>
+            <div class="apb-fill" id="s11-fill"></div>
+            <div class="apb-label" id="s11-label">Sending…</div>
+            <div class="apb-check" id="s11-check">✓</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 12: Outro (58.09 → 61.0s) -->
+      <section id="s12" class="clip" data-start="58.09" data-duration="2.91" data-track-index="3">
+        <div class="out-column">
+          <div class="out-mark" id="out-mark">SUPER UI</div>
+          <div class="out-url" id="out-url">superui.expo.app</div>
+          <div class="out-credit" id="out-credit">
+            Music: “Fluffing a Duck” · Kevin MacLeod · CC BY 3.0
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+
+      /* ---------- Scene 1: Title (0.0 → 2.0) ---------- */
+      gsap.set(["#s1-w1", "#s1-w2"], { y: 240, opacity: 0 });
+      tl.to("#s1-w1", { y: 0, opacity: 1, duration: 0.45, ease: "power4.out" }, 0.30);
+      tl.to("#s1-w2", { y: 0, opacity: 1, duration: 0.45, ease: "power4.out" }, 0.80);
+      tl.to("#s1", { opacity: 1, duration: 0.01 }, 1.98);
+
+      /* ---------- Scene 2: Buttons (2.0 → 5.96) ---------- */
+      // Press cascade on strong beats: 2.77, 3.98, 4.96
+      gsap.set(["#s2-b1", "#s2-b2", "#s2-b3"], { y: 60, opacity: 0 });
+      tl.to("#s2-b1", { y: 0, opacity: 1, duration: 0.35, ease: "power3.out" }, 2.10);
+      tl.to("#s2-b2", { y: 0, opacity: 1, duration: 0.35, ease: "power3.out" }, 2.25);
+      tl.to("#s2-b3", { y: 0, opacity: 1, duration: 0.35, ease: "power3.out" }, 2.40);
+      // Press each on a strong beat
+      tl.to("#s2-b1", { scale: 0.94, duration: 0.09, ease: "power2.in" }, 2.77)
+        .to("#s2-b1", { scale: 1.0, duration: 0.16, ease: "power2.out" });
+      tl.to("#s2-b2", { scale: 0.94, duration: 0.09, ease: "power2.in" }, 3.98)
+        .to("#s2-b2", { scale: 1.0, duration: 0.16, ease: "power2.out" });
+      tl.to("#s2-b3", { scale: 0.94, duration: 0.09, ease: "power2.in" }, 4.96)
+        .to("#s2-b3", { scale: 1.0, duration: 0.16, ease: "power2.out" });
+      // Recolor filled to secondary (as if state changed)
+      tl.to("#s2-b1", { backgroundColor: "#111", color: "#fff", duration: 0.001 }, 2.10);
+
+      /* ---------- Scene 3: Input typing (5.96 → 11.84) ---------- */
+      const s3text = "hello@super.ui";
+      const s3start = 6.30;
+      const s3charStep = 0.32; // ~16 chars, ends ~11.4
+      // Blink cursor: create finite oscillation
+      tl.fromTo("#s3-cur", { opacity: 1 }, { opacity: 0, duration: 0.5, repeat: 10, yoyo: true, ease: "steps(1)" }, s3start);
+      // Hard-kill the cursor visibility at scene exit so scrubbing after 11.84 is deterministic
+      tl.set("#s3-cur", { opacity: 0 }, 11.84);
+      // Type
+      s3text.split("").forEach((ch, i) => {
+        tl.call(() => {
+          const el = document.getElementById("s3-typed");
+          if (el) el.textContent = s3text.slice(0, i + 1);
+        }, [], s3start + i * s3charStep);
+      });
+      // Reset the typed span at scene entry to guarantee determinism if scrubbed
+      tl.call(() => {
+        const el = document.getElementById("s3-typed");
+        if (el) el.textContent = "";
+      }, [], 5.97);
+
+      /* ---------- Scene 4: OTP (11.84 → 17.77) ---------- */
+      const otpDigits = ["4", "2", "7", "8", "1", "9"];
+      // Fill on 6 strong beats spanning the scene
+      const otpTimes = [12.60, 13.78, 15.29, 16.52, 17.00, 17.25];
+      otpTimes.forEach((t, i) => {
+        const id = "#otp-" + (i + 1);
+        tl.call(() => {
+          for (let k = 1; k <= 6; k++) {
+            const c = document.getElementById("otp-" + k);
+            if (c) c.classList.remove("active");
+          }
+          const c = document.getElementById("otp-" + (i + 1));
+          if (c) c.textContent = otpDigits[i];
+        }, [], t);
+        tl.fromTo(id, { scale: 0.6, opacity: 0 }, { scale: 1.0, opacity: 1, duration: 0.25, ease: "back.out(2)" }, t);
+      });
+      // Reset OTP at scene entry
+      tl.call(() => {
+        for (let k = 1; k <= 6; k++) {
+          const c = document.getElementById("otp-" + k);
+          if (c) { c.textContent = ""; c.classList.remove("active"); }
+        }
+      }, [], 11.85);
+
+      /* ---------- Scene 5: Switch/Checkbox/Radio (17.77 → 26.61) ---------- */
+      // Enter each row
+      gsap.set(".s5-line", { y: 40, opacity: 0 });
+      tl.to(".s5-line", { y: 0, opacity: 1, stagger: 0.14, duration: 0.4, ease: "power3.out" }, 17.90);
+
+      // Switch toggles ON at 20.71 (strong beat)
+      tl.to("#s5-swt", { x: 54, duration: 0.30, ease: "back.out(2.4)" }, 20.71);
+      tl.to("#s5-sw", { backgroundColor: "#111", duration: 0.30, ease: "power2.out" }, 20.71);
+
+      // Checkbox checks at 21.71
+      tl.to("#s5-cb", { backgroundColor: "#111", duration: 0.20, ease: "power2.out" }, 21.71);
+      tl.to("#s5-cbsvg", { opacity: 1, duration: 0.25, ease: "power2.out" }, 21.75);
+      tl.fromTo("#s5-cb", { scale: 0.9 }, { scale: 1.0, duration: 0.25, ease: "back.out(2)" }, 21.71);
+
+      // Radio selects at 23.16
+      tl.fromTo("#s5-rd", { scale: 0.9 }, { scale: 1.0, duration: 0.25, ease: "back.out(2)" }, 23.16);
+      // The ::after dot cannot be tweened directly with GSAP (pseudo-element); we mimic by adding an inner dot
+      // via a data attribute trick. Simpler: swap to a real child. Skipping ::after tween — animate radio border.
+      tl.to("#s5-rd", { borderWidth: "10px", duration: 0.30, ease: "power2.out" }, 23.16);
+
+      // Small tap ripple on switch again — off/on to feel alive at 25.5
+      tl.to("#s5-swt", { x: 0, duration: 0.28, ease: "back.out(2)" }, 25.50);
+      tl.to("#s5-sw", { backgroundColor: "#DADADD", duration: 0.28, ease: "power2.out" }, 25.50);
+
+      /* ---------- Scene 6: Numpad (26.61 → 33.55) ---------- */
+      // Reset display
+      tl.call(() => {
+        const d = document.getElementById("s6-disp");
+        if (d) d.textContent = "0";
+      }, [], 26.62);
+      // Sequence: 1  2  0  0  .  5  0  → "1200.50"
+      const npKeys = [
+        { key: "1", t: 27.12 },
+        { key: "2", t: 27.60 },
+        { key: "0", t: 28.30 },
+        { key: "0", t: 28.66 },
+        { key: ".", t: 29.06 },
+        { key: "5", t: 29.55 },
+        { key: "0", t: 31.50 },
+      ];
+      npKeys.forEach((k, idx) => {
+        tl.call(() => {
+          const disp = document.getElementById("s6-disp");
+          const buf = npKeys.slice(0, idx + 1).map(x => x.key).join("");
+          if (disp) disp.textContent = buf;
+          // Press animation on the corresponding key — find via getAttribute (no template-literal CSS selectors)
+          const key = k.key;
+          const nodes = document.getElementsByClassName("np");
+          for (let i = 0; i < nodes.length; i++) {
+            if (nodes[i].getAttribute("data-key") === key) {
+              gsap.fromTo(nodes[i],
+                { backgroundColor: "#E0E0E4", scale: 0.95 },
+                { backgroundColor: "#F5F5F7", scale: 1.0, duration: 0.25, ease: "power2.out" });
+              break;
+            }
+          }
+        }, [], k.t);
+      });
+      // Enter animation for numpad card
+      gsap.set(".np", { opacity: 0, y: 20 });
+      tl.to(".np", { opacity: 1, y: 0, stagger: 0.02, duration: 0.28, ease: "power3.out" }, 26.70);
+      gsap.set("#s6-disp", { opacity: 0 });
+      tl.to("#s6-disp", { opacity: 1, duration: 0.3, ease: "power2.out" }, 26.70);
+
+      /* ---------- Scene 7: Signature (33.55 → 38.4) ---------- */
+      // Prepare stroke drawing via dasharray
+      // Set the total length after DOM ready; use a large safe value here
+      const s7Len = 1600;
+      gsap.set("#s7-p", { strokeDasharray: s7Len, strokeDashoffset: s7Len });
+      tl.to("#s7-p", { strokeDashoffset: 0, duration: 3.2, ease: "power1.inOut" }, 33.90);
+
+      /* ---------- Scene 8: Sheet (38.4 → 43.15) ---------- */
+      // Sheet initial position off-screen (its height is 780px)
+      gsap.set("#s8-sheet", { y: 780 });
+      // Dim and slide-up
+      tl.to("#s8-dim", { backgroundColor: "rgba(0,0,0,0.5)", duration: 0.5, ease: "power2.out" }, 38.55);
+      tl.to("#s8-sheet", { y: 0, duration: 0.55, ease: "power3.out" }, 38.55);
+      // Stagger reveal rows
+      gsap.set(".s8-row", { opacity: 0, x: 30 });
+      tl.to(".s8-row", { opacity: 1, x: 0, stagger: 0.08, duration: 0.32, ease: "power2.out" }, 39.10);
+
+      /* ---------- Scene 9: Tabs + Accordion (43.15 → 49.22) ---------- */
+      // Tab switch cascade: t1→t2 at 44.55, t2→t3 at 45.56
+      // Move indicator from position 0 → 1 → 2
+      // Container width is card_width - 12 = 880-112 - 12 (padding). Simpler: use CSS percent tween.
+      // The indicator is width calc((100% - 12px)/3). We move via 'left' in percent.
+      // Position 0: left=6, Position 1: 6 + w, Position 2: 6 + 2w. In px: card width - padding = ~768. Tab width ~256.
+      // Use xPercent-like technique on left via translateX.
+      gsap.set("#s9-ind", { x: 0 });
+      tl.to("#s9-ind", { x: 256, duration: 0.4, ease: "power3.out" }, 44.55);
+      tl.to("#s9-t1", { color: "#111", duration: 0.2 }, 44.55);
+      tl.to("#s9-t2", { color: "#fff", duration: 0.2 }, 44.55);
+      tl.to("#s9-ind", { x: 512, duration: 0.4, ease: "power3.out" }, 45.56);
+      tl.to("#s9-t2", { color: "#111", duration: 0.2 }, 45.56);
+      tl.to("#s9-t3", { color: "#fff", duration: 0.2 }, 45.56);
+      // Accordion expand: b1 at 46.02, b2 at 47.24, b3 at 48.47
+      tl.to("#s9-b1", { height: 92, duration: 0.35, ease: "power2.out" }, 46.02);
+      tl.to("#s9-c1", { rotate: 90, duration: 0.35, ease: "power2.out" }, 46.02);
+      tl.to("#s9-b1", { height: 0, duration: 0.30, ease: "power2.in" }, 47.10);
+      tl.to("#s9-c1", { rotate: 0, duration: 0.30, ease: "power2.in" }, 47.10);
+      tl.to("#s9-b2", { height: 92, duration: 0.35, ease: "power2.out" }, 47.24);
+      tl.to("#s9-c2", { rotate: 90, duration: 0.35, ease: "power2.out" }, 47.24);
+      tl.to("#s9-b2", { height: 0, duration: 0.30, ease: "power2.in" }, 48.30);
+      tl.to("#s9-c2", { rotate: 0, duration: 0.30, ease: "power2.in" }, 48.30);
+      tl.to("#s9-b3", { height: 84, duration: 0.35, ease: "power2.out" }, 48.47);
+      tl.to("#s9-c3", { rotate: 90, duration: 0.35, ease: "power2.out" }, 48.47);
+
+      /* ---------- Scene 10: Bar Graph + Badges (49.22 → 55.0) ---------- */
+      // Bars grow on beat cluster around 49.22
+      gsap.set(".s10-bar", { height: 0 });
+      document.querySelectorAll(".s10-bar").forEach((el, i) => {
+        const h = parseInt(el.getAttribute("data-h") || "60", 10);
+        tl.to(el, { height: h, duration: 0.45, ease: "power3.out" }, 49.40 + i * 0.045);
+      });
+      // Badges pop
+      gsap.set(".badge", { scale: 0.6, opacity: 0 });
+      tl.to(".badge", { scale: 1.0, opacity: 1, stagger: 0.09, duration: 0.32, ease: "back.out(1.8)" }, 52.16);
+      // Big hit at 53.19: highlight the winning bar
+      tl.to(".s10-bar:last-child", { backgroundColor: "#15803D", duration: 0.35, ease: "power2.out" }, 53.19);
+      tl.to(".s10-bar:last-child", { scale: 1.06, transformOrigin: "50% 100%", duration: 0.35, yoyo: true, repeat: 1, ease: "power2.inOut" }, 53.19);
+
+      /* ---------- Scene 11: Auto Progress Button (55.0 → 58.09) ---------- */
+      gsap.set("#s11-fill", { width: "0%" });
+      gsap.set("#s11-check", { opacity: 0 });
+      tl.to("#s11-fill", { width: "100%", duration: 2.3, ease: "none" }, 55.20);
+      // On completion, swap label to check
+      tl.to("#s11-label", { opacity: 0, duration: 0.20 }, 57.50);
+      tl.to("#s11-check", { opacity: 1, duration: 0.25, ease: "power2.out" }, 57.55);
+      tl.fromTo("#s11-check", { scale: 0.5 }, { scale: 1.0, duration: 0.35, ease: "back.out(2)" }, 57.55);
+
+      /* ---------- Scene 12: Outro (58.09 → 61.0) ---------- */
+      gsap.set(["#out-mark", "#out-url", "#out-credit"], { y: 60, opacity: 0 });
+      tl.to("#out-mark", { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 58.30);
+      tl.to("#out-url", { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 58.80);
+      tl.to("#out-credit", { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 59.30);
+      // Final beat pulse at 60.51 (single peak — s=0.99). Skip 61.05 to avoid tween overlap.
+      tl.to("#out-mark", { scale: 1.03, duration: 0.10, ease: "power2.in", overwrite: "auto" }, 60.51)
+        .to("#out-mark", { scale: 1.0, duration: 0.20, ease: "power2.out", overwrite: "auto" });
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "skills": [
+    {
+      "name": "super-ui",
+      "description": "Install and use components from the Super UI library — a copy-paste React Native + Expo + Tamagui v2 component library. Use when the user asks for a Super UI component or wants to add a button/input/sheet/stepper/otp-input/numpad/signature/badge/menu-list/checkbox/radio/typography/auto-progress-button to an Expo project.",
+      "files": ["SKILL.md"]
+    }
+  ]
+}

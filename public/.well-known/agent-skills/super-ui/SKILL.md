@@ -1,0 +1,66 @@
+---
+name: super-ui
+description: Install and use components from the Super UI library (https://superui.expo.app) — a copy-paste React Native + Expo + Tamagui v2 component library. Use when the user asks for a Super UI component, references superui.expo.app, or wants to add a button/input/sheet/stepper/otp-input/numpad/signature/badge/menu-list/checkbox/radio/typography/auto-progress-button to an Expo project.
+---
+
+# Super UI
+
+Super UI is a copy-paste component library (similar to shadcn/ui) for **React Native + Expo + Tamagui v2**. Each component is a single file written into the user's project — there is no runtime package to depend on.
+
+Library home: `https://superui.expo.app`
+
+## Discover components
+
+Fetch the index when you need to know what's available or want a one-line summary of every component:
+
+```sh
+curl -fsSL https://superui.expo.app/llms.txt
+```
+
+For full library documentation as a single markdown file:
+
+```sh
+curl -fsSL https://superui.expo.app/d
+```
+
+For one component's docs (description, install command, deps, usage example, full source) as markdown:
+
+```sh
+curl -fsSL https://superui.expo.app/d/<component>.md
+```
+
+The `.md` suffix is optional but preferred — it makes the intent explicit.
+
+## Install a component
+
+Run the install script with the component name(s):
+
+```sh
+curl -fsSL https://superui.expo.app/add | sh -s <component>
+```
+
+Multiple at once:
+
+```sh
+curl -fsSL https://superui.expo.app/add | sh -s button input stepper
+```
+
+The script writes files into `components/ui/<name>.tsx` (and any companions) in the current working directory. It does not install npm dependencies — read the component's markdown doc for the dependency list and run `bunx expo install <pkg>` separately.
+
+## Recommended workflow
+
+When the user asks for a Super UI component:
+
+1. Fetch its markdown doc via `curl -fsSL https://superui.expo.app/d/<name>.md` so you see the current source, deps, and usage snippet.
+2. Run `bunx expo install <deps>` for any listed dependencies the project doesn't already have.
+3. Run `curl -fsSL https://superui.expo.app/add | sh -s <name>` from the project root to drop the file(s) in.
+4. Import from `@/components/ui/<name>` and use it per the example in the doc.
+
+If the user is just exploring ("what components are there?", "show me the library"), curl `https://superui.expo.app/llms.txt` first — it's the smallest, fastest response.
+
+## Conventions to remember
+
+- Components live at `components/ui/<name>.tsx` — kebab-case file names.
+- All components are **Tamagui v2**: use the `transition` prop (e.g. `transition="smooth"`), **not** `animation`. There is no `animateOnly` prop.
+- Targets iOS, Android, and web from a single source.
+- Install native packages with `bunx expo install <pkg>` (not `npm install`) so Expo can pin compatible versions.

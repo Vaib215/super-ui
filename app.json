@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "icon": "https://storage.googleapis.com/expo-agent-images-production/production/15f5d91b-fd79-4502-894c-aabc56ab26a0/019e6838-bd5d-7113-9220-0cf6fea0294e/1c9e35dc-6634-4280-a4c2-1bfd5d1b6374",
+    "orientation": "default",
+    "scheme": "acme",
+    "userInterfaceStyle": "automatic",
+    "slug": "super-ui",
+    "web": {
+      "output": "server"
+    },
+    "android": {
+      "predictiveBackGestureEnabled": false
+    },
+    "experiments": {
+      "reactCompiler": true
+    },
+    "plugins": [
+      "expo-font",
+      "expo-image",
+      "expo-router",
+      "expo-web-browser",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "18.5"
+          },
+          "android": {
+            "minSdkVersion": 28,
+            "compileSdkVersion": 35,
+            "targetSdkVersion": 35
+          }
+        }
+      ]
+    ],
+    "name": "Super UI",
+    "owner": "vaib215",
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "290ac9a6-3bc3-4208-afd7-68475ceda307"
+      }
+    }
+  }
+}
