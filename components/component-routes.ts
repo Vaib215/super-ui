@@ -47,23 +47,35 @@ export const COMPONENT_ROUTES_V2: ComponentRoute[] = [
   })),
 ];
 
-export const ROUTES = { v1: COMPONENT_ROUTES, v2: COMPONENT_ROUTES_V2 };
+/** Unprefixed pages show the newest version of every component, matching /add. */
+const LATEST_ROUTES: ComponentRoute[] = [
+  ...COMPONENT_ROUTES,
+  ...COMPONENT_ROUTES_V2.map((r) => ({ ...r, name: r.name.slice(3) })).filter(
+    (r) => !COMPONENT_ROUTES.some((v1) => v1.name === r.name)
+  ),
+];
+
+/** In dropdown order; the first one is the default. */
+export const ROUTES = {
+  latest: LATEST_ROUTES,
+  v2: COMPONENT_ROUTES_V2,
+  v1: COMPONENT_ROUTES.map((r) => ({ ...r, name: `v1/${r.name}` })),
+};
 export type RouteVersion = keyof typeof ROUTES;
 
 export const routeHref = (name: string): string =>
   `/${name.replace(/\/?index$/, "")}`;
 
 export const versionFromPath = (pathname: string): RouteVersion =>
-  /^\/v2(\/|$)/.test(pathname) ? "v2" : "v1";
+  (pathname.match(/^\/(v1|v2)(?=\/|$)/)?.[1] as RouteVersion) ?? "latest";
 
 /** The same component in another version, or that version's home. */
 export const switchVersionHref = (
   pathname: string,
   to: RouteVersion
 ): string => {
-  const slug = pathname.replace(/^\/v2(?=\/|$)/, "").replace(/^\//, "");
-  const name = to === "v2" ? `v2/${slug}` : slug;
-  return slug && ROUTES[to].some((r) => r.name === name)
-    ? `/${name}`
-    : routeHref(to === "v2" ? "v2/index" : "index");
+  const slug = pathname.replace(/^\/v[12](?=\/|$)/, "").slice(1) || "index";
+  const prefix = to === "latest" ? "" : `${to}/`;
+  const exists = ROUTES[to].some((r) => r.name === prefix + slug);
+  return routeHref(prefix + (exists ? slug : "index"));
 };

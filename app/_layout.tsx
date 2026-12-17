@@ -8,10 +8,9 @@ import {
 import {
   ROUTES,
   routeHref,
-  switchVersionHref,
   versionFromPath,
-  type RouteVersion,
 } from "@/components/component-routes";
+import { VersionDropdown } from "@/components/version-dropdown";
 import {
   PTSerif_400Regular,
   PTSerif_700Bold,
@@ -62,50 +61,6 @@ function SearchTrigger() {
   );
 }
 
-function VersionSwitcher({ pathname }: { pathname: string }) {
-  const current = versionFromPath(pathname);
-
-  return (
-    <XStack
-      padding={2}
-      marginBottom="2"
-      borderRadius="3"
-      backgroundColor="color3"
-      role="group"
-      aria-label="Library version"
-    >
-      {(Object.keys(ROUTES) as RouteVersion[]).map((version) => {
-        const active = version === current;
-        return (
-          <Link
-            key={version}
-            href={switchVersionHref(pathname, version) as never}
-            asChild
-          >
-            <View
-              flex={1}
-              ai="center"
-              paddingVertical="1"
-              borderRadius="2"
-              backgroundColor={`${active ? "color1" : "transparent"} hover:${active ? "color1" : "color4"}`}
-              cursor="pointer"
-              aria-current={active ? "true" : undefined}
-            >
-              <Text
-                fontSize={13}
-                fontWeight={active ? "600" : "500"}
-                color={`${active ? "color12" : "color11"}`}
-              >
-                {version}
-              </Text>
-            </View>
-          </Link>
-        );
-      })}
-    </XStack>
-  );
-}
-
 function DrawerContent(props: DrawerContentComponentProps) {
   const pathname = usePathname();
 
@@ -117,16 +72,18 @@ function DrawerContent(props: DrawerContentComponentProps) {
           contentContainerStyle={{ paddingVertical: 16 }}
         >
           <YStack gap="1" paddingHorizontal="3">
-            <Text
-              fontSize={18}
-              fontWeight="700"
-              color="color12"
-              paddingHorizontal="2"
+            <XStack
+              ai="center"
+              jc="space-between"
+              paddingLeft="2"
               paddingBottom="2"
+              zIndex={10}
             >
-              Super UI
-            </Text>
-            <VersionSwitcher pathname={pathname} />
+              <Text fontSize={18} fontWeight="700" color="color12">
+                Super UI
+              </Text>
+              <VersionDropdown />
+            </XStack>
             {isWeb ? <SearchTrigger /> : null}
             {ROUTES[versionFromPath(pathname)].map((c) => {
               const href = routeHref(c.name);

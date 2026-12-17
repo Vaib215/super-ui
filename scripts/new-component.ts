@@ -13,12 +13,14 @@ const fail = (msg: string): never => {
   process.exit(1);
 };
 
-if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(name) || name === 'index') {
+if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(name) || ['index', 'add', 'd', 'r'].includes(name) || /^v\d+$/.test(name)) {
   fail('Usage: bun run new <kebab-case-name>');
 }
 
 const component = `components/v2/${name}.tsx`;
 const page = `app/v2/${name}.tsx`;
+/** Unprefixed page, which always shows the newest version. */
+const latestPage = `app/${name}.tsx`;
 if (Object.hasOwn(REGISTRY_V2, name)) fail(`"${name}" is already registered in v2.`);
 for (const f of [component, page]) {
   if (existsSync(path.join(ROOT, f))) fail(`${f} already exists.`);
@@ -96,6 +98,11 @@ for (const [file, content] of Object.entries(files)) {
 }
 
 await writeFile(
+  path.join(ROOT, latestPage),
+  `// Latest version of this page.\nexport { default } from '@/app/v2/${name}';\n`
+);
+
+await writeFile(
   registryPath,
   `${registry.slice(0, -'};\n'.length)}  '${name}': {
     files: [{ path: '${component}' }],
@@ -109,4 +116,4 @@ await writeFile(
 `
 );
 
-console.log(`Created ${component}\nCreated ${page}\nRegistered "${name}" in registry/registry.v2.ts`);
+console.log(`Created ${component}\nCreated ${page}\nPointed /${name} at v2\nRegistered "${name}" in registry/registry.v2.ts`);
