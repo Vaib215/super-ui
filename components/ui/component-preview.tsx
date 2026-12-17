@@ -35,6 +35,8 @@ export function ComponentPreview({ title, description, code, children }: Compone
       justifyContent="center"
       backgroundColor="color1"
       flex={sideBySide ? 1 : undefined}
+      flexBasis={sideBySide ? 0 : undefined}
+      minWidth={0}
     >
       {children}
     </View>
@@ -49,6 +51,8 @@ export function ComponentPreview({ title, description, code, children }: Compone
       overflow="hidden"
       position="relative"
       flex={sideBySide ? 1 : undefined}
+      flexBasis={sideBySide ? 0 : undefined}
+      minWidth={0}
     >
       <View
         position="absolute"

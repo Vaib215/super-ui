@@ -7,9 +7,9 @@ import { router } from 'expo-router';
 import { forwardRef, type ComponentRef, useEffect, useState } from 'react';
 import Svg, { Line } from 'react-native-svg';
 import { ScrollView, Text, View, XStack, YStack, YStackProps } from 'tamagui';
-import Icon from './ui/icon';
-import Image from './ui/image';
-import { Small } from './ui/typography';
+import Icon from '@/components/ui/icon';
+import Image from '@/components/ui/image';
+import { Small } from '@/components/ui/typography';
 
 export type AlgoCardStat = {
   label: string;

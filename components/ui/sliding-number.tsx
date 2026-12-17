@@ -218,7 +218,8 @@ function SlidingCell({
   const textStyle = {
     fontSize,
     fontWeight,
-    lineHeight: cellHeight,
+    // Tamagui 3 reads a bare number as a multiplier, so spell out px.
+    lineHeight: `${cellHeight}px`,
     fontFamily,
     fontVariant: ['tabular-nums' as const],
   };

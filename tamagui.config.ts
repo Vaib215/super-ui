@@ -7,7 +7,7 @@ import { createAnimations as createReanimatedAnimations } from '@tamagui/animati
 import { createInterFont } from '@tamagui/font-inter';
 import { shorthands as legacyShorthands } from '@tamagui/shorthands';
 import { shorthands as v4Shorthands } from '@tamagui/shorthands/v4';
-import { createTamagui } from 'tamagui';
+import { createFont, createTamagui } from 'tamagui';
 import { Platform } from 'react-native';
 
 const webAnimations = {
@@ -33,6 +33,16 @@ const animations = Platform.OS === 'web' ? webAnimations : nativeAnimations;
 const shorthands = { ...v4Shorthands, ...legacyShorthands };
 const bodyFont = createInterFont();
 const headingFont = createInterFont();
+// Used by code snippets. Without this, `fontFamily="mono"` reaches CSS as an
+// unknown family and the browser falls back to a serif.
+const monoFont = createFont({
+  ...bodyFont,
+  family: Platform.select({
+    web: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+    ios: 'Menlo',
+    default: 'monospace',
+  }),
+});
 
 const themes = Object.fromEntries(
   Object.entries(defaultConfig.themes).map(([name, theme]) => {
@@ -65,7 +75,7 @@ const appConfig = {
   ...defaultConfig,
   animations,
   shorthands,
-  fonts: { ...defaultConfig.fonts, body: bodyFont, heading: headingFont },
+  fonts: { ...defaultConfig.fonts, body: bodyFont, heading: headingFont, mono: monoFont },
   themes,
   media: {
     xs: { maxWidth: 660 },

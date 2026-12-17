@@ -6,7 +6,7 @@
     "userInterfaceStyle": "automatic",
     "slug": "super-ui",
     "web": {
-      "output": "server"
+      "output": "static"
     },
     "android": {
       "predictiveBackGestureEnabled": false
@@ -17,7 +17,7 @@
     "plugins": [
       "expo-font",
       "expo-image",
-      "expo-router",
+      ["expo-router", { "apiRoutes": true }],
       "expo-web-browser",
       [
         "expo-build-properties",

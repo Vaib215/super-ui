@@ -1,3 +1,4 @@
+import "@/global.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import TamaguiProvider from "@/components/tamagui-provider";
 import {

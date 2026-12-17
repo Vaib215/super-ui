@@ -1,4 +1,4 @@
-import { Activity, BarChart3, LineChart, TrendingUp, Zap } from '@tamagui/lucide-icons-2';
+import { Activity01Icon, ChartColumnIcon, ChartIncreaseIcon } from '@hugeicons/core-free-icons';
 import { Platform, ScrollView } from 'react-native';
 import { Text, View, XStack, YStack } from 'tamagui';
 
@@ -34,7 +34,12 @@ export default function AlgoCardShowcase() {
           <Text fontSize={12} color="color10">
             Writes <Text fontFamily="mono">components/algo-card.tsx</Text> into your
             project. Requires <Text fontFamily="mono">tamagui</Text>,{' '}
-            <Text fontFamily="mono">expo-image</Text>, and{' '}
+            <Text fontFamily="mono">expo-image</Text>,{' '}
+            <Text fontFamily="mono">expo-router</Text>,{' '}
+            <Text fontFamily="mono">react-native-reanimated</Text>,{' '}
+            <Text fontFamily="mono">react-native-svg</Text>,{' '}
+            <Text fontFamily="mono">@hugeicons/react-native</Text>,{' '}
+            <Text fontFamily="mono">@hugeicons/core-free-icons</Text>, and{' '}
             <Text fontFamily="mono">@tamagui/lucide-icons-2</Text>.
           </Text>
         </YStack>
@@ -67,13 +72,12 @@ export default function AlgoCardShowcase() {
           </ComponentPreview>
 
           <ComponentPreview
-            title="Custom icons"
-            description="Pass `icon` for the left-side glyph and `categoryIcon` for the badge."
+            title="Custom category icon"
+            description="Pass any Hugeicons icon as `categoryIcon` for the badge."
             code={`<AlgoCard
   title="Momentum Breakout"
   category="Trend Following"
-  categoryIcon={TrendingUp}
-  icon={LineChart}
+  categoryIcon={ChartIncreaseIcon}
   stats={[
     { label: 'ROI(6m)', value: '24.10%' },
     { label: 'Capital Required', value: '₹1,00,000' },
@@ -85,8 +89,7 @@ export default function AlgoCardShowcase() {
             <AlgoCard
               title="Momentum Breakout"
               category="Trend Following"
-              categoryIcon={TrendingUp}
-              icon={LineChart}
+              categoryIcon={ChartIncreaseIcon}
               stats={[
                 { label: 'ROI(6m)', value: '24.10%' },
                 { label: 'Capital Required', value: '₹1,00,000' },
@@ -102,8 +105,7 @@ export default function AlgoCardShowcase() {
             code={`<AlgoCard
   title="Volatility Crush"
   category="Option Selling"
-  categoryIcon={Activity}
-  icon={Zap}
+  categoryIcon={Activity01Icon}
   stats={[
     { label: 'ROI(1m)', value: '6.40%' },
     { label: 'Capital Required', value: '₹2,50,000' },
@@ -114,8 +116,7 @@ export default function AlgoCardShowcase() {
             <AlgoCard
               title="Volatility Crush"
               category="Option Selling"
-              categoryIcon={Activity}
-              icon={Zap}
+              categoryIcon={Activity01Icon}
               stats={[
                 { label: 'ROI(1m)', value: '6.40%' },
                 { label: 'Capital Required', value: '₹2,50,000' },
@@ -137,7 +138,7 @@ export default function AlgoCardShowcase() {
                 <AlgoCard
                   title="Iron Condor Weekly"
                   category="Option Selling"
-                  categoryIcon={BarChart3}
+                  categoryIcon={ChartColumnIcon}
                   stats={[
                     { label: 'ROI(3m)', value: '12.30%' },
                     { label: 'Capital Required', value: '₹80,000' },
@@ -150,8 +151,7 @@ export default function AlgoCardShowcase() {
                 <AlgoCard
                   title="Bank Nifty Scalper"
                   category="Intraday"
-                  categoryIcon={Activity}
-                  icon={TrendingUp}
+                  categoryIcon={Activity01Icon}
                   stats={[
                     { label: 'ROI(3m)', value: '21.05%' },
                     { label: 'Capital Required', value: '₹1,50,000' },

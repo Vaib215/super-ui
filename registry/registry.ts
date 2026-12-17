@@ -282,10 +282,23 @@ import { Check } from '@tamagui/lucide-icons-2';
     files: [
       { path: 'components/algo-card.tsx', target: 'components/algo-card.tsx' },
       { path: 'components/ui/badge.tsx', target: 'components/ui/badge.tsx' },
+      { path: 'components/ui/icon.tsx', target: 'components/ui/icon.tsx' },
+      { path: 'components/ui/image.tsx', target: 'components/ui/image.tsx' },
+      { path: 'components/ui/pulse-blink.tsx', target: 'components/ui/pulse-blink.tsx' },
+      { path: 'components/ui/typography.tsx', target: 'components/ui/typography.tsx' },
     ],
-    dependencies: ['tamagui', 'expo-image', '@tamagui/lucide-icons-2'],
+    dependencies: [
+      'tamagui',
+      'expo-image',
+      'expo-router',
+      'react-native-reanimated',
+      'react-native-svg',
+      '@hugeicons/react-native',
+      '@hugeicons/core-free-icons',
+      '@tamagui/lucide-icons-2',
+    ],
     description:
-      'Trading strategy summary card with title, category badge, left-side icon/image, stat rows, and a corner arrow action.',
+      'Trading strategy summary card with title, category badge, left-side image, stat rows, and a corner arrow action.',
     example: `import { AlgoCard } from '@/components/algo-card';
 
 <AlgoCard
