@@ -1,9 +1,10 @@
-import { REGISTRY } from '@/registry/registry';
+import { latestVersionOf, resolveRegistry, VERSION_NAMES } from '@/registry/versions';
 
-export async function GET(req: Request) {
-  const url = new URL(req.url);
-  const base = `${url.protocol}//${url.host}`;
-  const names = Object.keys(REGISTRY).sort();
+export async function GET(req: Request, { version }: { version?: string } = {}) {
+  const ctx = resolveRegistry(req, version);
+  if (!ctx) return new Response('Unknown version\n', { status: 404 });
+  const { base, origin, registry } = ctx;
+  const names = Object.keys(registry).sort();
 
   const lines: string[] = [];
   lines.push('# Super UI');
@@ -20,6 +21,14 @@ export async function GET(req: Request) {
   lines.push(`curl -fsSL ${base}/add | sh -s <component>`);
   lines.push('```');
   lines.push('');
+  lines.push('## Versions');
+  lines.push('');
+  lines.push('Unversioned URLs serve the newest version of each component. Pin one with a prefix:');
+  lines.push('');
+  for (const v of VERSION_NAMES) {
+    lines.push(`- ${v}: \`curl -fsSL ${origin}/${v}/add | sh -s <component>\`, index at ${origin}/${v}/llms.txt`);
+  }
+  lines.push('');
   lines.push('## Docs');
   lines.push('');
   lines.push(`- [Full library docs (markdown)](${base}/d)`);
@@ -27,9 +36,9 @@ export async function GET(req: Request) {
   lines.push('## Components');
   lines.push('');
   for (const name of names) {
-    const entry = REGISTRY[name];
+    const entry = registry[name];
     const desc = entry.description ?? '';
-    lines.push(`- [${name}](${base}/d/${name}.md): ${desc}`);
+    lines.push(`- [${name}](${base}/d/${name}.md) (${ctx.version ?? latestVersionOf(name)}): ${desc}`);
   }
   lines.push('');
 

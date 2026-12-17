@@ -27,7 +27,7 @@ export default function PillGraphShowcase() {
     Platform.OS === 'web' && typeof window !== 'undefined'
       ? window.location.origin
       : 'https://your-app-url';
-  const installCommand = `curl -fsSL ${origin}/add | sh -s pill-graph`;
+  const installCommand = `curl -fsSL ${origin}/v1/add | sh -s pill-graph`;
 
   const [selected, setSelected] = useState<PillGraphValue | null>(null);
 

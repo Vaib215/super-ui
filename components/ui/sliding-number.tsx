@@ -215,11 +215,11 @@ function SlidingCell({
     opacity: 1 - progress.value,
   }));
 
+  // Tamagui 3 reads a bare number as a multiplier, so spell out px.
+  const lineHeight = `${cellHeight}px` as const;
   const textStyle = {
     fontSize,
     fontWeight,
-    // Tamagui 3 reads a bare number as a multiplier, so spell out px.
-    lineHeight: `${cellHeight}px`,
     fontFamily,
     fontVariant: ['tabular-nums' as const],
   };
@@ -230,7 +230,7 @@ function SlidingCell({
   return (
     <View height={cellHeight} overflow="hidden" position="relative">
       <View o={0}>
-        <Text col={color} style={textStyle} userSelect="none">
+        <Text col={color} lineHeight={lineHeight} style={textStyle} userSelect="none">
           {char || ' '}
         </Text>
       </View>
@@ -242,7 +242,7 @@ function SlidingCell({
             oldCharStyle,
           ]}
         >
-          <Text col={color} style={textStyle} userSelect="none">
+          <Text col={color} lineHeight={lineHeight} style={textStyle} userSelect="none">
             {prevChar}
           </Text>
         </Animated.View>
@@ -254,7 +254,7 @@ function SlidingCell({
           newCharStyle,
         ]}
       >
-        <Text col={color} style={textStyle} userSelect="none">
+        <Text col={color} lineHeight={lineHeight} style={textStyle} userSelect="none">
           {char}
         </Text>
       </Animated.View>

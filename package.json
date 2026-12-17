@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "scripts": {
     "start": "expo start",
+    "new": "bun scripts/new-component.ts",
     "generate-sources": "bun scripts/generate-sources.ts",
     "build": "bun scripts/generate-sources.ts && expo export --platform web"
   },

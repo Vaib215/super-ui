@@ -11,7 +11,7 @@ export default function CircularTextShowcase() {
     Platform.OS === 'web' && typeof window !== 'undefined'
       ? window.location.origin
       : 'https://your-app-url';
-  const installCommand = `curl -fsSL ${origin}/add | sh -s circular-text`;
+  const installCommand = `curl -fsSL ${origin}/v1/add | sh -s circular-text`;
 
   return (
     <View flex={1} backgroundColor="background">

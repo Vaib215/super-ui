@@ -1,5 +1,6 @@
-import { REGISTRY, type RegistryEntry } from '@/registry/registry';
+import type { RegistryEntry } from '@/registry/registry';
 import { SOURCES } from '@/registry/sources.generated';
+import { findEntry, latestVersionOf, type RegistryContext } from '@/registry/versions';
 
 const fenceLang = (p: string) =>
   p.endsWith('.tsx') ? 'tsx' : p.endsWith('.ts') ? 'ts' : '';
@@ -18,14 +19,17 @@ function readEntryFiles(entry: RegistryEntry) {
 
 export async function renderComponentMarkdown(
   name: string,
-  base: string,
+  ctx: RegistryContext,
   { includeSource = true }: { includeSource?: boolean } = {}
 ): Promise<string | null> {
-  const entry = REGISTRY[name];
+  const { base } = ctx;
+  const entry = findEntry(ctx.registry, name);
   if (!entry) return null;
 
   const lines: string[] = [];
   lines.push(`# ${name}`);
+  lines.push('');
+  lines.push(`Version: ${ctx.version ?? latestVersionOf(name)}`);
   lines.push('');
   if (entry.description) {
     lines.push(entry.description);
@@ -88,8 +92,9 @@ export async function renderComponentMarkdown(
   return lines.join('\n');
 }
 
-export async function renderLibraryMarkdown(base: string): Promise<string> {
-  const names = Object.keys(REGISTRY).sort();
+export async function renderLibraryMarkdown(ctx: RegistryContext): Promise<string> {
+  const { base, origin } = ctx;
+  const names = Object.keys(ctx.registry).sort();
   const lines: string[] = [];
   lines.push('# Super UI');
   lines.push('');
@@ -122,8 +127,9 @@ export async function renderLibraryMarkdown(base: string): Promise<string> {
 
   lines.push('## Conventions');
   lines.push('');
-  lines.push('- Components are installed into `components/ui/<name>.tsx`.');
+  lines.push('- v1 components are installed into `components/ui/<name>.tsx`, v2 into `components/v2/<name>.tsx`, so both can be used side by side.');
   lines.push('- All components are Tamagui v3: tokens have no `$` prefix (`px="4"`, `bg="color12"`), state styles are flat clauses (`bg="color3 hover:color4 press:color5"`, not `hoverStyle`), and animation uses `transition`, not `animation`.');
+  lines.push(`- Unversioned URLs serve the newest version of each component. Pin one with ${origin}/v1/add or ${origin}/v2/add.`);
   lines.push('- Targets iOS, Android, and web from a single source.');
   lines.push('- Use `bunx expo install <pkg>` for any listed dependencies.');
   lines.push('');
@@ -131,7 +137,7 @@ export async function renderLibraryMarkdown(base: string): Promise<string> {
   lines.push('## Components');
   lines.push('');
   for (const name of names) {
-    const md = await renderComponentMarkdown(name, base, { includeSource: false });
+    const md = await renderComponentMarkdown(name, ctx, { includeSource: false });
     if (md) {
       lines.push(md);
       lines.push('---');

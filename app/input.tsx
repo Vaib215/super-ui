@@ -17,7 +17,7 @@ export default function InputShowcase() {
     Platform.OS === 'web' && typeof window !== 'undefined'
       ? window.location.origin
       : 'https://your-app-url';
-  const installCommand = `curl -fsSL ${origin}/add | sh -s input`;
+  const installCommand = `curl -fsSL ${origin}/v1/add | sh -s input`;
 
   return (
     <View flex={1} backgroundColor="background">

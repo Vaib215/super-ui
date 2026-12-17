@@ -1,12 +1,17 @@
-import { REGISTRY } from '@/registry/registry';
 import { SOURCES } from '@/registry/sources.generated';
+import { findEntry, latestVersionOf, notFoundMessage, resolveRegistry } from '@/registry/versions';
 
-export async function GET(_req: Request, { component }: { component: string }) {
+export async function GET(
+  req: Request,
+  { component, version }: { component: string; version?: string }
+) {
   const slug = component.replace(/\.json$/, '');
-  const entry = REGISTRY[slug];
+  const ctx = resolveRegistry(req, version);
+  if (!ctx) return Response.json({ error: 'Unknown version' }, { status: 404 });
+  const entry = findEntry(ctx.registry, slug);
   if (!entry) {
     return Response.json(
-      { error: `Component "${slug}" not found`, available: Object.keys(REGISTRY) },
+      { error: notFoundMessage(ctx, slug), available: Object.keys(ctx.registry) },
       { status: 404 }
     );
   }
@@ -27,6 +32,7 @@ export async function GET(_req: Request, { component }: { component: string }) {
 
   return Response.json({
     name: slug,
+    version: ctx.version ?? latestVersionOf(slug),
     dependencies: entry.dependencies ?? [],
     files,
   });

@@ -344,6 +344,7 @@ import { Check } from '@tamagui/lucide-icons-2';
     files: [
       { path: 'components/ui/graph.tsx', target: 'components/ui/graph.tsx' },
       { path: 'components/ui/radio.tsx', target: 'components/ui/radio.tsx' },
+      { path: 'hooks/use-ui.tsx', target: 'hooks/use-ui.tsx' },
     ],
     dependencies: [
       'tamagui',
@@ -371,6 +372,8 @@ import { Check } from '@tamagui/lucide-icons-2';
     files: [
       { path: 'components/ui/bar-graph.tsx', target: 'components/ui/bar-graph.tsx' },
       { path: 'components/ui/radio.tsx', target: 'components/ui/radio.tsx' },
+      { path: 'components/ui/typography.tsx', target: 'components/ui/typography.tsx' },
+      { path: 'hooks/use-ui.tsx', target: 'hooks/use-ui.tsx' },
     ],
     dependencies: [
       'tamagui',

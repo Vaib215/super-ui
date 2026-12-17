@@ -1,9 +1,9 @@
 import { isWeb } from "@tamagui/constants";
 import { Command } from "cmdk";
-import { useRouter } from "expo-router";
+import { usePathname, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 
-import { COMPONENT_ROUTES, routeHref } from "@/components/component-routes";
+import { ROUTES, routeHref, versionFromPath } from "@/components/component-routes";
 
 const STYLE_ID = "cmdk-palette-styles";
 
@@ -99,6 +99,7 @@ export function openCommandPalette() {
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
   const router = useRouter();
+  const pathname = usePathname();
 
   const openSelf = useCallback(() => setOpen(true), []);
 
@@ -132,7 +133,7 @@ export function CommandPalette() {
       <Command.Input placeholder="Search components..." />
       <Command.List>
         <Command.Empty>No components found.</Command.Empty>
-        {COMPONENT_ROUTES.map((c) => (
+        {ROUTES[versionFromPath(pathname)].map((c) => (
           <Command.Item
             key={c.name}
             value={c.title}

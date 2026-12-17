@@ -11,7 +11,7 @@ export default function TypographyShowcase() {
     Platform.OS === 'web' && typeof window !== 'undefined'
       ? window.location.origin
       : 'https://your-app-url';
-  const installCommand = `curl -fsSL ${origin}/add | sh -s typography`;
+  const installCommand = `curl -fsSL ${origin}/v1/add | sh -s typography`;
 
   return (
     <View flex={1} backgroundColor="background">

@@ -11,7 +11,7 @@ export default function AlgoCardShowcase() {
     Platform.OS === 'web' && typeof window !== 'undefined'
       ? window.location.origin
       : 'https://your-app-url';
-  const installCommand = `curl -fsSL ${origin}/add | sh -s algo-card`;
+  const installCommand = `curl -fsSL ${origin}/v1/add | sh -s algo-card`;
 
   return (
     <View flex={1} backgroundColor="background">

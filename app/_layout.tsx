@@ -6,8 +6,11 @@ import {
   openCommandPalette,
 } from "@/components/command-palette";
 import {
-  COMPONENT_ROUTES,
+  ROUTES,
   routeHref,
+  switchVersionHref,
+  versionFromPath,
+  type RouteVersion,
 } from "@/components/component-routes";
 import {
   PTSerif_400Regular,
@@ -59,6 +62,50 @@ function SearchTrigger() {
   );
 }
 
+function VersionSwitcher({ pathname }: { pathname: string }) {
+  const current = versionFromPath(pathname);
+
+  return (
+    <XStack
+      padding={2}
+      marginBottom="2"
+      borderRadius="3"
+      backgroundColor="color3"
+      role="group"
+      aria-label="Library version"
+    >
+      {(Object.keys(ROUTES) as RouteVersion[]).map((version) => {
+        const active = version === current;
+        return (
+          <Link
+            key={version}
+            href={switchVersionHref(pathname, version) as never}
+            asChild
+          >
+            <View
+              flex={1}
+              ai="center"
+              paddingVertical="1"
+              borderRadius="2"
+              backgroundColor={`${active ? "color1" : "transparent"} hover:${active ? "color1" : "color4"}`}
+              cursor="pointer"
+              aria-current={active ? "true" : undefined}
+            >
+              <Text
+                fontSize={13}
+                fontWeight={active ? "600" : "500"}
+                color={`${active ? "color12" : "color11"}`}
+              >
+                {version}
+              </Text>
+            </View>
+          </Link>
+        );
+      })}
+    </XStack>
+  );
+}
+
 function DrawerContent(props: DrawerContentComponentProps) {
   const pathname = usePathname();
 
@@ -79,11 +126,11 @@ function DrawerContent(props: DrawerContentComponentProps) {
             >
               Super UI
             </Text>
+            <VersionSwitcher pathname={pathname} />
             {isWeb ? <SearchTrigger /> : null}
-            {COMPONENT_ROUTES.map((c) => {
+            {ROUTES[versionFromPath(pathname)].map((c) => {
               const href = routeHref(c.name);
-              const active =
-                c.name === "index" ? pathname === "/" : pathname === href;
+              const active = pathname === href;
               return (
                 <Link key={c.name} href={href as never} asChild>
                   <View
@@ -141,7 +188,7 @@ export default function Layout() {
                 overlayColor: isWeb ? "transparent" : undefined,
               }}
             >
-              {COMPONENT_ROUTES.map((c) => (
+              {Object.values(ROUTES).flat().map((c) => (
                 <Drawer.Screen
                   key={c.name}
                   name={c.name}

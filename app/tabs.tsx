@@ -100,7 +100,7 @@ export default function TabsShowcase() {
     Platform.OS === 'web' && typeof window !== 'undefined'
       ? window.location.origin
       : 'https://your-app-url';
-  const installCommand = `curl -fsSL ${origin}/add | sh -s tabs`;
+  const installCommand = `curl -fsSL ${origin}/v1/add | sh -s tabs`;
 
   const [mode, setMode] = useState<Mode>('forward');
   const [period, setPeriod] = useState<'1d' | '1w' | '1m' | '1y'>('1w');

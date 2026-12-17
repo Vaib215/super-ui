@@ -14,7 +14,7 @@ export default function RadioShowcase() {
     Platform.OS === 'web' && typeof window !== 'undefined'
       ? window.location.origin
       : 'https://your-app-url';
-  const installCommand = `curl -fsSL ${origin}/add | sh -s radio`;
+  const installCommand = `curl -fsSL ${origin}/v1/add | sh -s radio`;
 
   const [marital, setMarital] = useState<'single' | 'married'>('single');
   const [account, setAccount] = useState<'savings' | 'current'>('savings');

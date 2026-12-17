@@ -1,9 +1,10 @@
-import { REGISTRY } from '@/registry/registry';
+import { resolveRegistry } from '@/registry/versions';
 
-export async function GET(req: Request) {
-  const url = new URL(req.url);
-  const baseUrl = `${url.protocol}//${url.host}`;
-  const components = Object.keys(REGISTRY).sort();
+export async function GET(req: Request, { version }: { version?: string } = {}) {
+  const ctx = resolveRegistry(req, version);
+  if (!ctx) return new Response('echo "Unknown version" >&2\nexit 1\n', { status: 404 });
+  const baseUrl = ctx.base;
+  const components = Object.keys(ctx.registry).sort();
   const componentsShellList = components.join(' ');
 
   const script = `#!/bin/sh
@@ -45,7 +46,7 @@ install_component() {
 
 banner() {
   printf "\\n"
-  printf "  %bSuper UI%b  %b— component library%b\\n" "$BOLD" "$RESET" "$DIM" "$RESET"
+  printf "  %bSuper UI%b  %b— component library${ctx.version ? ` ${ctx.version}` : ''}%b\\n" "$BOLD" "$RESET" "$DIM" "$RESET"
   printf "\\n"
 }
 

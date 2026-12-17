@@ -1,5 +1,5 @@
-import { REGISTRY } from '@/registry/registry';
 import { SOURCES } from '@/registry/sources.generated';
+import { findEntry, latestVersionOf, notFoundMessage, resolveRegistry } from '@/registry/versions';
 
 const errorScript = (msg: string) =>
   new Response(`#!/bin/sh\necho "${msg.replace(/"/g, '\\"')}" >&2\nexit 1\n`, {
@@ -7,12 +7,15 @@ const errorScript = (msg: string) =>
     headers: { 'content-type': 'text/plain; charset=utf-8' },
   });
 
-export async function GET(_req: Request, { component }: { component: string }) {
-  const entry = REGISTRY[component];
+export async function GET(
+  req: Request,
+  { component, version }: { component: string; version?: string }
+) {
+  const ctx = resolveRegistry(req, version);
+  if (!ctx) return errorScript('Unknown version');
+  const entry = findEntry(ctx.registry, component);
   if (!entry) {
-    return errorScript(
-      `Component "${component}" not found. Available: ${Object.keys(REGISTRY).join(', ')}`
-    );
+    return errorScript(notFoundMessage(ctx, component));
   }
 
   const heredoc = `SUPERUI_EOF_${Math.random().toString(36).slice(2, 10)}`;
@@ -31,7 +34,7 @@ export async function GET(_req: Request, { component }: { component: string }) {
     script += `echo "  write ${target}"\n\n`;
   }
 
-  script += `echo ""\necho "✓ Installed ${component}"\n`;
+  script += `echo ""\necho "✓ Installed ${component} (${ctx.version ?? latestVersionOf(component)})"\n`;
   if (entry.dependencies?.length) {
     script += `echo ""\necho "Make sure these dependencies are installed:"\n`;
     for (const dep of entry.dependencies) script += `echo "  - ${dep}"\n`;
