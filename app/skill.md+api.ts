@@ -1,10 +1,11 @@
+import { publicOrigin } from '@/registry/origin';
+
 export async function GET(req: Request) {
-  const url = new URL(req.url);
-  const base = `${url.protocol}//${url.host}`;
+  const base = publicOrigin(req);
 
   const body = `---
 name: super-ui
-description: Install and use components from the Super UI library (${base}) — a copy-paste React Native + Expo + Tamagui v3 component library. Use when the user asks for a Super UI component, references ${url.host}, or wants to add a button/input/sheet/stepper/otp-input/numpad/signature/badge/menu-list/checkbox/radio/typography/auto-progress-button to an Expo project.
+description: Install and use components from the Super UI library (${base}) — a copy-paste React Native + Expo + Tamagui v3 component library. Use when the user asks for a Super UI component, references ${new URL(base).host}, or wants to add a button/input/sheet/stepper/otp-input/numpad/signature/badge/menu-list/checkbox/radio/typography/auto-progress-button to an Expo project.
 ---
 
 # Super UI

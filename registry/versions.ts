@@ -1,3 +1,4 @@
+import { publicOrigin } from '@/registry/origin';
 import { REGISTRY, type RegistryEntry } from '@/registry/registry';
 import { REGISTRY_V2 } from '@/registry/registry.v2';
 
@@ -28,7 +29,7 @@ export type RegistryContext = {
 
 /** Picks the registry for a request. Returns null when the version doesn't exist. */
 export function resolveRegistry(req: Request, version?: string): RegistryContext | null {
-  const { origin } = new URL(req.url);
+  const origin = publicOrigin(req);
   if (version === undefined) return { registry: LATEST, origin, base: origin };
   if (!isVersion(version)) return null;
   return { version, registry: VERSIONS[version], origin, base: `${origin}/${version}` };
