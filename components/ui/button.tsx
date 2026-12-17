@@ -69,17 +69,17 @@ const SIZE_TOKENS: Record<
 };
 
 const FILLED_TOKENS = {
-  bg: '$color12',
-  bgDisabled: '$color8',
-  bgHover: '$color11',
-  text: '$color1',
+  bg: 'color12',
+  bgDisabled: 'color8',
+  bgHover: 'color11',
+  text: 'color1',
 } as const;
 
 const SECONDARY_TOKENS = {
-  bg: '$color5',
-  bgDisabled: '$color4',
-  bgHover: '$color6',
-  text: '$color12',
+  bg: 'color5',
+  bgDisabled: 'color4',
+  bgHover: 'color6',
+  text: 'color12',
 } as const;
 
 const withHref = (node: ReactElement, href: Href | undefined, disabled: boolean) =>
@@ -146,18 +146,18 @@ export const Button = forwardRef<ComponentRef<typeof View>, ButtonProps>(functio
     <View
       ref={ref}
       onPress={disabled ? undefined : onPress}
-      accessibilityRole={href ? 'link' : 'button'}
-      accessibilityState={{ disabled }}
-      // @ts-expect-error – web a11y
+      role={href ? 'link' : 'button'}
       aria-disabled={disabled}
       ai="center"
       jc="center"
       h={sizing.height}
       px={sizing.paddingX}
       borderRadius={sizing.height / 2}
-      backgroundColor={disabled ? tokens.bgDisabled : tokens.bg}
-      pressStyle={disabled ? undefined : { backgroundColor: tokens.bgHover }}
-      hoverStyle={disabled ? undefined : { backgroundColor: tokens.bgHover }}
+      backgroundColor={
+        disabled
+          ? tokens.bgDisabled
+          : `${tokens.bg} hover:${tokens.bgHover} press:${tokens.bgHover}`
+      }
       cursor={disabled ? 'not-allowed' : 'pointer'}
       userSelect="none"
       {...rest}
@@ -193,21 +193,19 @@ const LinkButton = forwardRef<ComponentRef<typeof View>, ButtonProps>(function L
 ) {
   const sizing = SIZE_TOKENS[size];
   const [textWidth, setTextWidth] = useState(0);
-  const color = disabled ? '$color9' : '$color12';
+  const color = disabled ? 'color9' : 'color12';
   const rawColor = disabled ? '#999' : '#222';
 
   const view = (
     <View
       ref={ref}
       onPress={disabled ? undefined : onPress}
-      accessibilityRole="link"
-      accessibilityState={{ disabled }}
-      // @ts-expect-error – web a11y
+      role="link"
       aria-disabled={disabled}
       ai="flex-start"
       jc="center"
       cursor={disabled ? 'not-allowed' : 'pointer'}
-      pressStyle={disabled ? undefined : { o: 0.6 }}
+      opacity={disabled ? undefined : 'press:0.6'}
       userSelect="none"
       {...rest}
     >
@@ -243,15 +241,13 @@ const LinkButton = forwardRef<ComponentRef<typeof View>, ButtonProps>(function L
 export const InlineButton = forwardRef<ComponentRef<typeof Text>, InlineButtonProps>(
   function InlineButton({ size = 'medium', disabled = false, children, onPress, href, ...rest }, ref) {
     const sizing = SIZE_TOKENS[size];
-    const color = disabled ? '$color9' : '$color12';
+    const color = disabled ? 'color9' : 'color12';
 
     const text = (
       <Text
         ref={ref}
         onPress={disabled ? undefined : onPress}
-        accessibilityRole={href ? 'link' : 'button'}
-        accessibilityState={{ disabled }}
-        // @ts-expect-error – web a11y
+        role={href ? 'link' : 'button'}
         aria-disabled={disabled}
         col={color}
         fos={sizing.fontSize}
@@ -260,7 +256,7 @@ export const InlineButton = forwardRef<ComponentRef<typeof Text>, InlineButtonPr
         // wavy underline renders only on web; native falls back to solid.
         style={Platform.OS === 'web' ? { textDecorationStyle: 'wavy' as 'solid' } : undefined}
         cursor={disabled ? 'not-allowed' : 'pointer'}
-        pressStyle={disabled ? undefined : { o: 0.6 }}
+        opacity={disabled ? undefined : 'press:0.6'}
         {...rest}
       >
         {children}

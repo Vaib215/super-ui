@@ -68,11 +68,8 @@ export const Switch = forwardRef<ComponentRef<typeof XStack>, SwitchProps>(funct
       ai="center"
       gap={sizing.gap}
       onPress={toggle}
-      accessibilityRole="switch"
-      accessibilityState={{ checked: isChecked, disabled }}
-      // @ts-expect-error – web a11y
+      role="switch"
       aria-checked={isChecked}
-      // @ts-expect-error – web a11y
       aria-disabled={disabled}
       cursor={disabled ? 'not-allowed' : 'pointer'}
       o={disabled ? 0.5 : 1}
@@ -85,7 +82,7 @@ export const Switch = forwardRef<ComponentRef<typeof XStack>, SwitchProps>(funct
         borderRadius={sizing.height / 2}
         padding={sizing.padding}
         backgroundColor={isChecked ? onColor : offColor}
-        animation="bouncy"
+        transition="bouncy"
         style={{ boxShadow: TRACK_INSET_SHADOW }}
       >
         <View
@@ -94,13 +91,13 @@ export const Switch = forwardRef<ComponentRef<typeof XStack>, SwitchProps>(funct
           borderRadius={sizing.thumb / 2}
           backgroundColor="#FFFFFF"
           x={isChecked ? travel : 0}
-          animation="bouncy"
+          transition="bouncy"
           style={{ boxShadow: THUMB_SHADOW }}
         />
       </View>
       {label != null && label !== false ? (
         typeof label === 'string' || typeof label === 'number' ? (
-          <Text fos={sizing.fontSize} col="$color12" userSelect="none">
+          <Text fos={sizing.fontSize} col="color12" userSelect="none">
             {label}
           </Text>
         ) : (

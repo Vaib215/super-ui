@@ -14,21 +14,24 @@ export type TypographyProps = Omit<TextProps, 'children'> & {
 };
 
 const SIZE_TO_PX: Record<string, number> = {
-  $1: 11,
-  $2: 12,
-  $3: 13,
-  $4: 14,
-  $5: 16,
-  $6: 18,
-  $7: 20,
-  $8: 23,
-  $9: 30,
-  $10: 46,
+  '1': 11,
+  '2': 12,
+  '3': 13,
+  '4': 14,
+  '5': 16,
+  '6': 18,
+  '7': 20,
+  '8': 23,
+  '9': 30,
+  '10': 46,
 };
 
 function tokenToPx(size: TextProps['fontSize']): number {
   if (typeof size === 'number') return size;
-  if (typeof size === 'string' && size in SIZE_TO_PX) return SIZE_TO_PX[size];
+  if (typeof size === 'string') {
+    const key = size.replace(/^\$/, '');
+    if (key in SIZE_TO_PX) return SIZE_TO_PX[key];
+  }
   return 14;
 }
 
@@ -75,7 +78,7 @@ export function H1({
   iconAfter,
   iconColor,
   iconAlign = 'center',
-  fontSize = '$6',
+  fontSize = '6',
   ...rest
 }: TypographyProps) {
   const px = tokenToPx(fontSize);
@@ -83,8 +86,8 @@ export function H1({
     fontFamily: 'PT Serif',
     fontWeight: '400',
     fontSize,
-    color: '$color12',
-    lineHeight: px * 1.25,
+    color: 'color12',
+    lineHeight: `${px * 1.25}px`,
     ...rest,
   });
 }
@@ -95,16 +98,16 @@ export function P({
   iconAfter,
   iconColor,
   iconAlign = 'center',
-  fontSize = '$4',
+  fontSize = '4',
   ...rest
 }: TypographyProps) {
   const px = tokenToPx(fontSize);
   return renderWithIcons(icon, iconAfter, Math.round(px * 0.95), iconColor, alignToAi(iconAlign), children, {
-    fontFamily: '$body',
+    fontFamily: 'body',
     fontWeight: '500',
     fontSize,
-    color: '$color12',
-    lineHeight: px * 1.5,
+    color: 'color12',
+    lineHeight: `${px * 1.5}px`,
     ...rest,
   });
 }
@@ -115,16 +118,16 @@ export function Small({
   iconAfter,
   iconColor,
   iconAlign = 'center',
-  fontSize = '$2',
+  fontSize = '2',
   ...rest
 }: TypographyProps) {
   const px = tokenToPx(fontSize);
   return renderWithIcons(icon, iconAfter, Math.round(px * 1), iconColor, alignToAi(iconAlign), children, {
-    fontFamily: '$body',
+    fontFamily: 'body',
     fontWeight: '400',
     fontSize,
-    color: '$color11',
-    lineHeight: px * 1.5,
+    color: 'color11',
+    lineHeight: `${px * 1.5}px`,
     ...rest,
   });
 }
@@ -135,7 +138,7 @@ export function Hr({ ...rest }: RuleProps) {
   return (
     <Separator
       alignSelf="stretch"
-      borderColor="$color5"
+      borderColor="color5"
       {...rest}
     />
   );
@@ -146,7 +149,7 @@ export function Vr({ ...rest }: RuleProps) {
     <Separator
       vertical
       alignSelf="stretch"
-      borderColor="$color5"
+      borderColor="color5"
       {...rest}
     />
   );
@@ -154,6 +157,6 @@ export function Vr({ ...rest }: RuleProps) {
 
 export type BrProps = { size?: number | string };
 
-export function Br({ size = '$2' }: BrProps) {
+export function Br({ size = '2' }: BrProps) {
   return <View height={size as number} width="100%" />;
 }

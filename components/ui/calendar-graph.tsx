@@ -106,12 +106,12 @@ export function CalendarGraph({
   return (
     <YStack
       bw={1}
-      boc="$color6"
-      br="$6"
-      bg="$color1"
-      px="$4"
-      py="$4"
-      gap="$3"
+      boc="color6"
+      br="6"
+      bg="color1"
+      px="4"
+      py="4"
+      gap="3"
       {...rest}
     >
       <XStack>
@@ -130,7 +130,7 @@ export function CalendarGraph({
         ))}
       </XStack>
 
-      <YStack gap="$3">
+      <YStack gap="3">
         {rows.map((row, ri) => (
           <XStack key={`row-${ri}`}>
             {row.map((cell, ci) => (
@@ -145,9 +145,9 @@ export function CalendarGraph({
         ))}
       </YStack>
 
-      <View height={1} bg="$color5" mt="$2" />
+      <View height={1} bg="color5" mt="2" />
 
-      <XStack jc="center" gap="$4" flexWrap="wrap">
+      <XStack jc="center" gap="4" flexWrap="wrap">
         <LegendItem color={NEUTRAL_LABEL} label={noTradesLabel} />
         <LegendItem color={PROFIT_COLOR} label={profitLabel} />
         <LegendItem color={LOSS_COLOR} label={lossLabel} />
@@ -176,17 +176,14 @@ function DayBox({
         <View
           w={32}
           h={32}
+          cursor="pointer"
+          backgroundColor={isSelected ? 'press:color4' : 'hover:color3 press:color4'}
           ai="center"
           jc="center"
-          br="$3"
+          br="3"
           bw={1.5}
           boc={isSelected ? PROFIT_COLOR : 'transparent'}
-          cursor="pointer"
           onPress={onPress}
-          hoverStyle={
-            isSelected ? undefined : { backgroundColor: '$color3' }
-          }
-          pressStyle={{ backgroundColor: '$color4' }}
         >
           <Text fos={14} col={textColor} fontWeight={isTradeDay ? '700' : '400'}>
             {cell.day}
@@ -199,7 +196,7 @@ function DayBox({
 
 function LegendItem({ color, label }: { color: string; label: string }) {
   return (
-    <XStack ai="center" gap="$1.5">
+    <XStack ai="center" gap="1-5">
       <View w={10} h={10} br={2} backgroundColor={color} />
       <Text fos={12} col={MUTED}>
         {label}

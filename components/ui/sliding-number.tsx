@@ -13,7 +13,7 @@ export type SlidingNumberProps = Omit<XStackProps, 'children'> & {
   value: number | string;
   fontSize?: number;
   fontWeight?: TextProps['fontWeight'];
-  /** Tamagui token (e.g. `$color12`) or raw color. */
+  /** Tamagui token (e.g. `color12`) or raw color. */
   color?: string;
   fontFamily?: string;
   /** Formatter for numeric values. Defaults to `String(value)`. */
@@ -61,7 +61,7 @@ export function SlidingNumber({
   value,
   fontSize = 28,
   fontWeight = '600',
-  color = '$color12',
+  color = 'color12',
   fontFamily,
   format,
   prefix,

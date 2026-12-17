@@ -19,32 +19,32 @@ export default function AvatarShowcase() {
   const installCommand = `curl -fsSL ${origin}/add | sh -s avatar`;
 
   return (
-    <View flex={1} backgroundColor="$background">
+    <View flex={1} backgroundColor="background">
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 64 }}>
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={32} fontWeight="700" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={32} fontWeight="700" color="color12">
             Avatar
           </Text>
-          <Text fontSize={15} color="$color10">
+          <Text fontSize={15} color="color10">
             Circular image with a fallback that shows while loading or if the image
-            fails. Compose with <Text fontFamily="$mono">Avatar.Image</Text> and{' '}
-            <Text fontFamily="$mono">Avatar.Fallback</Text>.
+            fails. Compose with <Text fontFamily="mono">Avatar.Image</Text> and{' '}
+            <Text fontFamily="mono">Avatar.Fallback</Text>.
           </Text>
         </YStack>
 
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={20} fontWeight="600" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={20} fontWeight="600" color="color12">
             Installation
           </Text>
           <InstallCommand command={installCommand} />
-          <Text fontSize={12} color="$color10">
-            Writes <Text fontFamily="$mono">components/ui/avatar.tsx</Text> into your
-            project. Requires <Text fontFamily="$mono">tamagui</Text> and{' '}
-            <Text fontFamily="$mono">expo-image</Text>.
+          <Text fontSize={12} color="color10">
+            Writes <Text fontFamily="mono">components/ui/avatar.tsx</Text> into your
+            project. Requires <Text fontFamily="mono">tamagui</Text> and{' '}
+            <Text fontFamily="mono">expo-image</Text>.
           </Text>
         </YStack>
 
-        <YStack gap="$7">
+        <YStack gap="7">
           <ComponentPreview
             title="Basic"
             description="Image with an initials fallback that hides once the image is loaded."
@@ -68,7 +68,7 @@ export default function AvatarShowcase() {
 <Avatar size={64}><Avatar.Fallback>LG</Avatar.Fallback></Avatar>
 <Avatar size={96}><Avatar.Fallback>XL</Avatar.Fallback></Avatar>`}
           >
-            <XStack gap="$3" ai="center" flexWrap="wrap">
+            <XStack gap="3" flexWrap="wrap" ai="center">
               <Avatar size={24}>
                 <Avatar.Fallback>XS</Avatar.Fallback>
               </Avatar>
@@ -117,13 +117,13 @@ export default function AvatarShowcase() {
             title="Custom fallback"
             description="Pass any node — emoji, icon, or styled text."
             code={`<Avatar size={56}>
-  <Avatar.Fallback backgroundColor="$blue5">
+  <Avatar.Fallback backgroundColor="blue5">
     <Text fontSize={24}>👋</Text>
   </Avatar.Fallback>
 </Avatar>`}
           >
             <Avatar size={56}>
-              <Avatar.Fallback backgroundColor="$blue5">
+              <Avatar.Fallback backgroundColor="blue5">
                 <Text fontSize={24}>👋</Text>
               </Avatar.Fallback>
             </Avatar>
@@ -139,7 +139,7 @@ export default function AvatarShowcase() {
       size={40}
       marginLeft={i === 0 ? 0 : -12}
       borderWidth={2}
-      borderColor="$background"
+      borderColor="background"
     >
       <Avatar.Image src={uri} />
       <Avatar.Fallback>·</Avatar.Fallback>
@@ -154,7 +154,7 @@ export default function AvatarShowcase() {
                   size={40}
                   marginLeft={i === 0 ? 0 : -12}
                   borderWidth={2}
-                  borderColor="$background"
+                  borderColor="background"
                 >
                   <Avatar.Image src={uri} />
                   <Avatar.Fallback>·</Avatar.Fallback>
@@ -166,27 +166,27 @@ export default function AvatarShowcase() {
           <ComponentPreview
             title="With name"
             description="Common list-row pairing — avatar beside name and subtitle."
-            code={`<XStack gap="$3" ai="center">
+            code={`<XStack gap="3" ai="center">
   <Avatar size={44}>
     <Avatar.Image src={'https://i.pravatar.cc/160?img=47'} />
     <Avatar.Fallback>JD</Avatar.Fallback>
   </Avatar>
   <YStack>
     <Text fontSize={15} fontWeight="600">Jane Doe</Text>
-    <Text fontSize={13} color="$color10">jane@acme.dev</Text>
+    <Text fontSize={13} color="color10">jane@acme.dev</Text>
   </YStack>
 </XStack>`}
           >
-            <XStack gap="$3" ai="center">
+            <XStack gap="3" ai="center">
               <Avatar size={44}>
                 <Avatar.Image src={URL_2} />
                 <Avatar.Fallback>JD</Avatar.Fallback>
               </Avatar>
               <YStack>
-                <Text fontSize={15} fontWeight="600" color="$color12">
+                <Text fontSize={15} fontWeight="600" color="color12">
                   Jane Doe
                 </Text>
-                <Text fontSize={13} color="$color10">
+                <Text fontSize={13} color="color10">
                   jane@acme.dev
                 </Text>
               </YStack>

@@ -139,15 +139,21 @@ export function Sheet({
     >
       <TSheet.Overlay
         bg="rgba(0,0,0,0.5)"
-        animation="quick"
-        enterStyle={{ opacity: 0 }}
-        exitStyle={{ opacity: 0 }}
+        transition="quick"
+        opacity="enter:0 exit:0"
       />
-      <TSheet.Frame
-        bg="$background"
-        btlr="$5"
-        btrr="$5"
+      <TSheet.Background
+        bg="background"
+        btlr="5"
+        btrr="5"
+        {...(maxWidth && Platform.OS === 'web'
+          ? { maxWidth, marginHorizontal: 'auto', width: '100%' }
+          : null)}
+      />
+      <TSheet.Container
         overflow="hidden"
+        btlr="5"
+        btrr="5"
         {...(maxWidth && Platform.OS === 'web'
           ? { maxWidth, marginHorizontal: 'auto', width: '100%' }
           : null)}
@@ -157,13 +163,13 @@ export function Sheet({
             <XStack
               ai="center"
               jc="space-between"
-              px="$4"
-              pt="$4"
-              pb={description ? '$2' : '$3'}
-              gap="$3"
+              px="4"
+              pt="4"
+              pb={`${description ? "2" : "3"}`}
+              gap="3"
             >
               {title ? (
-                <Text fos={20} fontWeight="700" col="$color12" flex={1} numberOfLines={1}>
+                <Text fos={20} fontWeight="700" col="color12" flex={1} numberOfLines={1}>
                   {title}
                 </Text>
               ) : (
@@ -172,22 +178,21 @@ export function Sheet({
               {showCloseButton && (
                 <View
                   onPress={() => onOpenChange(false)}
-                  accessibilityRole="button"
-                  accessibilityLabel="Close"
+                  role="button"
+                  aria-label="Close"
                   cursor="pointer"
-                  p="$2"
-                  m="$-2"
-                  borderRadius="$3"
-                  hoverStyle={{ backgroundColor: '$color3' }}
-                  pressStyle={{ backgroundColor: '$color4' }}
+                  p="2"
+                  m="-2"
+                  borderRadius="3"
+                  backgroundColor="hover:color3 press:color4"
                 >
-                  <X size={22} color="$color12" />
+                  <X size={22} color="color12" />
                 </View>
               )}
             </XStack>
           )}
           {description && (
-            <Text fos={14} col="$color10" px="$4" pb="$3" lh={20}>
+            <Text fos={14} col="color10" px="4" pb="3" lh="20px">
               {description}
             </Text>
           )}
@@ -195,7 +200,7 @@ export function Sheet({
             {children}
           </TSheet.ScrollView>
         </YStack>
-      </TSheet.Frame>
+      </TSheet.Container>
     </TSheet>
   );
 }

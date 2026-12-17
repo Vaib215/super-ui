@@ -130,19 +130,19 @@ export const AutoProgressButton = forwardRef<
         ref={ref}
         onPress={handleMainPress}
         onLayout={handleLayout}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: !interactive }}
+        role="button"
+        aria-disabled={!interactive}
         flex={1}
         h={sizing.height}
         borderRadius={sizing.height / 2}
-        backgroundColor="$color5"
+        backgroundColor="color5"
         cursor={interactive ? 'pointer' : 'default'}
         userSelect="none"
+        position="relative"
         ai="center"
         jc="center"
-        position="relative"
       >
-        <Text fos={sizing.fontSize} col="$color12" fontWeight="600" userSelect="none">
+        <Text fos={sizing.fontSize} col="color12" fontWeight="600" userSelect="none">
           {children}
         </Text>
         <Animated.View
@@ -165,11 +165,11 @@ export const AutoProgressButton = forwardRef<
             top={0}
             bottom={0}
             width={containerWidth}
-            backgroundColor="$color12"
+            backgroundColor="color12"
             ai="center"
             jc="center"
           >
-            <Text fos={sizing.fontSize} col="$color1" fontWeight="600" userSelect="none">
+            <Text fos={sizing.fontSize} col="color1" fontWeight="600" userSelect="none">
               {children}
             </Text>
           </View>
@@ -177,23 +177,21 @@ export const AutoProgressButton = forwardRef<
       </View>
       <View
         onPress={handleCancelPress}
-        accessibilityRole="button"
-        accessibilityLabel={
-          phase === 'cancelled' ? 'Confirm cancel' : 'Cancel auto progress'
-        }
-        accessibilityState={{ disabled: !interactive }}
+        role="button"
+        aria-label={
+                phase === 'cancelled' ? 'Confirm cancel' : 'Cancel auto progress'
+              }
+        aria-disabled={!interactive}
         width={sizing.cancelSize}
         height={sizing.cancelSize}
         borderRadius={sizing.cancelSize / 2}
-        ai="center"
-        jc="center"
-        backgroundColor="$color5"
-        pressStyle={interactive ? { backgroundColor: '$color6' } : undefined}
-        hoverStyle={interactive ? { backgroundColor: '$color6' } : undefined}
+        backgroundColor={interactive ? 'color5 hover:color6 press:color6' : 'color5'}
         cursor={interactive ? 'pointer' : 'default'}
         userSelect="none"
+        ai="center"
+        jc="center"
       >
-        <X size={sizing.iconSize} color="$color12" />
+        <X size={sizing.iconSize} color="color12" />
       </View>
     </XStack>
   );

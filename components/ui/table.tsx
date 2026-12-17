@@ -22,7 +22,7 @@ export type TableProps = Omit<YStackProps, 'children'> & {
 
 function TableRoot({ children, ...rest }: TableProps) {
   return (
-    <YStack width="100%" backgroundColor="$color1" {...rest}>
+    <YStack width="100%" backgroundColor="color1" {...rest}>
       {children}
     </YStack>
   );
@@ -34,7 +34,7 @@ export type TableSectionProps = Omit<YStackProps, 'children'> & {
 
 function TableHeader({ children, ...rest }: TableSectionProps) {
   return (
-    <YStack borderBottomWidth={1} borderBottomColor="$color5" {...rest}>
+    <YStack borderBottomWidth={1} borderBottomColor="color5" {...rest}>
       {children}
     </YStack>
   );
@@ -56,9 +56,9 @@ function TableRow({ children, ...rest }: TableRowProps) {
   return (
     <XStack
       ai="center"
-      paddingVertical="$3"
-      paddingHorizontal="$1"
-      gap="$3"
+      paddingVertical="3"
+      paddingHorizontal="1"
+      gap="3"
       {...rest}
     >
       {children}
@@ -119,7 +119,7 @@ function TableHeaderCell({
         align,
         {
           fontSize: 14,
-          color: '$color10',
+          color: 'color10',
           fontWeight: bold ? '600' : '400',
           fontVariant: ['tabular-nums'],
         },
@@ -144,7 +144,7 @@ function TableCell({
         align,
         {
           fontSize: 15,
-          color: '$color12',
+          color: 'color12',
           fontWeight: bold ? '700' : '500',
           fontVariant: ['tabular-nums'],
         },

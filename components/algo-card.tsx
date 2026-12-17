@@ -61,17 +61,17 @@ export const AlgoCard = forwardRef<ComponentRef<typeof View>, AlgoCardProps>(fun
   return (
     <YStack
       ref={ref}
-      br="$6"
-      p="$3"
-      m="$2"
-      gap="$3"
+      br="6"
+      p="3"
+      m="2"
+      gap="3"
       border="1px solid #33333320"
+      {...rest}
       pos="relative"
       cur="pointer"
       ov="hidden"
-      onPress={onPress ?? (() => router.push('/algos/sdfsf'))}
-      {...rest}>
-      <XStack gap="$3" ai="flex-start">
+      onPress={onPress ?? (() => router.push('/algos/sdfsf'))}>
+      <XStack gap="3" ai="flex-start">
         <Image
           src={image}
           style={{ width: 64, height: 64 }}
@@ -79,17 +79,17 @@ export const AlgoCard = forwardRef<ComponentRef<typeof View>, AlgoCardProps>(fun
           mixBlendMode="multiply"
         />
 
-        <YStack gap="$2" f={1}>
-          <Text fos={'$6'} fow="600" color="$color12" lineHeight={24}>
+        <YStack gap="2" f={1}>
+          <Text fos={'6'} fow="600" color="color12" lineHeight="24px">
             {title}
           </Text>
           {category || visibleOrder ? (
-            <XStack gap="$2" flexWrap="wrap" ai="center">
+            <XStack gap="2" flexWrap="wrap" ai="center">
               {category ? (
                 <Badge
                   icon={(props: BadgeIconProps) => <Icon icon={categoryIcon} {...props} />}
                   variant="neutral">
-                  <Text fow="500" fos="$2">
+                  <Text fow="500" fos="2">
                     {category}
                   </Text>
                 </Badge>
@@ -116,16 +116,14 @@ export const AlgoCard = forwardRef<ComponentRef<typeof View>, AlgoCardProps>(fun
           pos="absolute"
           top={0}
           right={0}
-          bblr={'$12'}
-          bg="$color3"
-          ai="center"
-          jc="center"
+          bg="color3 hover:color4 press:color5"
           cursor="pointer"
-          hoverStyle={{ bg: '$color4' }}
-          pressStyle={{ bg: '$color5' }}
           p={6}
           pl={16}
-          pb={16}>
+          pb={16}
+          bblr={'12'}
+          ai="center"
+          jc="center">
           <ArrowRight />
         </View>
       ) : null}
@@ -140,14 +138,14 @@ export const AlgoCard = forwardRef<ComponentRef<typeof View>, AlgoCardProps>(fun
           strokeDasharray="8 4"
         />
       </Svg>
-      <YStack gap="$1.5" w="100%">
+      <YStack gap="1-5" w="100%">
         {stats.map((stat: AlgoCardStat) => (
           <XStack key={stat.label} ai="center" w="100%">
             <View flexBasis="75%" flexShrink={1} minWidth={0}>
-              <Small color="$color11">{stat.label}</Small>
+              <Small color="color11">{stat.label}</Small>
             </View>
             <View flexBasis="25%" flexShrink={0} minWidth={0}>
-              <Small fontWeight="600" color="$color12" ta="left">
+              <Small fontWeight="600" color="color12" ta="left">
                 {stat.value}
               </Small>
             </View>
@@ -161,7 +159,7 @@ export const AlgoCard = forwardRef<ComponentRef<typeof View>, AlgoCardProps>(fun
 function OpenOrderDot({ color }: BadgeIconProps) {
   return (
     <PulseBlink duration={1000} minOpacity={0.2}>
-      <View width={6} height={6} borderRadius={3} backgroundColor={color ?? '$red10'} />
+      <View width={6} height={6} borderRadius={3} backgroundColor={color ?? 'red10'} />
     </PulseBlink>
   );
 }

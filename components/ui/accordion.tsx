@@ -76,18 +76,17 @@ function AccordionRow({
       <XStack
         ai="center"
         jc="space-between"
-        paddingHorizontal="$4"
-        paddingVertical="$3.5"
-        gap="$3"
+        paddingHorizontal="4"
+        paddingVertical="3-5"
+        gap="3"
         opacity={item.disabled ? 0.5 : 1}
         cursor={item.disabled ? 'default' : 'pointer'}
-        hoverStyle={item.disabled ? undefined : { backgroundColor: '$color2' }}
-        pressStyle={item.disabled ? undefined : { backgroundColor: '$color3' }}
+        backgroundColor={item.disabled ? undefined : 'hover:color2 press:color3'}
         onPress={item.disabled ? undefined : onToggle}
       >
         <View flex={1}>
           {typeof item.label === 'string' ? (
-            <Text fontSize={15} fontWeight="600" color="$color12">
+            <Text fontSize={15} fontWeight="600" color="color12">
               {item.label}
             </Text>
           ) : (
@@ -103,14 +102,14 @@ function AccordionRow({
       <Animated.View style={[{ overflow: 'hidden' }, contentStyle]}>
         <View
           onLayout={(e: LayoutChangeEvent) => {
-            const h = e.nativeEvent.layout.height;
-            if (h && h !== measuredHeight.value) measuredHeight.value = h;
-          }}
-          paddingHorizontal="$4"
-          paddingBottom="$3.5"
+                    const h = e.nativeEvent.layout.height;
+                    if (h && h !== measuredHeight.value) measuredHeight.value = h;
+                  }}
+          paddingHorizontal="4"
+          paddingBottom="3-5"
         >
           {typeof item.content === 'string' ? (
-            <Text fontSize={14} color="$color11" lineHeight={22}>
+            <Text fontSize={14} color="color11" lineHeight="22px">
               {item.content}
             </Text>
           ) : (
@@ -123,7 +122,7 @@ function AccordionRow({
 }
 
 function AccordionSeparator() {
-  return <View height={1} backgroundColor="$color5" marginHorizontal="$4" />;
+  return <View height={1} backgroundColor="color5" marginHorizontal="4" />;
 }
 
 export function Accordion({
@@ -157,9 +156,9 @@ export function Accordion({
     <YStack
       width="100%"
       borderWidth={1}
-      borderColor="$color5"
-      borderRadius="$5"
-      backgroundColor="$color1"
+      borderColor="color5"
+      borderRadius="5"
+      backgroundColor="color1"
       overflow="hidden"
       {...rest}
     >

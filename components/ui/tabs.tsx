@@ -159,15 +159,15 @@ export function Tabs<T extends string = string>({
 
   const tabsRow = (
     <XStack
-      backgroundColor={isOutlined ? 'transparent' : '$color3'}
+      backgroundColor={`${isOutlined ? "transparent" : "color3"}`}
       borderRadius={isOutlined ? 0 : containerRadius}
       padding={isOutlined ? 0 : sizing.containerPadding}
       alignSelf={fullWidth ? 'stretch' : 'flex-start'}
       width={fullWidth ? '100%' : undefined}
-      o={groupDisabled ? 0.5 : 1}
       position="relative"
       borderBottomWidth={isOutlined ? 1 : 0}
-      borderBottomColor="$color5"
+      borderBottomColor="color5"
+      o={groupDisabled ? 0.5 : 1}
     >
       <Animated.View
         pointerEvents="none"
@@ -197,10 +197,10 @@ export function Tabs<T extends string = string>({
       {options.map((opt) => {
         const isSelected = selected === opt.value;
         const isDisabled = groupDisabled || opt.disabled;
-        const selectedTextColor = isOutlined ? '$color12' : '$color1';
-        const unselectedTextColor = isOutlined ? '$color10' : '$color12';
-        const selectedSubColor = isOutlined ? '$color11' : '$color1';
-        const unselectedSubColor = isOutlined ? '$color10' : '$color10';
+        const selectedTextColor = isOutlined ? 'color12' : 'color1';
+        const unselectedTextColor = isOutlined ? 'color10' : 'color12';
+        const selectedSubColor = isOutlined ? 'color11' : 'color1';
+        const unselectedSubColor = isOutlined ? 'color10' : 'color10';
         return (
           <View
             key={opt.value}
@@ -223,14 +223,10 @@ export function Tabs<T extends string = string>({
             cursor={isDisabled ? 'not-allowed' : 'pointer'}
             userSelect="none"
             zIndex={isSelected ? 3 : 1}
-            hoverStyle={
-              isDisabled || isSelected
-                ? undefined
-                : isOutlined
-                  ? undefined
-                  : { backgroundColor: '$color4' }
+            backgroundColor={
+              isDisabled || isSelected || isOutlined ? undefined : 'hover:color4'
             }
-            pressStyle={isDisabled ? undefined : { scale: 0.97 }}
+            scale={isDisabled ? undefined : 'press:0.97'}
           >
             {opt.sublabel != null ? (
               <YStack ai="center" jc="center" gap={1}>
@@ -241,7 +237,7 @@ export function Tabs<T extends string = string>({
                     fontWeight={isSelected ? '700' : '500'}
                     userSelect="none"
                     numberOfLines={1}
-                    animation="smooth"
+                    transition="smooth"
                   >
                     {opt.label}
                   </Text>
@@ -257,7 +253,7 @@ export function Tabs<T extends string = string>({
                     fontWeight="500"
                     userSelect="none"
                     numberOfLines={1}
-                    animation="smooth"
+                    transition="smooth"
                   >
                     {opt.sublabel}
                   </Text>
@@ -272,7 +268,7 @@ export function Tabs<T extends string = string>({
                 fontWeight={isSelected ? '700' : '500'}
                 userSelect="none"
                 numberOfLines={1}
-                animation="smooth"
+                transition="smooth"
               >
                 {opt.label}
               </Text>
@@ -287,7 +283,7 @@ export function Tabs<T extends string = string>({
 
   const headerRow =
     leading != null ? (
-      <XStack ai="center" jc="space-between" gap="$3" width="100%">
+      <XStack ai="center" jc="space-between" gap="3" width="100%">
         <View flex={1} minWidth={0}>
           {leading}
         </View>

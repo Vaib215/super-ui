@@ -1,8 +1,8 @@
-import { gray, grayDark } from '@tamagui/colors/legacy';
+import { gray, grayDark } from '@tamagui/colors';
 import { defaultConfig } from '@tamagui/config/v5';
-import { animationsReanimated } from '@tamagui/config/v5-reanimated';
-import { animationsCSS } from '@tamagui/config/v5-css';
-import { createAnimations as createCSSAnimations } from '@tamagui/animations-css';
+import { animationsReanimated } from '@tamagui/config/animations-reanimated';
+import { animationsCSS } from '@tamagui/config/animations-css';
+import { createAnimations as createCSSAnimations } from '@tamagui/animations-css/extras';
 import { createAnimations as createReanimatedAnimations } from '@tamagui/animations-reanimated';
 import { createInterFont } from '@tamagui/font-inter';
 import { shorthands as legacyShorthands } from '@tamagui/shorthands';
@@ -88,7 +88,6 @@ const appConfig = {
     remBaseFontSize: 16,
     defaultPosition: 'relative' as const,
   },
-  defaultProps: { Text: { allowFontScaling: false } },
 };
 
 export const config = createTamagui(appConfig);

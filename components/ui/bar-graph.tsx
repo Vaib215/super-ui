@@ -412,9 +412,9 @@ export function BarGraph({
   const { isDesktop } = useUI();
 
   const legendAndDuration = (
-    <XStack ai="center" jc="space-between" gap="$3">
+    <XStack ai="center" jc="space-between" gap="3">
       {visibleRecoveryRange ? (
-        <XStack ai="center" gap="$2" flex={1}>
+        <XStack ai="center" gap="2" flex={1}>
           <View
             w={20}
             h={14}
@@ -424,14 +424,14 @@ export function BarGraph({
             borderColor={RECOVERY_BORDER}
             borderStyle="dashed"
           />
-          <Text fos={13} col="$color12">
+          <Text fos={13} col="color12">
             {recoveryLegendLabel}
           </Text>
         </XStack>
       ) : (
         <View flex={1} />
       )}
-      {visibleRecoveryRange ? <Vr mx="$2" /> : null}
+      {visibleRecoveryRange ? <Vr mx="2" /> : null}
       <Radio
         variant="chip"
         size="small"
@@ -444,17 +444,17 @@ export function BarGraph({
   );
 
   return (
-    <YStack gap="$3" bw={1} boc="$color6" br="$6" bg="$color1" p="$4" {...rest}>
+    <YStack gap="3" bg="color1" p="4" {...rest} bw={1} boc="color6" br="6">
       {isDesktop ? legendAndDuration : null}
 
       {instruction ? (
-        <Text fos={13} col={MUTED} ta="center" px="$3" lh={18}>
+        <Text fos={13} col={MUTED} ta="center" px="3" lh="18px">
           {instruction}
         </Text>
       ) : null}
 
       {headerBar ? (
-        <XStack jc="center" ai="center" gap="$2">
+        <XStack jc="center" ai="center" gap="2">
           <Calendar size={16} color={GREEN_DARK} />
           <Text fos={16} fontWeight="600" col={GREEN_DARK}>
             {formatHeaderDate(headerBar.date)}
@@ -554,7 +554,7 @@ export function BarGraph({
             w={80}
             ai="center"
             pointerEvents="none">
-            <Text fos={11} col="$color12" fontWeight="600" numberOfLines={1}>
+            <Text fos={11} col="color12" fontWeight="600" numberOfLines={1}>
               {visibleRecoveryRange.label ?? '2 M'}
             </Text>
           </View>
@@ -569,7 +569,7 @@ export function BarGraph({
             ai="center"
             gap={2}
             pointerEvents="none">
-            <Text fos={11} fontWeight="600" col="$color12" numberOfLines={1} lh={12}>
+            <Text fos={11} fontWeight="600" col="color12" numberOfLines={1} lh="12px">
               Super Month
             </Text>
             <Svg width={8} height={6}>
@@ -599,22 +599,22 @@ export function BarGraph({
           flex={1}
           flexBasis={0}
           minWidth={0}
+          py="3"
+          gap={8}
           ai="center"
-          jc="flex-start"
-          py="$3"
-          gap={8}>
+          jc="flex-start">
           <YStack w="100%" ai="center" jc="center">
             {visibleAveragePayout != null ? (
-              <Text fos={15} lh={18} fontWeight="700" col={GREEN_DARK} ta="center">
+              <Text fos={15} lh="18px" fontWeight="700" col={GREEN_DARK} ta="center">
                 {formatValue(visibleAveragePayout)}
               </Text>
             ) : (
-              <Text fos={15} lh={18} fontWeight="700" col={GREEN_DARK} ta="center">
+              <Text fos={15} lh="18px" fontWeight="700" col={GREEN_DARK} ta="center">
                 —
               </Text>
             )}
           </YStack>
-          <Text fos={11} lh={16} col={MUTED} ta="center">
+          <Text fos={11} lh="16px" col={MUTED} ta="center">
             {averagePayoutLabel}
           </Text>
         </YStack>
@@ -624,22 +624,22 @@ export function BarGraph({
           flex={1}
           flexBasis={0}
           minWidth={0}
+          py="3"
+          gap={8}
           ai="center"
-          jc="flex-start"
-          py="$3"
-          gap={8}>
+          jc="flex-start">
           <YStack w="100%" ai="center" jc="center">
             {visiblePayoutMonths ? (
-              <Text fos={15} lh={18} fontWeight="700" col={GREEN_DARK} ta="center">
+              <Text fos={15} lh="18px" fontWeight="700" col={GREEN_DARK} ta="center">
                 {visiblePayoutMonths.current}/{visiblePayoutMonths.total}
               </Text>
             ) : (
-              <Text fos={15} lh={18} fontWeight="700" col={GREEN_DARK} ta="center">
+              <Text fos={15} lh="18px" fontWeight="700" col={GREEN_DARK} ta="center">
                 —
               </Text>
             )}
           </YStack>
-          <Text fos={11} lh={16} col={MUTED} ta="center">
+          <Text fos={11} lh="16px" col={MUTED} ta="center">
             {payoutMonthsLabel}
           </Text>
         </YStack>
@@ -650,12 +650,12 @@ export function BarGraph({
             flex={1}
             flexBasis={0}
             minWidth={0}
+            py="3"
+            gap={8}
             ai="center"
-            jc="flex-start"
-            py="$3"
-            gap={8}>
+            jc="flex-start">
             <YStack w="100%" ai="center" jc="center">
-              <Text fos={15} lh={18} fontWeight="700" col={ORANGE} ta="center">
+              <Text fos={15} lh="18px" fontWeight="700" col={ORANGE} ta="center">
                 {dayjs(filteredSuper.date).format('MMM YY')} :{' '}
                 {formatShortValue(filteredSuper.value)}
               </Text>
@@ -667,12 +667,12 @@ export function BarGraph({
               gap={4}
               pos="relative"
               cursor="pointer"
-              accessibilityRole="button"
-              accessibilityLabel="Highest Payout Month"
+              role="button"
+              aria-label="Highest Payout Month"
               onPress={() => setShowSuperMonthTooltip((visible) => !visible)}
               onHoverIn={() => setShowSuperMonthTooltip(true)}
               onHoverOut={() => setShowSuperMonthTooltip(false)}>
-              <Text fos={11} lh={16} col={MUTED} ta="center">
+              <Text fos={11} lh="16px" col={MUTED} ta="center">
                 {filteredSuper.label ?? 'Super Month'}
               </Text>
               <Info size={11} color={MUTED} />
@@ -681,13 +681,13 @@ export function BarGraph({
                   pos="absolute"
                   b={22}
                   w={136}
-                  bg="$color12"
-                  br="$2"
-                  px="$2"
-                  py="$1"
+                  bg="color12"
+                  px="2"
+                  py="1"
                   zIndex={10}
-                  pointerEvents="none">
-                  <Text fos={11} lh={15} color="$color1" ta="center">
+                  pointerEvents="none"
+                  br="2">
+                  <Text fos={11} lh="15px" color="color1" ta="center">
                     Highest Payout Month
                   </Text>
                 </View>
@@ -700,7 +700,7 @@ export function BarGraph({
       {!isDesktop ? legendAndDuration : null}
 
       {footnote ? (
-        <Text fos={12} col={MUTED} ta="center" px="$3">
+        <Text fos={12} col={MUTED} ta="center" px="3">
           {footnote}
         </Text>
       ) : null}

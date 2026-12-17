@@ -18,31 +18,31 @@ export default function OtpInputShowcase() {
   const installCommand = `curl -fsSL ${origin}/add | sh -s otp-input`;
 
   return (
-    <View flex={1} backgroundColor="$background">
+    <View flex={1} backgroundColor="background">
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 64 }}>
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={32} fontWeight="700" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={32} fontWeight="700" color="color12">
             OTP Input
           </Text>
-          <Text fontSize={15} color="$color10">
+          <Text fontSize={15} color="color10">
             One-time code input. Single hidden field so the keyboard never re-opens between digits.
             Native autofill (iOS SMS code, Android sms-otp), backspace, paste, and shake-on-error.
           </Text>
         </YStack>
 
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={20} fontWeight="600" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={20} fontWeight="600" color="color12">
             Installation
           </Text>
           <InstallCommand command={installCommand} />
-          <Text fontSize={12} color="$color10">
-            Writes <Text fontFamily="$mono">components/ui/otp-input.tsx</Text> into your project.
-            Requires <Text fontFamily="$mono">tamagui</Text> and{' '}
-            <Text fontFamily="$mono">react-native-reanimated</Text>.
+          <Text fontSize={12} color="color10">
+            Writes <Text fontFamily="mono">components/ui/otp-input.tsx</Text> into your project.
+            Requires <Text fontFamily="mono">tamagui</Text> and{' '}
+            <Text fontFamily="mono">react-native-reanimated</Text>.
           </Text>
         </YStack>
 
-        <YStack gap="$7">
+        <YStack gap="7">
           <ComponentPreview
             title="Empty"
             description="6 dots, single hidden TextInput keeps the keyboard open while you type."
@@ -68,7 +68,7 @@ export default function OtpInputShowcase() {
   error="Wrong OTP, Please enter a valid code"
 />`}
           >
-            <YStack gap="$3">
+            <YStack gap="3">
               <OtpInput
                 value={errorCode}
                 onChangeText={setErrorCode}
@@ -77,21 +77,21 @@ export default function OtpInputShowcase() {
                   if (v !== '123456') setError('Wrong OTP, Please enter a valid code');
                 }}
               />
-              <XStack gap="$2">
+              <XStack gap="2">
                 <Button
-                  size="$2"
+                  size="2"
                   onPress={() => {
-                    setError('Wrong OTP, Please enter a valid code');
-                  }}
+                                    setError('Wrong OTP, Please enter a valid code');
+                                  }}
                 >
                   Trigger error
                 </Button>
                 <Button
-                  size="$2"
+                  size="2"
                   onPress={() => {
-                    setError(undefined);
-                    setErrorCode('');
-                  }}
+                                    setError(undefined);
+                                    setErrorCode('');
+                                  }}
                 >
                   Reset
                 </Button>

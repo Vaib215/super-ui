@@ -39,7 +39,7 @@ function TimelineRoot({ children, ...rest }: TimelineProps) {
 export type TimelineConnectorVariant = 'solid' | 'dashed' | 'dotted' | 'none';
 
 export type TimelineConnectorProps = {
-  /** Line color. Defaults to "$color8". */
+  /** Line color. Defaults to "color8". */
   color?: ViewProps['backgroundColor'];
   /** Line thickness in px. Defaults to 1. */
   thickness?: number;
@@ -63,9 +63,9 @@ export type TimelineItemProps = Omit<XStackProps, 'children'> & {
   connectorVariant?: TimelineConnectorVariant;
   /** Tune connector color, thickness, dash/dot size, and gap. */
   connectorProps?: TimelineConnectorProps;
-  /** Spacing between this item and the next. Defaults to "$5". */
+  /** Spacing between this item and the next. Defaults to "5". */
   contentPadding?: YStackProps['paddingBottom'];
-  /** Gap between the marker column and content column. Defaults to "$3". */
+  /** Gap between the marker column and content column. Defaults to "3". */
   contentGap?: XStackProps['gap'];
   /** Internal: injected by Timeline root. */
   _isLast?: boolean;
@@ -73,7 +73,7 @@ export type TimelineItemProps = Omit<XStackProps, 'children'> & {
 
 function Connector({
   variant,
-  color = '$color8',
+  color = 'color8',
   thickness = 1,
   dashLength = 4,
   dotSize = 2,
@@ -126,8 +126,8 @@ function TimelineItem({
   markerProps,
   connectorVariant = 'dashed',
   connectorProps,
-  contentPadding = '$5',
-  contentGap = '$3',
+  contentPadding = '5',
+  contentGap = '3',
   _isLast,
   ...rest
 }: TimelineItemProps) {
@@ -140,7 +140,7 @@ function TimelineItem({
           width={markerSize}
           height={markerSize}
           borderRadius={markerSize / 2}
-          backgroundColor="$green10"
+          backgroundColor="green10"
           alignItems="center"
           justifyContent="center"
           {...markerProps}
@@ -165,7 +165,7 @@ export type TimelineTextProps = TextProps & { children?: ReactNode };
 
 function TimelineTitle({ children, ...rest }: TimelineTextProps) {
   return (
-    <Text fontSize={15} fontWeight="700" color="$color12" {...rest}>
+    <Text fontSize={15} fontWeight="700" color="color12" {...rest}>
       {children}
     </Text>
   );
@@ -173,7 +173,7 @@ function TimelineTitle({ children, ...rest }: TimelineTextProps) {
 
 function TimelineDescription({ children, ...rest }: TimelineTextProps) {
   return (
-    <Text fontSize={13} color="$color10" {...rest}>
+    <Text fontSize={13} color="color10" {...rest}>
       {children}
     </Text>
   );

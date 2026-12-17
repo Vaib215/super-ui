@@ -50,7 +50,7 @@ const AvatarRoot = forwardRef<ComponentRef<typeof YStack>, AvatarProps>(
           height={size}
           borderRadius={size / 2}
           overflow="hidden"
-          backgroundColor="$color5"
+          backgroundColor="color5"
           alignItems="center"
           justifyContent="center"
           position="relative"
@@ -135,14 +135,14 @@ export const AvatarFallback = forwardRef<
       bottom={0}
       alignItems="center"
       justifyContent="center"
-      backgroundColor="$color5"
+      backgroundColor="color5"
       {...rest}
     >
       {typeof children === 'string' ? (
         <Text
           fontSize={size * 0.4}
           fontWeight="600"
-          color="$color12"
+          color="color12"
           userSelect="none"
         >
           {children}

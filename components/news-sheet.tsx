@@ -102,19 +102,20 @@ export const NewsSheet = ({
       dismissOnSnapToBottom
       transition="smooth">
       <Sheet.Overlay bg="rgba(0,0,0,0.6)" />
-      <Sheet.Frame bg="white" btlr="$4" btrr="$4" bw={1} boc={impactColor} ov="hidden">
+      <Sheet.Background bg="white" btlr="4" btrr="4" bw={1} boc={impactColor} />
+      <Sheet.Container btlr="4" btrr="4" ov="hidden">
         <YStack pos="absolute" t={0} l={0} r={0} ai="center" zi={10}>
           <XStack
             bg={impactColor}
+            gap="2"
+            px="3"
+            py="1"
             ai="center"
-            gap="$2"
-            bblr="$4"
-            bbrr="$4"
-            px="$3"
-            py="$1"
+            bblr="4"
+            bbrr="4"
             pos="relative">
-            <View h="80%" aspectRatio={1.3} bg={impactColor} pos="absolute" t={0} l={'$-4.5'}>
-              <View btrr="$6" w="100%" h="100%" bg="white" />
+            <View h="80%" aspectRatio={1.3} bg={impactColor} t={0} l="-4-5" pos="absolute">
+              <View btrr="6" w="100%" h="100%" bg="white" />
             </View>
             <TrendIcon size={12} color="white" strokeWidth={2.5} />
             <Text
@@ -125,15 +126,15 @@ export const NewsSheet = ({
               style={{ fontFamily: 'JakartaSansBold' }}>
               {impactLabel}
             </Text>
-            <View h="80%" aspectRatio={1.3} bg={impactColor} pos="absolute" t={0} r={'$-4.5'}>
-              <View btlr="$6" w="100%" h="100%" bg="white" />
+            <View h="80%" aspectRatio={1.3} bg={impactColor} t={0} r="-4-5" pos="absolute">
+              <View btlr="6" w="100%" h="100%" bg="white" />
             </View>
           </XStack>
         </YStack>
 
-        <View pos="absolute" t="$3" r="$3" zi={20}>
+        <View pos="absolute" t="3" r="3" zi={20}>
           <Button
-            size="$2"
+            size="2"
             circular
             chromeless
             icon={<X size={20} color="black" />}
@@ -142,8 +143,8 @@ export const NewsSheet = ({
         </View>
 
         <Sheet.ScrollView contentContainerStyle={{ paddingTop: 40, paddingBottom: 24 }}>
-          <YStack px="$4" gap="$3">
-            <YStack ai="center" gap="$2" mt="$2">
+          <YStack px="4" gap="3">
+            <YStack ai="center" gap="2" mt="2">
               <BigGauge scale={news.impactScale} isPositive={isPositive} />
               <Text
                 color={impactColor}
@@ -155,7 +156,7 @@ export const NewsSheet = ({
               </Text>
             </YStack>
 
-            <XStack ai="center" gap="$1.5">
+            <XStack ai="center" gap="1-5">
               <Text
                 fos={10}
                 tt="uppercase"
@@ -173,27 +174,27 @@ export const NewsSheet = ({
             </XStack>
 
             {news.title ? (
-              <Text fos={18} lineHeight={24} style={{ fontFamily: 'InterSemiBold' }}>
+              <Text fos={18} lineHeight="24px" style={{ fontFamily: 'InterSemiBold' }}>
                 {news.title}
               </Text>
             ) : null}
 
             {news.longSummary ? (
-              <Text fos={14} lineHeight={21} style={{ fontFamily: 'InterRegular' }}>
+              <Text fos={14} lineHeight="21px" style={{ fontFamily: 'InterRegular' }}>
                 {news.longSummary}
               </Text>
             ) : null}
 
             {news.bulletPoints?.length ? (
-              <YStack gap="$2">
+              <YStack gap="2">
                 {news.bulletPoints.map((bp, i) => (
-                  <XStack key={i} gap="$2" pr="$2">
-                    <Text fos={14} lineHeight={21}>
+                  <XStack key={i} gap="2" pr="2">
+                    <Text fos={14} lineHeight="21px">
                       •
                     </Text>
                     <Text
                       fos={14}
-                      lineHeight={21}
+                      lineHeight="21px"
                       f={1}
                       style={{ fontFamily: 'InterRegular' }}>
                       {bp}
@@ -205,13 +206,11 @@ export const NewsSheet = ({
           </YStack>
         </Sheet.ScrollView>
 
-        <YStack px="$4" pb="$4" pt="$2" gap="$3" bg="white">
+        <YStack px="4" pb="4" pt="2" gap="3" bg="white">
           <Button
-            bg="black"
-            br={10}
+            bg="black hover:#222 press:#333"
             h={56}
-            hoverStyle={{ bg: '#222' }}
-            pressStyle={{ bg: '#333' }}>
+            br={10}>
             <Button.Text color="white" fos={15} style={{ fontFamily: 'InterSemiBold' }}>
               Read Full Article
             </Button.Text>
@@ -219,15 +218,15 @@ export const NewsSheet = ({
               <ArrowRight size={18} color="white" />
             </Button.Icon>
           </Button>
-          <XStack jc="flex-end" gap="$2">
+          <XStack jc="flex-end" gap="2">
             <Button
               w={44}
               h={44}
               p={0}
-              bg="$color3"
+              bg="color3"
+              opacity={atFirst ? 0.4 : 1}
               br={8}
               disabled={atFirst}
-              opacity={atFirst ? 0.4 : 1}
               icon={<ArrowLeft size={18} color="black" />}
               onPress={() => !atFirst && onIndexChange(index - 1)}
             />
@@ -244,7 +243,7 @@ export const NewsSheet = ({
             />
           </XStack>
         </YStack>
-      </Sheet.Frame>
+      </Sheet.Container>
     </Sheet>
   );
 };

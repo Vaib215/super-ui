@@ -45,35 +45,35 @@ export default function BarGraphShowcase() {
   const installCommand = `curl -fsSL ${origin}/add | sh -s bar-graph`;
 
   return (
-    <View flex={1} backgroundColor="$background">
+    <View flex={1} backgroundColor="background">
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 64 }}>
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={32} fontWeight="700" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={32} fontWeight="700" color="color12">
             Bar Graph
           </Text>
-          <Text fontSize={15} color="$color10">
+          <Text fontSize={15} color="color10">
             Monthly payout timeline. Tap any bar to drill into that month, with
             optional Super Month highlight, Max Recovery band, footer stats,
             and 1Y / 3Y / Max duration filter.
           </Text>
         </YStack>
 
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={20} fontWeight="600" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={20} fontWeight="600" color="color12">
             Installation
           </Text>
           <InstallCommand command={installCommand} />
-          <Text fontSize={12} color="$color10">
-            Writes <Text fontFamily="$mono">components/ui/bar-graph.tsx</Text>{' '}
+          <Text fontSize={12} color="color10">
+            Writes <Text fontFamily="mono">components/ui/bar-graph.tsx</Text>{' '}
             into your project. Requires{' '}
-            <Text fontFamily="$mono">tamagui</Text>,{' '}
-            <Text fontFamily="$mono">react-native-svg</Text>,{' '}
-            <Text fontFamily="$mono">dayjs</Text>, and{' '}
-            <Text fontFamily="$mono">@tamagui/lucide-icons-2</Text>.
+            <Text fontFamily="mono">tamagui</Text>,{' '}
+            <Text fontFamily="mono">react-native-svg</Text>,{' '}
+            <Text fontFamily="mono">dayjs</Text>, and{' '}
+            <Text fontFamily="mono">@tamagui/lucide-icons-2</Text>.
           </Text>
         </YStack>
 
-        <YStack gap="$7">
+        <YStack gap="7">
           <ComponentPreview
             title="Monthly payout timeline"
             description="Full layout from the spec — Super Month, Max Recovery band, stats row, and duration filter."

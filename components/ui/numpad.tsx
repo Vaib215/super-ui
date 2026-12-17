@@ -53,14 +53,14 @@ export function Numpad({
   return (
     <YStack
       width="100%"
-      backgroundColor="$color1"
-      paddingVertical="$2"
-      paddingHorizontal="$2"
-      gap="$2"
+      backgroundColor="color1"
+      paddingVertical="2"
+      paddingHorizontal="2"
+      gap="2"
       {...rest}
     >
       {LAYOUT.map((row, ri) => (
-        <XStack key={ri} gap="$2">
+        <XStack key={ri} gap="2">
           {row.map((cell, ci) => (
             <Key
               key={`${ri}-${ci}`}
@@ -99,29 +99,27 @@ function Key({
       flexShrink={1}
       flexBasis={0}
       height={height}
-      ai="center"
-      jc="center"
-      borderRadius="$4"
+      borderRadius="4"
       cursor="pointer"
       userSelect="none"
-      pressStyle={{ backgroundColor: '$color4' }}
-      hoverStyle={{ backgroundColor: '$color3' }}
+      backgroundColor="hover:color3 press:color4"
+      ai="center"
+      jc="center"
       onPress={onPress}
-      // @ts-expect-error – web a11y
       aria-label={
-        cell.kind === 'digit'
-          ? `Number ${cell.value}`
-          : cell.kind === 'backspace'
-            ? 'Backspace'
-            : 'Accessory'
-      }
+            cell.kind === 'digit'
+              ? `Number ${cell.value}`
+              : cell.kind === 'backspace'
+                ? 'Backspace'
+                : 'Accessory'
+          }
     >
       {cell.kind === 'digit' && (
-        <Text fontSize={digitSize} fontWeight="500" color="$color12" userSelect="none">
+        <Text fontSize={digitSize} fontWeight="500" color="color12" userSelect="none">
           {cell.value}
         </Text>
       )}
-      {cell.kind === 'backspace' && <Delete size={digitSize * 0.9} color="$color12" />}
+      {cell.kind === 'backspace' && <Delete size={digitSize * 0.9} color="color12" />}
       {cell.kind === 'accessory' && accessory}
     </View>
   );

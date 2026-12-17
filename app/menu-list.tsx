@@ -74,31 +74,31 @@ export default function MenuListShowcase() {
   const installCommand = `curl -fsSL ${origin}/add | sh -s menu-list`;
 
   return (
-    <View flex={1} backgroundColor="$background">
+    <View flex={1} backgroundColor="background">
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 64 }}>
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={32} fontWeight="700" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={32} fontWeight="700" color="color12">
             Menu List
           </Text>
-          <Text fontSize={15} color="$color10">
+          <Text fontSize={15} color="color10">
             A grouped list of rows with optional icons, descriptions, and trailing
             content. Great for settings, account screens, and navigation menus.
           </Text>
         </YStack>
 
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={20} fontWeight="600" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={20} fontWeight="600" color="color12">
             Installation
           </Text>
           <InstallCommand command={installCommand} />
-          <Text fontSize={12} color="$color10">
-            Writes <Text fontFamily="$mono">components/ui/menu-list.tsx</Text> into your
-            project. Requires <Text fontFamily="$mono">tamagui</Text> and{' '}
-            <Text fontFamily="$mono">react-native-svg</Text>.
+          <Text fontSize={12} color="color10">
+            Writes <Text fontFamily="mono">components/ui/menu-list.tsx</Text> into your
+            project. Requires <Text fontFamily="mono">tamagui</Text> and{' '}
+            <Text fontFamily="mono">react-native-svg</Text>.
           </Text>
         </YStack>
 
-        <YStack gap="$7">
+        <YStack gap="7">
           <ComponentPreview
             title="Basic"
             description="Pass an array of items. Each item needs an id and a label."

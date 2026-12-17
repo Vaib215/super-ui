@@ -32,13 +32,13 @@ export default function PillGraphShowcase() {
   const [selected, setSelected] = useState<PillGraphValue | null>(null);
 
   return (
-    <View flex={1} backgroundColor="$background">
+    <View flex={1} backgroundColor="background">
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 64 }}>
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={32} fontWeight="700" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={32} fontWeight="700" color="color12">
             Pill Graph
           </Text>
-          <Text fontSize={15} color="$color10">
+          <Text fontSize={15} color="color10">
             Horizontally scrollable pill chart. Green pills rise above the
             baseline for positive values, pink pills fall below for negative
             values. Tap any pill to activate it. The view starts scrolled to
@@ -46,20 +46,20 @@ export default function PillGraphShowcase() {
           </Text>
         </YStack>
 
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={20} fontWeight="600" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={20} fontWeight="600" color="color12">
             Installation
           </Text>
           <InstallCommand command={installCommand} />
-          <Text fontSize={12} color="$color10">
-            Writes <Text fontFamily="$mono">components/ui/pill-graph.tsx</Text>{' '}
+          <Text fontSize={12} color="color10">
+            Writes <Text fontFamily="mono">components/ui/pill-graph.tsx</Text>{' '}
             into your project. Requires{' '}
-            <Text fontFamily="$mono">tamagui</Text> and{' '}
-            <Text fontFamily="$mono">react-native</Text>.
+            <Text fontFamily="mono">tamagui</Text> and{' '}
+            <Text fontFamily="mono">react-native</Text>.
           </Text>
         </YStack>
 
-        <YStack gap="$7">
+        <YStack gap="7">
           <ComponentPreview
             title="Default — starts at the right edge"
             description="Values fill left-to-right; on mount the scroller jumps to the far right so the newest entries are in view. Drag horizontally to explore older ones."
@@ -75,10 +75,10 @@ export default function PillGraphShowcase() {
                 defaultSelectedId="p42"
                 onSelect={setSelected}
               />
-              <XStack mt="$2" jc="center">
-                <Text fontSize={12} color="$color10">
+              <XStack mt="2" jc="center">
+                <Text fontSize={12} color="color10">
                   Selected:{' '}
-                  <Text fontFamily="$mono" color="$color12">
+                  <Text fontFamily="mono" color="color12">
                     {selected ? `${selected.id} (${selected.value.toFixed(2)})` : 'none'}
                   </Text>
                 </Text>

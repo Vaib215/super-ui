@@ -38,11 +38,11 @@ const VARIANT_TOKENS: Record<
   BadgeVariant,
   { bg: string; text: string; rawText: string }
 > = {
-  neutral: { bg: '$color5', text: '$color12', rawText: '#111' },
-  info: { bg: '$blue4', text: '$blue11', rawText: '#0a6cba' },
-  success: { bg: '$green4', text: '$green11', rawText: '#2b8a3e' },
-  warning: { bg: '$yellow4', text: '$yellow11', rawText: '#9a6700' },
-  danger: { bg: '$red4', text: '$red11', rawText: '#c92a2a' },
+  neutral: { bg: 'color5', text: 'color12', rawText: '#111' },
+  info: { bg: 'blue4', text: 'blue11', rawText: '#0a6cba' },
+  success: { bg: 'green4', text: 'green11', rawText: '#2b8a3e' },
+  warning: { bg: 'yellow4', text: 'yellow11', rawText: '#9a6700' },
+  danger: { bg: 'red4', text: 'red11', rawText: '#c92a2a' },
 };
 
 export const Badge = forwardRef<ComponentRef<typeof View>, BadgeProps>(function Badge(
@@ -75,7 +75,7 @@ export const Badge = forwardRef<ComponentRef<typeof View>, BadgeProps>(function 
           fontSize={sizing.fontSize}
           color={tokens.text}
           fontWeight="600"
-          lineHeight={sizing.fontSize * 1.2}
+          lineHeight={`${sizing.fontSize * 1.2}px`}
           userSelect="none"
         >
           {children}

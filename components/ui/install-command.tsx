@@ -19,37 +19,34 @@ export function InstallCommand({ command }: InstallCommandProps) {
   return (
     <XStack
       alignItems="center"
-      backgroundColor="$color2"
+      backgroundColor="color2"
       borderWidth={1}
-      borderColor="$color5"
-      borderRadius="$4"
-      paddingHorizontal="$3"
-      paddingVertical="$3"
-      gap="$3"
+      borderColor="color5"
+      borderRadius="4"
+      paddingHorizontal="3"
+      paddingVertical="3"
+      gap="3"
     >
-      <Terminal size={14} color="$color10" />
+      <Terminal size={14} color="color10" />
       <Text
         flex={1}
-        fontFamily="$mono"
+        fontFamily="mono"
         fontSize={13}
-        color="$color12"
-        // @ts-expect-error — selectable is valid on web Text
-        selectable
+        color="color12"
+        userSelect="text"
       >
         {command}
       </Text>
       <View
-        padding="$2"
-        borderRadius="$3"
-        backgroundColor="$color3"
+        padding="2"
+        borderRadius="3"
+        backgroundColor="color3 hover:color4 press:color4"
         borderWidth={1}
-        borderColor="$color5"
-        pressStyle={{ backgroundColor: '$color4' }}
-        hoverStyle={{ backgroundColor: '$color4' }}
+        borderColor="color5"
         cursor="pointer"
         onPress={copy}
       >
-        {copied ? <Check size={14} color="$green10" /> : <Copy size={14} color="$color11" />}
+        {copied ? <Check size={14} color="green10" /> : <Copy size={14} color="color11" />}
       </View>
     </XStack>
   );

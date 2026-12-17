@@ -14,30 +14,30 @@ export default function ButtonShowcase() {
   const installCommand = `curl -fsSL ${origin}/add | sh -s button`;
 
   return (
-    <View flex={1} backgroundColor="$background">
+    <View flex={1} backgroundColor="background">
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 64 }}>
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={32} fontWeight="700" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={32} fontWeight="700" color="color12">
             Button
           </Text>
-          <Text fontSize={15} color="$color10">
+          <Text fontSize={15} color="color10">
             Pill-shaped filled button and a link variant with a wavy underline.
           </Text>
         </YStack>
 
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={20} fontWeight="600" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={20} fontWeight="600" color="color12">
             Installation
           </Text>
           <InstallCommand command={installCommand} />
-          <Text fontSize={12} color="$color10">
-            Writes <Text fontFamily="$mono">components/ui/button.tsx</Text> into your project.
-            Requires <Text fontFamily="$mono">tamagui</Text> and{' '}
-            <Text fontFamily="$mono">react-native-svg</Text>.
+          <Text fontSize={12} color="color10">
+            Writes <Text fontFamily="mono">components/ui/button.tsx</Text> into your project.
+            Requires <Text fontFamily="mono">tamagui</Text> and{' '}
+            <Text fontFamily="mono">react-native-svg</Text>.
           </Text>
         </YStack>
 
-        <YStack gap="$7">
+        <YStack gap="7">
           <ComponentPreview
             title="Filled (default)"
             description="Dark pill button, white text. Hover/press darkens slightly."
@@ -67,12 +67,12 @@ export default function ButtonShowcase() {
           <ComponentPreview
             title="Filled vs Secondary"
             description="Pair a primary filled button with a secondary action."
-            code={`<XStack gap="$3">
+            code={`<XStack gap="3">
   <Button variant="secondary">Cancel</Button>
   <Button>Confirm</Button>
 </XStack>`}
           >
-            <XStack gap="$3">
+            <XStack gap="3">
               <Button variant="secondary">Cancel</Button>
               <Button>Confirm</Button>
             </XStack>
@@ -85,7 +85,7 @@ export default function ButtonShowcase() {
 <Button iconAfter={ArrowRight}>Continue</Button>
 <Button variant="secondary" icon={Copy}>Copy Email</Button>`}
           >
-            <YStack gap="$3" ai="flex-start">
+            <YStack gap="3" ai="flex-start">
               <Button icon={Plus}>Add account</Button>
               <Button iconAfter={ArrowRight}>Continue</Button>
               <Button variant="secondary" icon={Copy}>
@@ -109,7 +109,7 @@ export default function ButtonShowcase() {
 <Button size="medium" icon={Trash2} variant="secondary">Delete</Button>
 <Button size="large" icon={Trash2} variant="secondary">Delete</Button>`}
           >
-            <YStack gap="$3" ai="flex-start">
+            <YStack gap="3" ai="flex-start">
               <Button size="small" icon={Trash2} variant="secondary">
                 Delete
               </Button>
@@ -154,7 +154,7 @@ export default function ButtonShowcase() {
             code={`<Button href="/input">Go to Input</Button>
 <Button variant="link" href="/otp-input">Not My PAN</Button>`}
           >
-            <YStack gap="$3" ai="flex-start">
+            <YStack gap="3" ai="flex-start">
               <Button href="/input">Go to Input</Button>
               <Button variant="link" href="/otp-input">
                 Not My PAN
@@ -169,7 +169,7 @@ export default function ButtonShowcase() {
 <Button size="medium">Medium</Button>
 <Button size="large">Large</Button>`}
           >
-            <YStack gap="$3" ai="flex-start">
+            <YStack gap="3" ai="flex-start">
               <Button size="small">Small</Button>
               <Button size="medium">Medium</Button>
               <Button size="large">Large</Button>
@@ -179,14 +179,14 @@ export default function ButtonShowcase() {
           <ComponentPreview
             title="Inline (inside text)"
             description="Pass `inline` to render the button as inline text so it flows inside a paragraph. Uses a wavy underline on web and a solid underline on native (RN doesn't support wavy natively)."
-            code={`<Text fontSize={14} textAlign="center" lineHeight={20} color="$color9">
+            code={`<Text fontSize={14} textAlign="center" lineHeight="20px" color="color9">
   By verifying your mobile number you agree to our{'\\n'}
   <Button inline size="small" onPress={() => {}}>Terms & Conditions</Button>
   {' '}and{' '}
   <Button inline size="small" onPress={() => {}}>Privacy Policy</Button>
 </Text>`}
           >
-            <Text fontSize={14} textAlign="center" lineHeight={20} color="$color9">
+            <Text fontSize={14} textAlign="center" lineHeight="20px" color="color9">
               By verifying your mobile number you agree to our{'\n'}
               <Button inline size="small" onPress={() => {}}>
                 Terms & Conditions
@@ -201,12 +201,12 @@ export default function ButtonShowcase() {
           <ComponentPreview
             title="In a row"
             description="Primary action + link side-by-side."
-            code={`<XStack gap="$4" ai="center">
+            code={`<XStack gap="4" ai="center">
   <Button>Continue</Button>
   <Button variant="link">Not My PAN</Button>
 </XStack>`}
           >
-            <XStack gap="$4" ai="center">
+            <XStack gap="4" ai="center">
               <Button>Continue</Button>
               <Button variant="link">Not My PAN</Button>
             </XStack>

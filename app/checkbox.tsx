@@ -18,37 +18,37 @@ export default function CheckboxShowcase() {
   const [agree, setAgree] = useState(false);
 
   return (
-    <View flex={1} backgroundColor="$background">
+    <View flex={1} backgroundColor="background">
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 64 }}>
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={32} fontWeight="700" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={32} fontWeight="700" color="color12">
             Checkbox
           </Text>
-          <Text fontSize={15} color="$color10">
+          <Text fontSize={15} color="color10">
             Square checkbox with an optional label. Clicking the label toggles the box.
           </Text>
         </YStack>
 
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={20} fontWeight="600" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={20} fontWeight="600" color="color12">
             Installation
           </Text>
           <InstallCommand command={installCommand} />
-          <Text fontSize={12} color="$color10">
-            Writes <Text fontFamily="$mono">components/ui/checkbox.tsx</Text> into your project.
-            Requires <Text fontFamily="$mono">tamagui</Text> and{' '}
-            <Text fontFamily="$mono">@tamagui/lucide-icons-2</Text>.
+          <Text fontSize={12} color="color10">
+            Writes <Text fontFamily="mono">components/ui/checkbox.tsx</Text> into your project.
+            Requires <Text fontFamily="mono">tamagui</Text> and{' '}
+            <Text fontFamily="mono">@tamagui/lucide-icons-2</Text>.
           </Text>
         </YStack>
 
-        <YStack gap="$7">
+        <YStack gap="7">
           <ComponentPreview
             title="Checked / Unchecked"
             description="Click either the box or the label to toggle."
             code={`<Checkbox defaultChecked label="I pay taxes in India" />
 <Checkbox label="I pay taxes in India" />`}
           >
-            <YStack gap="$3" ai="flex-start">
+            <YStack gap="3" ai="flex-start">
               <Checkbox defaultChecked label="I pay taxes in India" />
               <Checkbox label="I pay taxes in India" />
             </YStack>
@@ -78,7 +78,7 @@ export default function CheckboxShowcase() {
             code={`<Checkbox defaultChecked />
 <Checkbox />`}
           >
-            <YStack gap="$3" ai="flex-start">
+            <YStack gap="3" ai="flex-start">
               <Checkbox defaultChecked />
               <Checkbox />
             </YStack>
@@ -90,7 +90,7 @@ export default function CheckboxShowcase() {
             code={`<Checkbox disabled defaultChecked label="I pay taxes in India" />
 <Checkbox disabled label="I pay taxes in India" />`}
           >
-            <YStack gap="$3" ai="flex-start">
+            <YStack gap="3" ai="flex-start">
               <Checkbox disabled defaultChecked label="I pay taxes in India" />
               <Checkbox disabled label="I pay taxes in India" />
             </YStack>
@@ -103,7 +103,7 @@ export default function CheckboxShowcase() {
 <Checkbox size="medium" defaultChecked label="Medium" />
 <Checkbox size="large" defaultChecked label="Large" />`}
           >
-            <YStack gap="$3" ai="flex-start">
+            <YStack gap="3" ai="flex-start">
               <Checkbox size="small" defaultChecked label="Small" />
               <Checkbox size="medium" defaultChecked label="Medium" />
               <Checkbox size="large" defaultChecked label="Large" />
@@ -116,7 +116,7 @@ export default function CheckboxShowcase() {
             code={`<Checkbox variant="ghost" defaultChecked label="Deposit" />
 <Checkbox variant="ghost" label="Deposit" />`}
           >
-            <YStack gap="$3" ai="flex-start">
+            <YStack gap="3" ai="flex-start">
               <Checkbox variant="ghost" defaultChecked label="Deposit" />
               <Checkbox variant="ghost" label="Deposit" />
             </YStack>
@@ -141,7 +141,7 @@ export default function CheckboxShowcase() {
   )}
 />`}
           >
-            <YStack gap="$3" ai="flex-start">
+            <YStack gap="3" ai="flex-start">
               <Checkbox
                 variant="ghost"
                 defaultChecked
@@ -191,9 +191,9 @@ export default function CheckboxShowcase() {
             code={`<Checkbox
   defaultChecked
   label={
-    <Text fontSize={16} color="$color12">
+    <Text fontSize={16} color="color12">
       I agree to the{' '}
-      <Text color="$blue10" textDecorationLine="underline">
+      <Text color="blue10" textDecorationLine="underline">
         terms of service
       </Text>
     </Text>
@@ -203,9 +203,9 @@ export default function CheckboxShowcase() {
             <Checkbox
               defaultChecked
               label={
-                <Text fontSize={16} color="$color12">
+                <Text fontSize={16} color="color12">
                   I agree to the{' '}
-                  <Text color="$blue10" textDecorationLine="underline">
+                  <Text color="blue10" textDecorationLine="underline">
                     terms of service
                   </Text>
                 </Text>

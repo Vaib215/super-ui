@@ -53,9 +53,9 @@ export const Signature = forwardRef<SignatureHandle, SignatureProps>(function Si
     <View
       height={height}
       borderWidth={1}
-      borderColor="$color6"
-      borderRadius="$5"
-      backgroundColor="$color1"
+      borderColor="color6"
+      borderRadius="5"
+      backgroundColor="color1"
       overflow="hidden"
       {...rest}
     >

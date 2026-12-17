@@ -174,16 +174,16 @@ export function Stepper({
   icon,
   icons,
   activeIcon,
-  activePillColor = '$background',
-  activeMarkerColor = '$color12',
-  activeIconColor = '$background',
-  inactiveIconColor = '$color12',
+  activePillColor = 'background',
+  activeMarkerColor = 'color12',
+  activeIconColor = 'background',
+  inactiveIconColor = 'color12',
   onStepPress,
   height = 3,
   gap = 10,
   radius,
-  filledColor = '$color12',
-  emptyColor = '$color5',
+  filledColor = 'color12',
+  emptyColor = 'color5',
   showBackButton = false,
   onBack,
   props,
@@ -217,7 +217,7 @@ export function Stepper({
     const inactiveIconResolved = resolveColor(inactiveIconColor);
 
     return (
-      <YStack width="100%" gap="$2" {...containerProps}>
+      <YStack width="100%" gap="2" {...containerProps}>
         {steps.map((step, groupIndex) => {
           const stepTitle = titles?.[groupIndex] ?? '';
           const isActive = !!active && active.groupIndex === groupIndex;
@@ -233,20 +233,21 @@ export function Stepper({
             <XStack
               key={groupIndex}
               ai="center"
-              gap="$3"
-              paddingVertical="$2"
-              paddingLeft="$2"
-              paddingRight="$3"
+              gap="3"
+              paddingVertical="2"
+              paddingLeft="2"
+              paddingRight="3"
               borderRadius={999}
               backgroundColor={
-                isActive ? (activePillColor as ColorTokens) : 'transparent'
+                isActive
+                  ? (activePillColor as ColorTokens)
+                  : onStepPress
+                    ? 'transparent hover:color3'
+                    : 'transparent'
               }
               cursor={onStepPress ? 'pointer' : undefined}
+              opacity={onStepPress ? 'press:0.85' : undefined}
               onPress={onStepPress ? () => onStepPress(step, groupIndex) : undefined}
-              pressStyle={onStepPress ? { opacity: 0.85 } : undefined}
-              hoverStyle={
-                onStepPress && !isActive ? { backgroundColor: '$color3' } : undefined
-              }
             >
               <View
                 width={32}
@@ -260,7 +261,7 @@ export function Stepper({
               >
                 {stepIcon ?? <DefaultStepIcon size={16} color={iconColor} />}
               </View>
-              <Text flex={1} fontSize={14} fontWeight="500" color="$color12">
+              <Text flex={1} fontSize={14} fontWeight="500" color="color12">
                 {stepTitle}
               </Text>
               {isActive
@@ -279,17 +280,16 @@ export function Stepper({
   }
 
   return (
-    <YStack width="100%" gap="$2" {...containerProps}>
+    <YStack width="100%" gap="2" {...containerProps}>
       {showBackButton ? (
         <XStack height={32} ai="center">
           {canGoBack ? (
             <View
               onPress={handleBack}
               cursor="pointer"
-              padding="$1"
-              borderRadius="$2"
-              hoverStyle={{ backgroundColor: '$color3' }}
-              pressStyle={{ backgroundColor: '$color4' }}
+              padding="1"
+              borderRadius="2"
+              backgroundColor="hover:color3 press:color4"
             >
               <BackIcon size={24} color={theme.color12?.get() ?? '#000'} />
             </View>

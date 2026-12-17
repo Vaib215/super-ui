@@ -303,20 +303,20 @@ export function CumulativeGraph({
   return (
     <YStack
       borderWidth={1}
-      borderColor="$color6"
-      borderRadius="$6"
+      borderColor="color6"
+      borderRadius="6"
       backgroundColor="white"
-      padding="$5"
-      gap="$4"
+      padding="5"
+      gap="4"
       {...rest}>
-      <XStack ai="center" jc="center" gap="$2">
+      <XStack ai="center" jc="center" gap="2">
         <View width={16} height={2} backgroundColor={LINE_COLOR} br={1} />
-        <Text fontSize={13} color="$color12">
+        <Text fontSize={13} color="color12">
           {title}
         </Text>
       </XStack>
 
-      <YStack gap="$2">
+      <YStack gap="2">
         <XStack height={height}>
           <View
             flex={1}
@@ -410,17 +410,17 @@ export function CumulativeGraph({
                       pointerEvents="none">
                       <YStack
                         bg="white"
-                        br="$3"
-                        px="$2"
-                        py="$1"
-                        ai="center"
+                        px="2"
+                        py="1"
                         gap={1}
+                        br="3"
+                        ai="center"
                         bw={1}
-                        boc="$color7">
-                        <Text fos={13} fontWeight="700" col="$color12">
+                        boc="color7">
+                        <Text fos={13} fontWeight="700" col="color12">
                           {formatValue(selectedPoint.value)}
                         </Text>
-                        <Text fos={10} col="$color11">
+                        <Text fos={10} col="color11">
                           {formatTooltipDate(selectedPoint.date)}
                         </Text>
                       </YStack>
@@ -430,7 +430,7 @@ export function CumulativeGraph({
               : null}
           </View>
 
-          <YStack width={yAxisWidth} pl="$2" position="relative">
+          <YStack width={yAxisWidth} pl="2" position="relative">
             {gridValues.map((gv, i) => {
               const y = valueToY(gv);
               return (

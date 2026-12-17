@@ -17,7 +17,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
       },
       { path: 'components/ui/sheet.tsx', target: 'components/ui/sheet.tsx' },
     ],
-    dependencies: ['tamagui', '@tamagui/lucide-icons-2'],
+    dependencies: ['tamagui', '@tamagui/input', '@tamagui/lucide-icons-2'],
     description:
       'Text input with size variants, label, error state, and built-in types (email, password, date-picker sheet).',
     example: `import { Input } from '@/components/ui/input';
@@ -58,7 +58,7 @@ const [checked, setChecked] = useState(true);
   },
   radio: {
     files: [{ path: 'components/ui/radio.tsx', target: 'components/ui/radio.tsx' }],
-    dependencies: ['tamagui'],
+    dependencies: ['tamagui', '@tamagui/radio-group', '@tamagui/toggle-group'],
     description:
       'Radio group with chip / dot variants and inline or stacked layout.',
     example: `import { Radio } from '@/components/ui/radio';
@@ -111,7 +111,7 @@ const [mode, setMode] = useState<'back' | 'forward'>('forward');
   title="Select app"
   snapPoints={[50]}
 >
-  <YStack px="$4" gap="$2">{/* content */}</YStack>
+  <YStack px="4" gap="2">{/* content */}</YStack>
 </Sheet>`,
   },
   'auto-progress-button': {
@@ -423,7 +423,7 @@ import { Check } from '@tamagui/lucide-icons-2';
 import { View } from 'tamagui';
 
 <PulseBlink>
-  <View w={8} h={8} br={4} backgroundColor="$red11" />
+  <View w={8} h={8} br={4} backgroundColor="red11" />
 </PulseBlink>`,
   },
   'sliding-number': {
@@ -446,7 +446,7 @@ const money = (v: number) =>
   prefix="+$"
   format={money}
   fontSize={34}
-  color="$green11"
+  color="green11"
 />`,
   },
   'calendar-graph': {

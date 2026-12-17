@@ -14,32 +14,32 @@ export default function AlgoCardShowcase() {
   const installCommand = `curl -fsSL ${origin}/add | sh -s algo-card`;
 
   return (
-    <View flex={1} backgroundColor="$background">
+    <View flex={1} backgroundColor="background">
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 64 }}>
-        <YStack gap="$3" marginBottom="$5" maxWidth={1100} width="100%" alignSelf="center">
-          <Text fontSize={32} fontWeight="700" color="$color12">
+        <YStack gap="3" marginBottom="5" maxWidth={1100} width="100%" alignSelf="center">
+          <Text fontSize={32} fontWeight="700" color="color12">
             Algo Card
           </Text>
-          <Text fontSize={15} color="$color10">
+          <Text fontSize={15} color="color10">
             Strategy summary card showing a heading, category tag, and key performance
             stats. Use in lists of trading strategies or algos.
           </Text>
         </YStack>
 
-        <YStack gap="$3" marginBottom="$5" maxWidth={1100} width="100%" alignSelf="center">
-          <Text fontSize={20} fontWeight="600" color="$color12">
+        <YStack gap="3" marginBottom="5" maxWidth={1100} width="100%" alignSelf="center">
+          <Text fontSize={20} fontWeight="600" color="color12">
             Installation
           </Text>
           <InstallCommand command={installCommand} />
-          <Text fontSize={12} color="$color10">
-            Writes <Text fontFamily="$mono">components/algo-card.tsx</Text> into your
-            project. Requires <Text fontFamily="$mono">tamagui</Text>,{' '}
-            <Text fontFamily="$mono">expo-image</Text>, and{' '}
-            <Text fontFamily="$mono">@tamagui/lucide-icons-2</Text>.
+          <Text fontSize={12} color="color10">
+            Writes <Text fontFamily="mono">components/algo-card.tsx</Text> into your
+            project. Requires <Text fontFamily="mono">tamagui</Text>,{' '}
+            <Text fontFamily="mono">expo-image</Text>, and{' '}
+            <Text fontFamily="mono">@tamagui/lucide-icons-2</Text>.
           </Text>
         </YStack>
 
-        <YStack gap="$7" maxWidth={1100} width="100%" alignSelf="center">
+        <YStack gap="7" maxWidth={1100} width="100%" alignSelf="center">
           <ComponentPreview
             title="Default"
             description="Title, category badge, three stat rows, and an arrow action."
@@ -127,12 +127,12 @@ export default function AlgoCardShowcase() {
           <ComponentPreview
             title="Grid of cards"
             description="Render multiple in a wrapping row."
-            code={`<XStack gap="$3" flexWrap="wrap">
+            code={`<XStack gap="3" flexWrap="wrap">
   <AlgoCard ... />
   <AlgoCard ... />
 </XStack>`}
           >
-            <XStack gap="$3" flexWrap="wrap">
+            <XStack gap="3" flexWrap="wrap">
               <View flex={1} minWidth={280} maxWidth={420}>
                 <AlgoCard
                   title="Iron Condor Weekly"

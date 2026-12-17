@@ -38,33 +38,33 @@ export default function AccordionShowcase() {
   const [openIds, setOpenIds] = useState<(string | number)[]>(['what']);
 
   return (
-    <View flex={1} backgroundColor="$background">
+    <View flex={1} backgroundColor="background">
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 64 }}>
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={32} fontWeight="700" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={32} fontWeight="700" color="color12">
             Accordion
           </Text>
-          <Text fontSize={15} color="$color10">
+          <Text fontSize={15} color="color10">
             A grouped list of expandable rows. Each row has a label and content that
             slides open with a spring animation when tapped. Great for FAQs, sectioned
             settings, and disclosures.
           </Text>
         </YStack>
 
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={20} fontWeight="600" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={20} fontWeight="600" color="color12">
             Installation
           </Text>
           <InstallCommand command={installCommand} />
-          <Text fontSize={12} color="$color10">
-            Writes <Text fontFamily="$mono">components/ui/accordion.tsx</Text> into your
-            project. Requires <Text fontFamily="$mono">tamagui</Text>,{' '}
-            <Text fontFamily="$mono">react-native-reanimated</Text>, and{' '}
-            <Text fontFamily="$mono">react-native-svg</Text>.
+          <Text fontSize={12} color="color10">
+            Writes <Text fontFamily="mono">components/ui/accordion.tsx</Text> into your
+            project. Requires <Text fontFamily="mono">tamagui</Text>,{' '}
+            <Text fontFamily="mono">react-native-reanimated</Text>, and{' '}
+            <Text fontFamily="mono">react-native-svg</Text>.
           </Text>
         </YStack>
 
-        <YStack gap="$7">
+        <YStack gap="7">
           <ComponentPreview
             title="Basic"
             description="Single-mode by default — opening a row closes any other open row."
@@ -132,15 +132,15 @@ export default function AccordionShowcase() {
     {
       id: 'plan',
       label: (
-        <XStack ai="center" gap="$2">
-          <Text fontSize={15} fontWeight="600" color="$color12">Pro plan</Text>
+        <XStack ai="center" gap="2">
+          <Text fontSize={15} fontWeight="600" color="color12">Pro plan</Text>
           <Badge size="small">Recommended</Badge>
         </XStack>
       ),
       content: (
-        <YStack gap="$2">
-          <Text color="$color11">Unlimited backtests</Text>
-          <Text color="$color11">Live forward testing</Text>
+        <YStack gap="2">
+          <Text color="color11">Unlimited backtests</Text>
+          <Text color="color11">Live forward testing</Text>
         </YStack>
       ),
     },
@@ -153,22 +153,22 @@ export default function AccordionShowcase() {
                   {
                     id: 'plan',
                     label: (
-                      <XStack ai="center" gap="$2">
-                        <Text fontSize={15} fontWeight="600" color="$color12">
+                      <XStack ai="center" gap="2">
+                        <Text fontSize={15} fontWeight="600" color="color12">
                           Pro plan
                         </Text>
                         <Badge size="small">Recommended</Badge>
                       </XStack>
                     ),
                     content: (
-                      <YStack gap="$2">
-                        <Text fontSize={14} color="$color11">
+                      <YStack gap="2">
+                        <Text fontSize={14} color="color11">
                           • Unlimited backtests
                         </Text>
-                        <Text fontSize={14} color="$color11">
+                        <Text fontSize={14} color="color11">
                           • Live forward testing
                         </Text>
-                        <Text fontSize={14} color="$color11">
+                        <Text fontSize={14} color="color11">
                           • Priority support
                         </Text>
                       </YStack>

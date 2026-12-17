@@ -20,30 +20,30 @@ export default function InputShowcase() {
   const installCommand = `curl -fsSL ${origin}/add | sh -s input`;
 
   return (
-    <View flex={1} backgroundColor="$background">
+    <View flex={1} backgroundColor="background">
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 64 }}>
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={32} fontWeight="700" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={32} fontWeight="700" color="color12">
             Input
           </Text>
-          <Text fontSize={15} color="$color10">
+          <Text fontSize={15} color="color10">
             Text field with variants, sizes, and built-in types.
           </Text>
         </YStack>
 
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={20} fontWeight="600" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={20} fontWeight="600" color="color12">
             Installation
           </Text>
           <InstallCommand command={installCommand} />
-          <Text fontSize={12} color="$color10">
-            Writes <Text fontFamily="$mono">components/ui/input.tsx</Text> into your project. No
-            CLI, no config — just curl. Requires <Text fontFamily="$mono">tamagui</Text> in your
-            project.
+          <Text fontSize={12} color="color10">
+            Writes <Text fontFamily="mono">components/ui/input.tsx</Text> into your project. No
+            CLI, no config — just curl. Requires <Text fontFamily="mono">tamagui</Text> and{' '}
+            <Text fontFamily="mono">@tamagui/input</Text> in your project.
           </Text>
         </YStack>
 
-        <YStack gap="$7">
+        <YStack gap="7">
           <ComponentPreview
             title="Ghost (default)"
             description="No border. Use inline or inside a card."
@@ -186,7 +186,7 @@ export default function InputShowcase() {
 <Input inputSize="medium" variant="outlined" label="Medium" placeholder="Medium input" />
 <Input inputSize="large"  variant="outlined" label="Large"  placeholder="Large input" />`}
           >
-            <YStack gap="$4">
+            <YStack gap="4">
               <Input inputSize="small" variant="outlined" label="Small" placeholder="Small input" />
               <Input inputSize="medium" variant="outlined" label="Medium" placeholder="Medium input" />
               <Input inputSize="large" variant="outlined" label="Large" placeholder="Large input" />

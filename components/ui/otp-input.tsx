@@ -66,8 +66,8 @@ export const OtpInput = forwardRef<ComponentRef<typeof TextInput>, OtpInputProps
     },
     ref
   ) {
-    const inputRef = useRef<TextInput>(null);
-    useImperativeHandle(ref, () => inputRef.current as TextInput, []);
+    const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
+    useImperativeHandle(ref, () => inputRef.current as ComponentRef<typeof TextInput>, []);
 
     const isControlled = value !== undefined;
     const [internalValue, setInternalValue] = useState(() => toDigits(defaultValue, length));
@@ -128,8 +128,8 @@ export const OtpInput = forwardRef<ComponentRef<typeof TextInput>, OtpInputProps
     };
 
     const cursorIndex = currentValue.length;
-    const digitColor = hasError ? '$red10' : '$color12';
-    const dotColor = hasError ? '$red10' : '$color9';
+    const digitColor = hasError ? 'red10' : 'color12';
+    const dotColor = hasError ? 'red10' : 'color9';
     const isOutline = variant === 'outline';
     const cellWidth = isOutline ? size * 2.4 : size;
     const cellHeight = isOutline ? size * 2.4 : size * 1.6;
@@ -157,10 +157,10 @@ export const OtpInput = forwardRef<ComponentRef<typeof TextInput>, OtpInputProps
                     {...(isOutline && {
                       borderWidth: isActiveCell ? 2 : 1,
                       borderColor: hasError
-                        ? '$red10'
+                        ? 'red10'
                         : isActiveCell
-                          ? '$color12'
-                          : '$color6',
+                          ? 'color12'
+                          : 'color6',
                       borderRadius: 10,
                     })}
                   >
@@ -173,7 +173,7 @@ export const OtpInput = forwardRef<ComponentRef<typeof TextInput>, OtpInputProps
                           backgroundColor={digitColor}
                         />
                       ) : (
-                        <Text fos={size} col={digitColor} fontWeight="500" lh={size * 1.2}>
+                        <Text fos={size} col={digitColor} fontWeight="500" lh={`${size * 1.2}px`}>
                           {char}
                         </Text>
                       )
@@ -252,9 +252,9 @@ export const OtpInput = forwardRef<ComponentRef<typeof TextInput>, OtpInputProps
               accessibilityLabel={hidden ? 'Show code' : 'Hide code'}
             >
               {hidden ? (
-                <Eye size={size * 0.9} color="$color11" />
+                <Eye size={size * 0.9} color="color11" />
               ) : (
-                <EyeOff size={size * 0.9} color="$color11" />
+                <EyeOff size={size * 0.9} color="color11" />
               )}
             </Pressable>
           )}
@@ -262,8 +262,8 @@ export const OtpInput = forwardRef<ComponentRef<typeof TextInput>, OtpInputProps
         </Animated.View>
         {hasError && (
           <XStack ai="center" gap={6}>
-            <Ban size={14} color="$red10" />
-            <Text fos={13} col="$red10">
+            <Ban size={14} color="red10" />
+            <Text fos={13} col="red10">
               {shownError}
             </Text>
           </XStack>

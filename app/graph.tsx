@@ -34,34 +34,34 @@ export default function GraphShowcase() {
   const installCommand = `curl -fsSL ${origin}/add | sh -s graph`;
 
   return (
-    <View flex={1} backgroundColor="$background">
+    <View flex={1} backgroundColor="background">
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 64 }}>
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={32} fontWeight="700" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={32} fontWeight="700" color="color12">
             Graph
           </Text>
-          <Text fontSize={15} color="$color10">
+          <Text fontSize={15} color="color10">
             A line graph you can scrub by dragging on mobile or hovering on desktop.
             Best and worst duration ranges render as colored vertical bands, and the
             path animates whenever the duration toggle changes.
           </Text>
         </YStack>
 
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={20} fontWeight="600" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={20} fontWeight="600" color="color12">
             Installation
           </Text>
           <InstallCommand command={installCommand} />
-          <Text fontSize={12} color="$color10">
-            Writes <Text fontFamily="$mono">components/ui/graph.tsx</Text> into your
-            project. Requires <Text fontFamily="$mono">tamagui</Text>,{' '}
-            <Text fontFamily="$mono">react-native-reanimated</Text>,{' '}
-            <Text fontFamily="$mono">react-native-svg</Text>, and{' '}
-            <Text fontFamily="$mono">dayjs</Text>.
+          <Text fontSize={12} color="color10">
+            Writes <Text fontFamily="mono">components/ui/graph.tsx</Text> into your
+            project. Requires <Text fontFamily="mono">tamagui</Text>,{' '}
+            <Text fontFamily="mono">react-native-reanimated</Text>,{' '}
+            <Text fontFamily="mono">react-native-svg</Text>, and{' '}
+            <Text fontFamily="mono">dayjs</Text>.
           </Text>
         </YStack>
 
-        <YStack gap="$7">
+        <YStack gap="7">
           <ComponentPreview
             title="With worst duration band"
             description="Drag on mobile or move the cursor on desktop to read the value at any point."

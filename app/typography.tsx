@@ -14,42 +14,42 @@ export default function TypographyShowcase() {
   const installCommand = `curl -fsSL ${origin}/add | sh -s typography`;
 
   return (
-    <View flex={1} backgroundColor="$background">
+    <View flex={1} backgroundColor="background">
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 64 }}>
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={32} fontWeight="700" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={32} fontWeight="700" color="color12">
             Typography
           </Text>
-          <Text fontSize={15} color="$color10">
+          <Text fontSize={15} color="color10">
             H1, P and Small text primitives with inline-icon support, plus Hr,
             Vr and Br for layout breaks.
           </Text>
         </YStack>
 
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={20} fontWeight="600" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={20} fontWeight="600" color="color12">
             Installation
           </Text>
           <InstallCommand command={installCommand} />
-          <Text fontSize={12} color="$color10">
+          <Text fontSize={12} color="color10">
             Writes{' '}
-            <Text fontFamily="$mono">components/ui/typography.tsx</Text> into
-            your project. Requires <Text fontFamily="$mono">tamagui</Text> and{' '}
-            <Text fontFamily="$mono">@expo-google-fonts/pt-serif</Text>.
+            <Text fontFamily="mono">components/ui/typography.tsx</Text> into
+            your project. Requires <Text fontFamily="mono">tamagui</Text> and{' '}
+            <Text fontFamily="mono">@expo-google-fonts/pt-serif</Text>.
           </Text>
         </YStack>
 
-        <YStack gap="$7">
+        <YStack gap="7">
           <ComponentPreview
             title="H1"
-            description="PT Serif, regular weight, $6 default. Override fontSize/fontWeight via props."
+            description="PT Serif, regular weight, 6 default. Override fontSize/fontWeight via props."
             code={`<H1>The quick brown fox</H1>
-<H1 fontSize="$9">Larger heading</H1>
+<H1 fontSize="9">Larger heading</H1>
 <H1 fontWeight="700">Bold serif</H1>`}
           >
-            <YStack gap="$3" ai="flex-start">
+            <YStack gap="3" ai="flex-start">
               <H1>The quick brown fox</H1>
-              <H1 fontSize="$9">Larger heading</H1>
+              <H1 fontSize="9">Larger heading</H1>
               <H1 fontWeight="700" fontFamily="PT Serif Bold">
                 Bold serif
               </H1>
@@ -58,19 +58,19 @@ export default function TypographyShowcase() {
 
           <ComponentPreview
             title="P"
-            description="Inter, 500 weight, $4 default. Use for body copy."
+            description="Inter, 500 weight, 4 default. Use for body copy."
             code={`<P>Body copy in Inter, weight 500.</P>
-<P fontSize="$5">Slightly larger body copy.</P>`}
+<P fontSize="5">Slightly larger body copy.</P>`}
           >
-            <YStack gap="$3" ai="flex-start">
+            <YStack gap="3" ai="flex-start">
               <P>Body copy in Inter, weight 500.</P>
-              <P fontSize="$5">Slightly larger body copy.</P>
+              <P fontSize="5">Slightly larger body copy.</P>
             </YStack>
           </ComponentPreview>
 
           <ComponentPreview
             title="Small"
-            description="Inter, 400 weight, $2 default. Use for captions and helper text."
+            description="Inter, 400 weight, 2 default. Use for captions and helper text."
             code={`<Small>Small caption text in Inter 400.</Small>`}
           >
             <Small>Small caption text in Inter 400.</Small>
@@ -85,7 +85,7 @@ export default function TypographyShowcase() {
 </P>
 <Small iconAfter={ArrowRight}>Learn more</Small>`}
           >
-            <YStack gap="$3" ai="flex-start">
+            <YStack gap="3" ai="flex-start">
               <H1 icon={Sparkles}>Featured</H1>
               <P icon={Star} iconAfter={ArrowRight}>
                 Read more about this article
@@ -101,7 +101,7 @@ export default function TypographyShowcase() {
 <Hr />
 <P>Below the divider</P>`}
           >
-            <YStack gap="$3" width="100%" maxWidth={420}>
+            <YStack gap="3" width="100%" maxWidth={420}>
               <P>Above the divider</P>
               <Hr />
               <P>Below the divider</P>
@@ -111,7 +111,7 @@ export default function TypographyShowcase() {
           <ComponentPreview
             title="Vr — vertical rule"
             description="A vertical separator. Place it between inline elements inside a row."
-            code={`<XStack ai="center" gap="$3" height={32}>
+            code={`<XStack ai="center" gap="3" height={32}>
   <P>Home</P>
   <Vr />
   <P>About</P>
@@ -119,7 +119,7 @@ export default function TypographyShowcase() {
   <P>Contact</P>
 </XStack>`}
           >
-            <XStack ai="center" gap="$3" height={32}>
+            <XStack ai="center" gap="3" height={32}>
               <P>Home</P>
               <Vr />
               <P>About</P>
@@ -130,7 +130,7 @@ export default function TypographyShowcase() {
 
           <ComponentPreview
             title="Br — line break / spacing"
-            description="An empty spacer. Defaults to $2 of vertical space."
+            description="An empty spacer. Defaults to size 2 of vertical space."
             code={`<P>First paragraph</P>
 <Br />
 <P>Second paragraph, separated by a Br</P>

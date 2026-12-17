@@ -46,14 +46,14 @@ function InstallTabs({ origin }: { origin: string }) {
   const [tab, setTab] = useState<InstallTab>('devs');
 
   return (
-    <YStack gap="$3" marginBottom="$5">
+    <YStack gap="3" marginBottom="5">
       <XStack
         alignSelf="flex-start"
         borderWidth={1}
-        borderColor="$color6"
-        borderRadius="$3"
+        borderColor="color6"
+        borderRadius="3"
         overflow="hidden"
-        backgroundColor="$color2"
+        backgroundColor="color2"
       >
         <TabPill active={tab === 'devs'} onPress={() => setTab('devs')} label="For Devs" />
         <TabPill
@@ -64,32 +64,32 @@ function InstallTabs({ origin }: { origin: string }) {
       </XStack>
 
       {tab === 'devs' ? (
-        <YStack gap="$2">
-          <Text fontSize={13} color="$color11">
+        <YStack gap="2">
+          <Text fontSize={13} color="color11">
             Pick components interactively:
           </Text>
           <InstallCommand command={`curl -fsSL ${origin}/add | sh`} />
-          <Text fontSize={12} color="$color10">
+          <Text fontSize={12} color="color10">
             Or pass names directly:{' '}
-            <Text fontFamily="$mono" color="$color11">
+            <Text fontFamily="mono" color="color11">
               {`curl -fsSL ${origin}/add | sh -s button input`}
             </Text>
           </Text>
         </YStack>
       ) : (
-        <YStack gap="$2">
-          <Text fontSize={13} color="$color11">
+        <YStack gap="2">
+          <Text fontSize={13} color="color11">
             Install the skill into your project — works with any agent that reads the
             Anthropic Skills format:
           </Text>
           <InstallCommand command={`npx skills add ${origin}`} />
-          <Text fontSize={12} color="$color10">
+          <Text fontSize={12} color="color10">
             Uses{' '}
-            <Text fontFamily="$mono" color="$color11">
+            <Text fontFamily="mono" color="color11">
               vercel-labs/skills
             </Text>
             . Discovers the SKILL.md via{' '}
-            <Text fontFamily="$mono" color="$color11">
+            <Text fontFamily="mono" color="color11">
               /.well-known/agent-skills/index.json
             </Text>{' '}
             and writes it to your skills directory.
@@ -112,16 +112,15 @@ function TabPill({
   return (
     <View
       onPress={onPress}
-      paddingHorizontal="$3"
-      paddingVertical="$2"
-      backgroundColor={active ? '$color4' : 'transparent'}
+      paddingHorizontal="3"
+      paddingVertical="2"
+      backgroundColor={`${active ? "color4" : "transparent"} hover:${active ? "color4" : "color3"}`}
       cursor="pointer"
-      hoverStyle={{ backgroundColor: active ? '$color4' : '$color3' }}
     >
       <Text
         fontSize={13}
         fontWeight={active ? '600' : '500'}
-        color={active ? '$color12' : '$color10'}
+        color={`${active ? "color12" : "color10"}`}
       >
         {label}
       </Text>
@@ -150,7 +149,7 @@ const sections: Section[] = [
     slug: 'button',
     title: 'Button',
     preview: () => (
-      <YStack gap="$2" ai="center">
+      <YStack gap="2" ai="center">
         <Button size="small">Get Started</Button>
         <Button size="small" variant="secondary" icon={Copy}>
           Copy Email
@@ -210,7 +209,7 @@ const sections: Section[] = [
     slug: 'stepper',
     title: 'Stepper',
     preview: () => (
-      <YStack width="100%" maxWidth={240} gap="$3">
+      <YStack width="100%" maxWidth={240} gap="3">
         <Stepper
           steps={['account', { profile: ['name', 'avatar'] }, 'done']}
           pathname="/profile/name"
@@ -256,7 +255,7 @@ const sections: Section[] = [
     slug: 'typography',
     title: 'Typography',
     preview: () => (
-      <YStack gap="$2" ai="flex-start" maxWidth={220}>
+      <YStack gap="2" maxWidth={220} ai="flex-start">
         <H1>Heading</H1>
         <P>Body paragraph in Inter.</P>
         <Small>Small caption text.</Small>
@@ -267,7 +266,7 @@ const sections: Section[] = [
     slug: 'avatar',
     title: 'Avatar',
     preview: () => (
-      <XStack gap="$2" ai="center">
+      <XStack gap="2" ai="center">
         <Avatar size={40}>
           <Avatar.Image source={{ uri: 'https://i.pravatar.cc/120?img=12' }} />
           <Avatar.Fallback>AB</Avatar.Fallback>
@@ -286,11 +285,11 @@ const sections: Section[] = [
     slug: 'pulse-blink',
     title: 'Pulse Blink',
     preview: () => (
-      <XStack gap="$2" ai="center">
+      <XStack gap="2" ai="center">
         <PulseBlink>
-          <View w={8} h={8} br={4} backgroundColor="$red11" />
+          <View w={8} h={8} backgroundColor="red11" br={4} />
         </PulseBlink>
-        <Text fontSize={13} color="$color11">
+        <Text fontSize={13} color="color11">
           Live
         </Text>
       </XStack>
@@ -321,7 +320,7 @@ const sections: Section[] = [
       <View width="100%" maxWidth={260}>
         <Table>
           <Table.Header>
-            <Table.Row paddingVertical="$2">
+            <Table.Row paddingVertical="2">
               <Table.HeaderCell textProps={{ fontSize: 11 }}>Price</Table.HeaderCell>
               <Table.HeaderCell align="right" textProps={{ fontSize: 11 }}>
                 Share
@@ -329,7 +328,7 @@ const sections: Section[] = [
             </Table.Row>
           </Table.Header>
           <Table.Body>
-            <Table.Row paddingVertical="$2">
+            <Table.Row paddingVertical="2">
               <Table.Cell textProps={{ fontSize: 12 }}>₹1302.60</Table.Cell>
               <Table.Cell align="right" textProps={{ fontSize: 12 }}>
                 1200
@@ -337,7 +336,7 @@ const sections: Section[] = [
             </Table.Row>
           </Table.Body>
           <Table.Footer>
-            <Table.Row paddingVertical="$2">
+            <Table.Row paddingVertical="2">
               <Table.Cell bold textProps={{ fontSize: 12 }}>
                 Total
               </Table.Cell>
@@ -359,7 +358,7 @@ const sections: Section[] = [
           <Timeline.Item
             markerSize={18}
             marker={<Check size={10} color="white" strokeWidth={3} />}
-            contentPadding="$3"
+            contentPadding="3"
           >
             <Timeline.Title>Placed</Timeline.Title>
             <Timeline.Description>10:16 AM</Timeline.Description>
@@ -367,7 +366,7 @@ const sections: Section[] = [
           <Timeline.Item
             markerSize={18}
             marker={<Check size={10} color="white" strokeWidth={3} />}
-            contentPadding="$3"
+            contentPadding="3"
           >
             <Timeline.Title>Confirmed</Timeline.Title>
             <Timeline.Description>10:17 AM</Timeline.Description>
@@ -387,11 +386,11 @@ const sections: Section[] = [
     slug: 'badge',
     title: 'Badge',
     preview: () => (
-      <YStack gap="$2" ai="flex-start" maxWidth={220}>
-        <Text fontSize={14} fontWeight="600" color="$color12">
+      <YStack gap="2" maxWidth={220} ai="flex-start">
+        <Text fontSize={14} fontWeight="600" color="color12">
           Biometric auth
         </Text>
-        <Text fontSize={11} color="$color10" numberOfLines={2}>
+        <Text fontSize={11} color="color10" numberOfLines={2}>
           Skip PIN on every login
         </Text>
         <Badge size="small">Recommended</Badge>
@@ -412,8 +411,8 @@ const sections: Section[] = [
             { label: 'Calmar', value: '0.375' },
           ]}
           onArrowPress={() => {}}
-          padding="$3"
-          gap="$3"
+          padding="3"
+          gap="3"
         />
       </View>
     ),
@@ -458,8 +457,8 @@ const sections: Section[] = [
         <CumulativeGraph
           values={CUMULATIVE_GRAPH_PREVIEW_VALUES}
           height={110}
-          padding="$3"
-          gap="$2"
+          padding="3"
+          gap="2"
         />
       </View>
     ),
@@ -473,9 +472,9 @@ const sections: Section[] = [
           values={CALENDAR_GRAPH_PREVIEW_VALUES}
           month="2026-03"
           defaultSelectedDate="2026-03-19"
-          px="$3"
-          py="$3"
-          gap="$2"
+          px="3"
+          py="3"
+          gap="2"
         />
       </View>
     ),
@@ -580,17 +579,17 @@ const CUMULATIVE_GRAPH_PREVIEW_VALUES: CumulativeGraphValue[] = (() => {
 function NumpadPreview() {
   const [value, setValue] = useState('');
   return (
-    <YStack width="100%" maxWidth={220} gap="$2">
+    <YStack width="100%" maxWidth={220} gap="2">
       <View
         height={28}
+        borderRadius="3"
+        backgroundColor="color2"
+        borderWidth={1}
+        borderColor="color5"
         ai="center"
         jc="center"
-        borderRadius="$3"
-        backgroundColor="$color2"
-        borderWidth={1}
-        borderColor="$color5"
       >
-        <Text fontSize={14} fontWeight="500" color="$color12" letterSpacing={1.5}>
+        <Text fontSize={14} fontWeight="500" color="color12" letterSpacing={1.5}>
           {value || '—'}
         </Text>
       </View>
@@ -607,9 +606,9 @@ function NumpadPreview() {
 function SignaturePreview() {
   const sigRef = useRef<SignatureHandle>(null);
   return (
-    <YStack width="100%" maxWidth={280} gap="$2">
+    <YStack width="100%" maxWidth={280} gap="2">
       <Signature ref={sigRef} height={140} />
-      <XStack gap="$2" jc="center">
+      <XStack gap="2" jc="center">
         <Button size="small" variant="secondary" onPress={() => sigRef.current?.clear()}>
           Clear
         </Button>
@@ -634,7 +633,7 @@ function AutoProgressButtonPreview() {
       >
         Continue
       </AutoProgressButton>
-      <View ai="center" mt="$2">
+      <View ai="center" mt="2">
         <Button variant="link" size="small" onPress={() => setKey((k) => k + 1)}>
           Replay
         </Button>
@@ -663,7 +662,7 @@ function SlidingNumberPreview() {
         v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
       }
       fontSize={22}
-      color={value >= 0 ? '$green11' : '$red11'}
+      color={value >= 0 ? 'green11' : 'red11'}
     />
   );
 }
@@ -676,7 +675,7 @@ function CheckboxPreview() {
 function SwitchPreview() {
   const [on, setOn] = useState(true);
   return (
-    <YStack gap="$2" ai="flex-start">
+    <YStack gap="2" ai="flex-start">
       <Switch size="small" checked={on} onCheckedChange={setOn} label="Notifications" />
       <Switch size="small" defaultChecked={false} label="Airplane mode" />
     </YStack>
@@ -697,10 +696,10 @@ function SheetPreview() {
         description="Up to ₹1 will be temporarily charged."
         snapPoints={[50]}
       >
-        <YStack px="$4" gap="$2">
-          <Text col="$color12">Paytm</Text>
-          <Text col="$color12">Cred</Text>
-          <Text col="$color12">BHIM App</Text>
+        <YStack px="4" gap="2">
+          <Text col="color12">Paytm</Text>
+          <Text col="color12">Cred</Text>
+          <Text col="color12">BHIM App</Text>
         </YStack>
       </Sheet>
     </>
@@ -739,22 +738,22 @@ export default function ComponentsIndex() {
   }
 
   return (
-    <View flex={1} backgroundColor="$background">
+    <View flex={1} backgroundColor="background">
       <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 64 }}>
-        <YStack gap="$3" maxWidth={1100} width="100%" alignSelf="center">
-          <Text fontSize={32} fontWeight="700" color="$color12">
+        <YStack gap="3" maxWidth={1100} width="100%" alignSelf="center">
+          <Text fontSize={32} fontWeight="700" color="color12">
             Super UI
           </Text>
-          <Text fontSize={15} color="$color10" marginBottom="$3">
+          <Text fontSize={15} color="color10" marginBottom="3">
             Component library
           </Text>
 
           <InstallTabs origin={origin} />
 
 
-          <YStack gap="$3">
+          <YStack gap="3">
             {rows.map((row, ri) => (
-              <XStack key={ri} gap="$3">
+              <XStack key={ri} gap="3">
                 {row.map((s) => (
                   <Card key={s.slug} section={s} />
                 ))}
@@ -776,38 +775,36 @@ function Card({ section }: { section: Section }) {
     <YStack
       flex={1}
       borderWidth={1}
-      borderColor="$color6"
-      borderRadius="$4"
-      backgroundColor="$color1"
+      borderColor="color6 hover:color8"
+      borderRadius="4"
+      backgroundColor="color1"
       overflow="hidden"
-      hoverStyle={{ borderColor: '$color8' }}
       transition="bouncy"
     >
       <Link href={`/${section.slug}` as never} asChild>
         <XStack
           ai="center"
           jc="space-between"
-          paddingHorizontal="$3"
-          paddingVertical="$3"
+          paddingHorizontal="3"
+          paddingVertical="3"
           borderBottomWidth={1}
-          borderBottomColor="$color5"
+          borderBottomColor="color5"
           cursor="pointer"
-          pressStyle={{ backgroundColor: '$color3' }}
-          hoverStyle={{ backgroundColor: '$color2' }}
+          backgroundColor="hover:color2 press:color3"
         >
-          <Text fontSize={15} fontWeight="600" color="$color12">
+          <Text fontSize={15} fontWeight="600" color="color12">
             {section.title}
           </Text>
-          <ArrowUpRight size={16} color="$color10" />
+          <ArrowUpRight size={16} color="color10" />
         </XStack>
       </Link>
       <View
         flex={1}
         minHeight={120}
-        padding="$3"
+        padding="3"
+        backgroundColor="color1"
         ai="center"
         jc="center"
-        backgroundColor="$color1"
       >
         {section.preview()}
       </View>

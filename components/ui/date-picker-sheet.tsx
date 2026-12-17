@@ -294,7 +294,7 @@ export function DatePickerSheet({
       disableDrag
       showCloseButton={false}
     >
-      <YStack px="$4" pt="$2" pb="$4" gap="$4" ai="center" w="100%">
+      <YStack px="4" pt="2" pb="4" gap="4" w="100%" ai="center">
         <YStack
           w="100%"
           maxWidth={360}
@@ -307,9 +307,9 @@ export function DatePickerSheet({
             right={0}
             top={PADDING}
             h={ITEM_HEIGHT}
-            bg="$color3"
-            br="$3"
+            bg="color3"
             pointerEvents="none"
+            br="3"
           />
           <XStack flex={1} ai="center" jc="space-between">
             <Wheel
@@ -342,10 +342,10 @@ export function DatePickerSheet({
             onPress={handleDone}
             cursor="pointer"
             bg="#000"
-            br={999}
             py={16}
+            opacity="press:0.85"
+            br={999}
             ai="center"
-            pressStyle={{ opacity: 0.85 }}
           >
             <Text col="white" fos={17} fontWeight="600">
               Done

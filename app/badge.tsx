@@ -14,44 +14,44 @@ export default function BadgeShowcase() {
   const installCommand = `curl -fsSL ${origin}/add | sh -s badge`;
 
   return (
-    <View flex={1} backgroundColor="$background">
+    <View flex={1} backgroundColor="background">
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 64 }}>
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={32} fontWeight="700" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={32} fontWeight="700" color="color12">
             Badge
           </Text>
-          <Text fontSize={15} color="$color10">
+          <Text fontSize={15} color="color10">
             Small rounded label used to tag, categorize, or call out status. Sits inline
             beside titles, descriptions, or list rows.
           </Text>
         </YStack>
 
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={20} fontWeight="600" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={20} fontWeight="600" color="color12">
             Installation
           </Text>
           <InstallCommand command={installCommand} />
-          <Text fontSize={12} color="$color10">
-            Writes <Text fontFamily="$mono">components/ui/badge.tsx</Text> into your
-            project. Requires <Text fontFamily="$mono">tamagui</Text>.
+          <Text fontSize={12} color="color10">
+            Writes <Text fontFamily="mono">components/ui/badge.tsx</Text> into your
+            project. Requires <Text fontFamily="mono">tamagui</Text>.
           </Text>
         </YStack>
 
-        <YStack gap="$7">
+        <YStack gap="7">
           <ComponentPreview
             title="In context"
             description="Typical placement under a section title and description."
-            code={`<YStack gap="$2">
+            code={`<YStack gap="2">
   <Text fontSize={28} fontWeight="700">Biometric authentication</Text>
-  <Text fontSize={15} color="$color10">Enable this to skip PIN every time you login</Text>
+  <Text fontSize={15} color="color10">Enable this to skip PIN every time you login</Text>
   <Badge>Recommended</Badge>
 </YStack>`}
           >
-            <YStack gap="$2" ai="flex-start" maxWidth={420}>
-              <Text fontSize={28} fontWeight="700" color="$color12">
+            <YStack gap="2" maxWidth={420} ai="flex-start">
+              <Text fontSize={28} fontWeight="700" color="color12">
                 Biometric authentication
               </Text>
-              <Text fontSize={15} color="$color10">
+              <Text fontSize={15} color="color10">
                 Enable this to skip PIN every time you login
               </Text>
               <Badge>Recommended</Badge>
@@ -67,7 +67,7 @@ export default function BadgeShowcase() {
 <Badge variant="warning">Warning</Badge>
 <Badge variant="danger">Danger</Badge>`}
           >
-            <XStack gap="$2" flexWrap="wrap">
+            <XStack gap="2" flexWrap="wrap">
               <Badge>Neutral</Badge>
               <Badge variant="info">Info</Badge>
               <Badge variant="success">Success</Badge>
@@ -83,7 +83,7 @@ export default function BadgeShowcase() {
 <Badge size="medium">Medium</Badge>
 <Badge size="large">Large</Badge>`}
           >
-            <XStack gap="$2" ai="center" flexWrap="wrap">
+            <XStack gap="2" flexWrap="wrap" ai="center">
               <Badge size="small">Small</Badge>
               <Badge size="medium">Medium</Badge>
               <Badge size="large">Large</Badge>
@@ -99,7 +99,7 @@ export default function BadgeShowcase() {
 <Badge variant="danger" icon={X}>Failed</Badge>
 <Badge variant="info" iconAfter={Zap}>Live</Badge>`}
           >
-            <XStack gap="$2" flexWrap="wrap">
+            <XStack gap="2" flexWrap="wrap">
               <Badge icon={Sparkles}>New</Badge>
               <Badge variant="success" icon={Check}>
                 Verified
@@ -119,13 +119,13 @@ export default function BadgeShowcase() {
           <ComponentPreview
             title="Inline with title"
             description="Render beside a heading using XStack."
-            code={`<XStack gap="$2" ai="center">
+            code={`<XStack gap="2" ai="center">
   <Text fontSize={20} fontWeight="600">Pro features</Text>
   <Badge variant="info" size="small">Beta</Badge>
 </XStack>`}
           >
-            <XStack gap="$2" ai="center">
-              <Text fontSize={20} fontWeight="600" color="$color12">
+            <XStack gap="2" ai="center">
+              <Text fontSize={20} fontWeight="600" color="color12">
                 Pro features
               </Text>
               <Badge variant="info" size="small">

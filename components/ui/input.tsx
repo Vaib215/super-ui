@@ -6,9 +6,9 @@ import {
   useEffect,
   useState,
 } from 'react';
+import { Input as TInput } from '@tamagui/input';
 import { Pressable } from 'react-native';
 import {
-  Input as TInput,
   type InputProps as TInputProps,
   Text,
   XStack,
@@ -80,10 +80,9 @@ function InputIconView({
 }
 
 const BareInput = styled(TInput, {
-  unstyled: true,
   bg: 'transparent',
   bw: 0,
-  col: '$color12',
+  col: 'color12',
   outlineStyle: 'none',
   px: 0,
   f: 1,
@@ -161,8 +160,8 @@ export const Input = forwardRef<ComponentRef<typeof TInput>, InputProps>(functio
     type === 'phone' ? 'phone-pad' : type === 'email' ? 'email-address' : 'default';
   const autoCapitalize: TInputProps['autoCapitalize'] = type === 'email' ? 'none' : undefined;
 
-  const borderColor = hasError ? '$red10' : '$color7';
-  const labelColor = hasError ? '$red10' : '$color10';
+  const borderColor = hasError ? 'red10' : 'color7';
+  const labelColor = hasError ? 'red10' : 'color10';
   const iconColor = hasError ? '#dc2626' : '#222';
 
   const {
@@ -223,7 +222,7 @@ export const Input = forwardRef<ComponentRef<typeof TInput>, InputProps>(functio
             <Text
               f={1}
               fos={sizing.fontSize}
-              col={isPlaceholder ? '$color9' : '$color12'}
+              col={isPlaceholder ? 'color9' : 'color12'}
               numberOfLines={1}
             >
               {display}
@@ -234,7 +233,7 @@ export const Input = forwardRef<ComponentRef<typeof TInput>, InputProps>(functio
           </XStack>
         </Pressable>
         {hasError && (
-          <Text fos={sizing.labelSize} col="$red10">
+          <Text fos={sizing.labelSize} col="red10">
             {shownError}
           </Text>
         )}
@@ -273,10 +272,10 @@ export const Input = forwardRef<ComponentRef<typeof TInput>, InputProps>(functio
         ) : null}
         {type === 'phone' && (
           <>
-            <Text fos={sizing.fontSize} col="$color12">
+            <Text fos={sizing.fontSize} col="color12">
               +91
             </Text>
-            <YStack w={1} h={sizing.fontSize * 1.1} bg="$color8" />
+            <YStack w={1} h={sizing.fontSize * 1.1} bg="color8" />
           </>
         )}
         <BareInput
@@ -287,7 +286,7 @@ export const Input = forwardRef<ComponentRef<typeof TInput>, InputProps>(functio
           onChangeText={handleChange}
           onBlur={handleBlur}
           placeholder={placeholder}
-          placeholderTextColor={placeholderTextColor ?? '$color9'}
+          placeholderTextColor={placeholderTextColor ?? 'color9'}
           keyboardType={keyboardType}
           autoCapitalize={autoCapitalize}
           editable={editable}
@@ -299,7 +298,7 @@ export const Input = forwardRef<ComponentRef<typeof TInput>, InputProps>(functio
         ) : null}
       </XStack>
       {hasError && (
-        <Text fos={sizing.labelSize} col="$red10">
+        <Text fos={sizing.labelSize} col="red10">
           {shownError}
         </Text>
       )}

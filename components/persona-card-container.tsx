@@ -168,7 +168,7 @@ export default function PersonaCardContainer({
       ) : null}
 
       {children ? (
-        <View pos="absolute" t={0} l={0} r={0} b={0} br="$6" overflow="hidden">
+        <View pos="absolute" t={0} l={0} r={0} b={0} br="6" overflow="hidden">
           {children}
         </View>
       ) : null}

@@ -31,7 +31,9 @@
             "targetSdkVersion": 35
           }
         }
-      ]
+      ],
+      "expo-splash-screen",
+      "expo-status-bar"
     ],
     "name": "Super UI",
     "owner": "vaib215",

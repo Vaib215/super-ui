@@ -13,31 +13,31 @@ export default function TableShowcase() {
   const installCommand = `curl -fsSL ${origin}/add | sh -s table`;
 
   return (
-    <View flex={1} backgroundColor="$background">
+    <View flex={1} backgroundColor="background">
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 64 }}>
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={32} fontWeight="700" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={32} fontWeight="700" color="color12">
             Table
           </Text>
-          <Text fontSize={15} color="$color10">
+          <Text fontSize={15} color="color10">
             A compound table primitive — container, header, body, footer, rows, and
             cells. Every part accepts the full set of Tamagui props for layout,
             spacing, color, and borders.
           </Text>
         </YStack>
 
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={20} fontWeight="600" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={20} fontWeight="600" color="color12">
             Installation
           </Text>
           <InstallCommand command={installCommand} />
-          <Text fontSize={12} color="$color10">
-            Writes <Text fontFamily="$mono">components/ui/table.tsx</Text> into your
-            project. Requires <Text fontFamily="$mono">tamagui</Text>.
+          <Text fontSize={12} color="color10">
+            Writes <Text fontFamily="mono">components/ui/table.tsx</Text> into your
+            project. Requires <Text fontFamily="mono">tamagui</Text>.
           </Text>
         </YStack>
 
-        <YStack gap="$7">
+        <YStack gap="7">
           <ComponentPreview
             title="Basic"
             description="Three columns with a footer total row. Cells take an `align` prop and a `bold` shorthand."
@@ -116,7 +116,7 @@ export default function TableShowcase() {
       <Table.Row
         key={r.id}
         borderBottomWidth={i < rows.length - 1 ? 1 : 0}
-        borderBottomColor="$color4"
+        borderBottomColor="color4"
       >
         <Table.Cell>{r.name}</Table.Cell>
         <Table.Cell align="right">{r.qty}</Table.Cell>
@@ -144,7 +144,7 @@ export default function TableShowcase() {
                     <Table.Row
                       key={r.id}
                       borderBottomWidth={i < arr.length - 1 ? 1 : 0}
-                      borderBottomColor="$color4"
+                      borderBottomColor="color4"
                     >
                       <Table.Cell>{r.name}</Table.Cell>
                       <Table.Cell align="right">{r.qty}</Table.Cell>
@@ -152,7 +152,7 @@ export default function TableShowcase() {
                     </Table.Row>
                   ))}
                 </Table.Body>
-                <Table.Footer borderTopWidth={1} borderTopColor="$color5">
+                <Table.Footer borderTopWidth={1} borderTopColor="color5">
                   <Table.Row>
                     <Table.Cell bold>Total</Table.Cell>
                     <Table.Cell align="right" bold>
@@ -172,30 +172,30 @@ export default function TableShowcase() {
             description="Every subcomponent accepts Tamagui props — pass backgrounds, borders, padding, radii, colors per part."
             code={`<Table
   borderWidth={1}
-  borderColor="$color5"
-  borderRadius="$5"
+  borderColor="color5"
+  borderRadius="5"
   overflow="hidden"
 >
   <Table.Header
-    backgroundColor="$color3"
-    paddingHorizontal="$3"
+    backgroundColor="color3"
+    paddingHorizontal="3"
     borderBottomWidth={0}
   >
-    <Table.Row paddingVertical="$2.5">
+    <Table.Row paddingVertical="2-5">
       <Table.HeaderCell
-        textProps={{ color: '$color12', fontWeight: '600', fontSize: 12 }}
+        textProps={{ color: 'color12', fontWeight: '600', fontSize: 12 }}
       >
         PRICE
       </Table.HeaderCell>
       <Table.HeaderCell
         align="right"
-        textProps={{ color: '$color12', fontWeight: '600', fontSize: 12 }}
+        textProps={{ color: 'color12', fontWeight: '600', fontSize: 12 }}
       >
         SHARES
       </Table.HeaderCell>
     </Table.Row>
   </Table.Header>
-  <Table.Body paddingHorizontal="$3">
+  <Table.Body paddingHorizontal="3">
     <Table.Row>
       <Table.Cell>₹1302.60</Table.Cell>
       <Table.Cell align="right">1200</Table.Cell>
@@ -206,31 +206,31 @@ export default function TableShowcase() {
             <View width="100%" maxWidth={420}>
               <Table
                 borderWidth={1}
-                borderColor="$color5"
-                borderRadius="$5"
+                borderColor="color5"
+                borderRadius="5"
                 overflow="hidden"
               >
                 <Table.Header
-                  backgroundColor="$color3"
-                  paddingHorizontal="$3"
+                  backgroundColor="color3"
+                  paddingHorizontal="3"
                   borderBottomWidth={0}
                 >
-                  <Table.Row paddingVertical="$2.5">
+                  <Table.Row paddingVertical="2-5">
                     <Table.HeaderCell
-                      textProps={{ color: '$color12', fontWeight: '600', fontSize: 12 }}
+                      textProps={{ color: 'color12', fontWeight: '600', fontSize: 12 }}
                     >
                       PRICE
                     </Table.HeaderCell>
                     <Table.HeaderCell
                       align="right"
-                      textProps={{ color: '$color12', fontWeight: '600', fontSize: 12 }}
+                      textProps={{ color: 'color12', fontWeight: '600', fontSize: 12 }}
                     >
                       SHARES
                     </Table.HeaderCell>
                   </Table.Row>
                 </Table.Header>
-                <Table.Body paddingHorizontal="$3">
-                  <Table.Row borderBottomWidth={1} borderBottomColor="$color4">
+                <Table.Body paddingHorizontal="3">
+                  <Table.Row borderBottomWidth={1} borderBottomColor="color4">
                     <Table.Cell>₹1302.60</Table.Cell>
                     <Table.Cell align="right">1200</Table.Cell>
                   </Table.Row>
@@ -248,8 +248,8 @@ export default function TableShowcase() {
             description="Cells accept any ReactNode — pass your own elements for full control over a single cell."
             code={`<Table.Cell align="right">
   <YStack ai="flex-end">
-    <Text fontWeight="700" color="$color12">₹15,63,120.00</Text>
-    <Text fontSize={12} color="$green10">+2.4%</Text>
+    <Text fontWeight="700" color="color12">₹15,63,120.00</Text>
+    <Text fontSize={12} color="green10">+2.4%</Text>
   </YStack>
 </Table.Cell>`}
           >
@@ -266,10 +266,10 @@ export default function TableShowcase() {
                     <Table.Cell>RELIANCE</Table.Cell>
                     <Table.Cell align="right">
                       <YStack ai="flex-end">
-                        <Text fontWeight="700" color="$color12" fontSize={15}>
+                        <Text fontWeight="700" color="color12" fontSize={15}>
                           ₹15,63,120.00
                         </Text>
-                        <Text fontSize={12} color="$green10">
+                        <Text fontSize={12} color="green10">
                           +2.4%
                         </Text>
                       </YStack>

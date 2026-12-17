@@ -82,29 +82,29 @@ export const Chart = ({ metric }: { metric: string }) => {
     <Link asChild href={`/stock/${symbol}/chart?metric=${encodeURIComponent(metric)}`}>
       <YStack
         bw={1}
-        boc="$color8"
-        br="$4"
-        p="$2"
-        gap="$2"
-        m="$2.5"
+        boc="color8"
+        br="4"
+        p="2"
+        gap="2"
+        m="2-5"
         boxShadow="0 0 0 5px rgba(0,0,0,0.05)">
         <Text
-          fos={desktop('$8', '$6')}
+          fos={desktop('8', '6')}
           tt="lowercase"
           style={{ fontFamily: 'PlayfairDisplayBold' }}>
           {metric} Chart
         </Text>
 
-        <View h={desktop('$14', '$11')} aspectRatio={4 / 3} pos="relative" onLayout={handleLayout}>
+        <View h={desktop('14', '11')} aspectRatio={4 / 3} pos="relative" onLayout={handleLayout}>
           {monthGridLines.map((x) => (
-            <View key={x} pos="absolute" l={x} b={0} h="100%" w={0.75} bg="$color6">
+            <View key={x} pos="absolute" l={x} b={0} h="100%" w={0.75} bg="color6">
               <View h={4} w="100%" bg="black" mt="auto" />
             </View>
           ))}
           {monthGridLines.length === 0 ? (
             <XStack pos="absolute" b={0} h="100%" w="100%" jc="space-between">
               {new Array(12).fill(0).map((_, index) => (
-                <View key={index} h="100%" w={0.75} bg="$color6">
+                <View key={index} h="100%" w={0.75} bg="color6">
                   <View h={4} w="100%" bg="black" mt="auto" />
                 </View>
               ))}

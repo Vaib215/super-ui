@@ -20,7 +20,7 @@ function BackButtonDemo() {
   const [index, setIndex] = useState(2);
   const path = DEMO_PATHS[index];
   return (
-    <YStack width="100%" maxWidth={420} gap="$3">
+    <YStack width="100%" maxWidth={420} gap="3">
       <Stepper
         showBackButton
         steps={DEMO_STEPS as unknown as string[]}
@@ -30,7 +30,7 @@ function BackButtonDemo() {
           if (i >= 0) setIndex(i);
         }}
       />
-      <Text fontSize={12} color="$color10" fontFamily="$mono">
+      <Text fontSize={12} color="color10" fontFamily="mono">
         pathname: {path}
       </Text>
       <Button
@@ -52,32 +52,32 @@ export default function StepperShowcase() {
   const installCommand = `curl -fsSL ${origin}/add | sh -s stepper`;
 
   return (
-    <View flex={1} backgroundColor="$background">
+    <View flex={1} backgroundColor="background">
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 64 }}>
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={32} fontWeight="700" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={32} fontWeight="700" color="color12">
             Stepper
           </Text>
-          <Text fontSize={15} color="$color10">
+          <Text fontSize={15} color="color10">
             Thin progress bar that fills as the user moves through a route-driven flow.
             Supports nested sub-steps within a parent route, with smaller gaps between
             sub-blocks and larger gaps between groups.
           </Text>
         </YStack>
 
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={20} fontWeight="600" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={20} fontWeight="600" color="color12">
             Installation
           </Text>
           <InstallCommand command={installCommand} />
-          <Text fontSize={12} color="$color10">
-            Writes <Text fontFamily="$mono">components/ui/stepper.tsx</Text> into your
-            project. Requires <Text fontFamily="$mono">tamagui</Text> and{' '}
-            <Text fontFamily="$mono">expo-router</Text>.
+          <Text fontSize={12} color="color10">
+            Writes <Text fontFamily="mono">components/ui/stepper.tsx</Text> into your
+            project. Requires <Text fontFamily="mono">tamagui</Text> and{' '}
+            <Text fontFamily="mono">expo-router</Text>.
           </Text>
         </YStack>
 
-        <YStack gap="$7">
+        <YStack gap="7">
           <ComponentPreview
             title="Flat steps"
             description="Pass an array of route names. The component matches against the current pathname."
@@ -143,8 +143,8 @@ export default function StepperShowcase() {
   steps={['one', 'two', 'three', 'four']}
   pathname="/three"
   height={6}
-  filledColor="$blue10"
-  emptyColor="$blue4"
+  filledColor="blue10"
+  emptyColor="blue4"
 />`}
           >
             <View width="100%" maxWidth={420}>
@@ -152,8 +152,8 @@ export default function StepperShowcase() {
                 steps={['one', 'two', 'three', 'four']}
                 pathname="/three"
                 height={6}
-                filledColor="$blue10"
-                emptyColor="$blue4"
+                filledColor="blue10"
+                emptyColor="blue4"
               />
             </View>
           </ComponentPreview>
@@ -176,9 +176,9 @@ export default function StepperShowcase() {
             <View
               width="100%"
               maxWidth={360}
-              backgroundColor="$color2"
-              padding="$3"
-              borderRadius="$4"
+              backgroundColor="color2"
+              padding="3"
+              borderRadius="4"
             >
               <Stepper
                 orientation="vertical"
@@ -215,9 +215,9 @@ const ICONS = [FileText, ShieldCheck, Landmark, CreditCard];
             <View
               width="100%"
               maxWidth={360}
-              backgroundColor="$color2"
-              padding="$3"
-              borderRadius="$4"
+              backgroundColor="color2"
+              padding="3"
+              borderRadius="4"
             >
               <Stepper
                 orientation="vertical"
@@ -251,17 +251,17 @@ const ICONS = [FileText, ShieldCheck, Landmark, CreditCard];
   steps={['pan', 'aadhaar', 'bank', 'review']}
   titles={['Confirm PAN', 'Verify Aadhaar', 'Link bank account', 'Review & submit']}
   pathname="/aadhaar"
-  activePillColor="$orange3"
-  activeMarkerColor="$orange9"
+  activePillColor="orange3"
+  activeMarkerColor="orange9"
   activeIconColor="white"
 />`}
           >
             <View
               width="100%"
               maxWidth={360}
-              backgroundColor="$color2"
-              padding="$3"
-              borderRadius="$4"
+              backgroundColor="color2"
+              padding="3"
+              borderRadius="4"
             >
               <Stepper
                 orientation="vertical"
@@ -273,8 +273,8 @@ const ICONS = [FileText, ShieldCheck, Landmark, CreditCard];
                   'Review & submit',
                 ]}
                 pathname="/aadhaar"
-                activePillColor="$orange3"
-                activeMarkerColor="$orange9"
+                activePillColor="orange3"
+                activeMarkerColor="orange9"
                 activeIconColor="white"
               />
             </View>

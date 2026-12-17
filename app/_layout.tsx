@@ -13,13 +13,13 @@ import {
   PTSerif_700Bold,
 } from "@expo-google-fonts/pt-serif";
 import { isWeb } from "@tamagui/constants";
-import {
-  DrawerContentScrollView,
-  type DrawerContentComponentProps,
-} from "@react-navigation/drawer";
 import { useFonts } from "expo-font";
 import { Link, usePathname } from "expo-router";
-import { Drawer } from "expo-router/drawer";
+import {
+  Drawer,
+  DrawerContentScrollView,
+  type DrawerContentComponentProps,
+} from "expo-router/drawer";
 import { useWindowDimensions } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
@@ -30,29 +30,27 @@ function SearchTrigger() {
     <XStack
       ai="center"
       jc="space-between"
-      paddingHorizontal="$3"
-      paddingVertical="$2"
-      marginBottom="$2"
-      borderRadius="$3"
+      paddingHorizontal="3"
+      paddingVertical="2"
+      marginBottom="2"
+      borderRadius="3"
       borderWidth={1}
-      borderColor="$color6"
-      backgroundColor="$color2"
+      borderColor="color6 hover:color7"
+      backgroundColor="color2 hover:color3 press:color4"
       cursor="pointer"
-      hoverStyle={{ backgroundColor: "$color3", borderColor: "$color7" }}
-      pressStyle={{ backgroundColor: "$color4" }}
       onPress={() => openCommandPalette()}
     >
-      <Text fontSize={13} color="$color10">
+      <Text fontSize={13} color="color10">
         Search components...
       </Text>
       <Text
         fontSize={11}
         fontWeight="500"
-        color="$color11"
-        paddingHorizontal="$1.5"
+        color="color11"
+        paddingHorizontal="1-5"
         paddingVertical={1}
-        borderRadius="$2"
-        backgroundColor="$color4"
+        borderRadius="2"
+        backgroundColor="color4"
       >
         ⌘K
       </Text>
@@ -65,18 +63,18 @@ function DrawerContent(props: DrawerContentComponentProps) {
 
   return (
     <Theme name="light">
-      <View flex={1} backgroundColor="$color1">
+      <View flex={1} backgroundColor="color1">
         <DrawerContentScrollView
           {...props}
           contentContainerStyle={{ paddingVertical: 16 }}
         >
-          <YStack gap="$1" paddingHorizontal="$3">
+          <YStack gap="1" paddingHorizontal="3">
             <Text
               fontSize={18}
               fontWeight="700"
-              color="$color12"
-              paddingHorizontal="$2"
-              paddingBottom="$2"
+              color="color12"
+              paddingHorizontal="2"
+              paddingBottom="2"
             >
               Super UI
             </Text>
@@ -88,20 +86,16 @@ function DrawerContent(props: DrawerContentComponentProps) {
               return (
                 <Link key={c.name} href={href as never} asChild>
                   <View
-                    paddingHorizontal="$3"
-                    paddingVertical="$2"
-                    borderRadius="$3"
-                    backgroundColor={active ? "$color4" : "transparent"}
+                    paddingHorizontal="3"
+                    paddingVertical="2"
+                    borderRadius="3"
+                    backgroundColor={`${active ? "color4" : "transparent"} hover:${active ? "color4" : "color2"} press:color3`}
                     cursor="pointer"
-                    hoverStyle={{
-                      backgroundColor: active ? "$color4" : "$color2",
-                    }}
-                    pressStyle={{ backgroundColor: "$color3" }}
                   >
                     <Text
                       fontSize={14}
                       fontWeight={active ? "600" : "500"}
-                      color={active ? "$color12" : "$color11"}
+                      color={`${active ? "color12" : "color11"}`}
                     >
                       {c.title}
                     </Text>

@@ -94,7 +94,7 @@ export async function renderLibraryMarkdown(base: string): Promise<string> {
   lines.push('# Super UI');
   lines.push('');
   lines.push(
-    'Copy-paste component library for React Native + Expo, built on Tamagui v2. ' +
+    'Copy-paste component library for React Native + Expo, built on Tamagui v3. ' +
       'Each component is a single file you install into your project — no runtime package.'
   );
   lines.push('');
@@ -123,7 +123,7 @@ export async function renderLibraryMarkdown(base: string): Promise<string> {
   lines.push('## Conventions');
   lines.push('');
   lines.push('- Components are installed into `components/ui/<name>.tsx`.');
-  lines.push('- All components are Tamagui v2 (uses `transition`, not `animation`).');
+  lines.push('- All components are Tamagui v3: tokens have no `$` prefix (`px="4"`, `bg="color12"`), state styles are flat clauses (`bg="color3 hover:color4 press:color5"`, not `hoverStyle`), and animation uses `transition`, not `animation`.');
   lines.push('- Targets iOS, Android, and web from a single source.');
   lines.push('- Use `bunx expo install <pkg>` for any listed dependencies.');
   lines.push('');

@@ -9,7 +9,7 @@ export async function GET(req: Request) {
   lines.push('# Super UI');
   lines.push('');
   lines.push(
-    '> Copy-paste component library for React Native + Expo, built on Tamagui v2. ' +
+    '> Copy-paste component library for React Native + Expo, built on Tamagui v3. ' +
       'Each component is a single file you install into your project — no runtime package, ' +
       'no version coupling. Targets iOS, Android, and web.'
   );

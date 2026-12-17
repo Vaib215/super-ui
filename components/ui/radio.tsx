@@ -1,8 +1,8 @@
+import { RadioGroup } from '@tamagui/radio-group';
+import { ToggleGroup } from '@tamagui/toggle-group';
 import { type ReactNode, useState } from 'react';
 import {
-  RadioGroup,
   Text,
-  ToggleGroup,
   View,
   XStack,
   YStack,
@@ -99,13 +99,12 @@ export function Radio<T extends string = string>({
         {options.map((opt) => {
           const isSelected = selected === opt.value;
           const isDisabled = groupDisabled || opt.disabled;
-          const borderColor = isSelected ? '$color12' : '$color7';
+          const borderColor = isSelected ? 'color12' : 'color7';
           const borderWidth = isSelected ? 2 : 1;
           return (
             <RadioGroup.Item
               key={opt.value}
               value={opt.value}
-              unstyled
               disabled={isDisabled}
               onPress={isDisabled ? undefined : () => select(opt.value)}
               backgroundColor="transparent"
@@ -118,18 +117,15 @@ export function Radio<T extends string = string>({
               ai="stretch"
               jc="flex-start"
               fd="column"
-              pressStyle={isDisabled ? undefined : { scale: 0.99 }}
+              scale={isDisabled ? undefined : 'press:0.99'}
             >
               <YStack
                 gap={cardSizing.gap}
                 w="100%"
                 borderWidth={borderWidth}
-                borderColor={borderColor}
+                borderColor={isDisabled || isSelected ? borderColor : `${borderColor} hover:color8`}
                 borderRadius={cardSizing.radius}
                 padding={cardSizing.padding - (isSelected ? 1 : 0)}
-                hoverStyle={
-                  isDisabled || isSelected ? undefined : { borderColor: '$color8' }
-                }
               >
                 <XStack ai="flex-start" jc="space-between" gap={12} w="100%">
                   <XStack flex={1} gap={10} ai="center">
@@ -142,7 +138,7 @@ export function Radio<T extends string = string>({
                       {typeof opt.label === 'string' ? (
                         <Text
                           fos={cardSizing.titleSize}
-                          col="$color12"
+                          col="color12"
                           fontWeight="600"
                           style={{ textAlign: 'left' }}
                         >
@@ -155,8 +151,8 @@ export function Radio<T extends string = string>({
                         typeof opt.description === 'string' ? (
                           <Text
                             fos={cardSizing.descSize}
-                            col="$color10"
-                            lh={cardSizing.descSize * 1.4}
+                            col="color10"
+                            lh={`${cardSizing.descSize * 1.4}px`}
                             style={{ textAlign: 'left' }}
                           >
                             {opt.description}
@@ -170,16 +166,15 @@ export function Radio<T extends string = string>({
                   <View
                     w={cardSizing.indicator}
                     h={cardSizing.indicator}
-                    br={cardSizing.indicator / 2}
                     borderWidth={isSelected ? 0 : 1.5}
-                    borderColor="$color7"
-                    backgroundColor={isSelected ? '$color12' : 'transparent'}
+                    borderColor="color7"
+                    backgroundColor={`${isSelected ? "color12" : "transparent"}`}
+                    mt={2}
+                    br={cardSizing.indicator / 2}
                     ai="center"
                     jc="center"
-                    mt={2}
-                      >
+                  >
                     <RadioGroup.Indicator
-                      unstyled
                       w={cardSizing.indicator * 0.42}
                       h={cardSizing.indicator * 0.42}
                       br={cardSizing.indicator * 0.21}
@@ -200,20 +195,19 @@ export function Radio<T extends string = string>({
     const isSelected = selected === opt.value;
     const isDisabled = groupDisabled || opt.disabled;
 
-    const filledBg = isSelected ? '$color12' : '$color3';
-    const filledFg = isSelected ? '$color1' : '$color12';
-    const chipBg = isSelected ? '$color5' : '$background';
-    const chipFg = '$color12';
-    const chipBorder = isSelected ? '$color10' : '$color6';
-    const ghostBg = isSelected ? '$color3' : 'transparent';
-    const ghostBorder = isSelected ? '$color7' : 'transparent';
+    const filledBg = isSelected ? 'color12' : 'color3';
+    const filledFg = isSelected ? 'color1' : 'color12';
+    const chipBg = isSelected ? 'color5' : 'background';
+    const chipFg = 'color12';
+    const chipBorder = isSelected ? 'color10' : 'color6';
+    const ghostBg = isSelected ? 'color3' : 'transparent';
+    const ghostBorder = isSelected ? 'color7' : 'transparent';
     const isChipLike = variant === 'chip' || variant === 'chip-ghost';
 
     return (
       <ToggleGroup.Item
         key={opt.value}
         value={opt.value}
-        unstyled
         disabled={isDisabled}
         onPress={isDisabled ? undefined : () => select(opt.value)}
         backgroundColor="transparent"
@@ -224,7 +218,7 @@ export function Radio<T extends string = string>({
         o={isDisabled ? 0.5 : 1}
         cursor={isDisabled ? 'not-allowed' : 'pointer'}
         userSelect="none"
-        pressStyle={isDisabled ? undefined : { scale: 0.98 }}
+        scale={isDisabled ? undefined : 'press:0.98'}
       >
         <View
           ai="center"
@@ -233,9 +227,17 @@ export function Radio<T extends string = string>({
           px={sizing.paddingX}
           w="100%"
           borderRadius={isChipLike ? 999 : sizing.radius}
-          backgroundColor={
+          backgroundColor={`${
             variant === 'filled' ? filledBg : variant === 'chip-ghost' ? ghostBg : chipBg
-          }
+          }${
+            isDisabled
+              ? ''
+              : variant === 'filled'
+                ? ` hover:${isSelected ? 'color11' : 'color4'}`
+                : variant === 'chip-ghost'
+                  ? ` hover:${isSelected ? 'color4' : 'color2'}`
+                  : ` hover:${isSelected ? 'color6' : 'color3'}`
+          }`}
           borderWidth={isChipLike ? 1 : 0}
           borderColor={
             variant === 'chip'
@@ -246,15 +248,6 @@ export function Radio<T extends string = string>({
           }
           userSelect="none"
           transition="bouncy"
-          hoverStyle={
-            isDisabled
-              ? undefined
-              : variant === 'filled'
-                ? { backgroundColor: isSelected ? '$color11' : '$color4' }
-                : variant === 'chip-ghost'
-                  ? { backgroundColor: isSelected ? '$color4' : '$color2' }
-                  : { backgroundColor: isSelected ? '$color6' : '$color3' }
-          }
         >
           <Text
             fos={sizing.fontSize}

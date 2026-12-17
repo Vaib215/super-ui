@@ -67,11 +67,8 @@ export const Checkbox = forwardRef<ComponentRef<typeof XStack>, CheckboxProps>(f
       ai="center"
       gap={sizing.gap}
       onPress={toggle}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: isChecked, disabled }}
-      // @ts-expect-error – web a11y
+      role="checkbox"
       aria-checked={isChecked}
-      // @ts-expect-error – web a11y
       aria-disabled={disabled}
       cursor={disabled ? 'not-allowed' : 'pointer'}
       o={disabled ? 0.5 : 1}
@@ -84,31 +81,33 @@ export const Checkbox = forwardRef<ComponentRef<typeof XStack>, CheckboxProps>(f
           jc="center"
           w={sizing.box}
           h={sizing.box}
-          o={isChecked ? 1 : 0.35}
+          opacity={
+            disabled ? (isChecked ? 1 : 0.35) : `${isChecked ? 1 : 0.35} hover:${isChecked ? 1 : 0.5}`
+          }
           transition="bouncy"
-          hoverStyle={disabled ? undefined : { o: isChecked ? 1 : 0.5 }}
-          pressStyle={disabled ? undefined : { scale: 0.9 }}
+          scale={disabled ? undefined : 'press:0.9'}
         >
           {renderIcon({
             size: sizing.ghostIcon,
-            color: '$color12',
+            color: 'color12',
             strokeWidth: isChecked ? 2.25 : 1.5,
           })}
         </View>
       ) : (
         <XStack
-          ai="center"
-          jc="center"
-          w={sizing.box}
-          h={sizing.box}
-          borderRadius={sizing.radius}
-          borderWidth={1.5}
-          borderColor={isChecked ? '$color12' : '$color12'}
-          backgroundColor={isChecked ? '$color12' : 'transparent'}
-          transition="bouncy"
-          hoverStyle={disabled ? undefined : { borderColor: '$color11', backgroundColor: isChecked ? '$color11' : 'transparent' }}
-          pressStyle={disabled ? undefined : { scale: 0.92 }}
-        >
+            ai="center"
+            jc="center"
+            w={sizing.box}
+            h={sizing.box}
+            borderRadius={sizing.radius}
+            borderWidth={1.5}
+            borderColor={disabled ? 'color12' : 'color12 hover:color11'}
+            backgroundColor={
+              isChecked ? (disabled ? 'color12' : 'color12 hover:color11') : 'transparent'
+            }
+            transition="bouncy"
+            scale={disabled ? undefined : 'press:0.92'}
+          >
           <View
             ai="center"
             jc="center"
@@ -116,13 +115,13 @@ export const Checkbox = forwardRef<ComponentRef<typeof XStack>, CheckboxProps>(f
             o={isChecked ? 1 : 0}
             transition="bouncy"
           >
-            {renderIcon({ size: sizing.icon, color: '$color1', strokeWidth: 3 })}
+            {renderIcon({ size: sizing.icon, color: 'color1', strokeWidth: 3 })}
           </View>
         </XStack>
       )}
       {label != null && label !== false && (
         typeof label === 'string' || typeof label === 'number' ? (
-          <Text fos={sizing.fontSize} col="$color12" userSelect="none">
+          <Text fos={sizing.fontSize} col="color12" userSelect="none">
             {label}
           </Text>
         ) : (

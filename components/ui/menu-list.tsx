@@ -37,16 +37,13 @@ function MenuRow({ item, showChevron }: { item: MenuListItem; showChevron: boole
   return (
     <XStack
       ai="center"
-      paddingHorizontal="$4"
-      paddingVertical="$3.5"
-      gap="$3"
+      paddingHorizontal="4"
+      paddingVertical="3-5"
+      gap="3"
       opacity={item.disabled ? 0.5 : 1}
       cursor={item.onPress && !item.disabled ? 'pointer' : 'default'}
-      hoverStyle={
-        item.onPress && !item.disabled ? { backgroundColor: '$color2' } : undefined
-      }
-      pressStyle={
-        item.onPress && !item.disabled ? { backgroundColor: '$color3' } : undefined
+      backgroundColor={
+        item.onPress && !item.disabled ? 'hover:color2 press:color3' : undefined
       }
       onPress={item.disabled ? undefined : item.onPress}
     >
@@ -57,7 +54,7 @@ function MenuRow({ item, showChevron }: { item: MenuListItem; showChevron: boole
       ) : null}
       <YStack flex={1} gap={2}>
         {typeof item.label === 'string' ? (
-          <Text fontSize={16} fontWeight="500" color="$color12">
+          <Text fontSize={16} fontWeight="500" color="color12">
             {item.label}
           </Text>
         ) : (
@@ -65,7 +62,7 @@ function MenuRow({ item, showChevron }: { item: MenuListItem; showChevron: boole
         )}
         {item.description ? (
           typeof item.description === 'string' ? (
-            <Text fontSize={13} color="$color10">
+            <Text fontSize={13} color="color10">
               {item.description}
             </Text>
           ) : (
@@ -79,7 +76,7 @@ function MenuRow({ item, showChevron }: { item: MenuListItem; showChevron: boole
 }
 
 function MenuSeparator() {
-  return <View height={1} backgroundColor="$color5" marginHorizontal="$4" />;
+  return <View height={1} backgroundColor="color5" marginHorizontal="4" />;
 }
 
 export function MenuList({ items, showChevron = true, ...rest }: MenuListProps) {
@@ -87,9 +84,9 @@ export function MenuList({ items, showChevron = true, ...rest }: MenuListProps) 
     <YStack
       width="100%"
       borderWidth={1}
-      borderColor="$color5"
-      borderRadius="$5"
-      backgroundColor="$color1"
+      borderColor="color5"
+      borderRadius="5"
+      backgroundColor="color1"
       overflow="hidden"
       {...rest}
     >

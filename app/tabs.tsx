@@ -23,16 +23,16 @@ function StatusCard({
   const isLive = label === 'Live';
   return (
     <YStack
-      backgroundColor="$color2"
+      backgroundColor="color2"
       borderRadius={16}
       borderWidth={1}
-      borderColor="$color5"
-      padding="$4"
-      gap="$3"
+      borderColor="color5"
+      padding="4"
+      gap="3"
       style={{ borderCurve: 'continuous' }}
     >
       <XStack ai="center" jc="space-between">
-        <Text fontSize={15} fontWeight="600" color="$color12">
+        <Text fontSize={15} fontWeight="600" color="color12">
           Current Status
         </Text>
         <XStack ai="center" gap={6}>
@@ -47,21 +47,21 @@ function StatusCard({
           <Text
             fontSize={12}
             fontWeight="600"
-            color={isLive ? '#EF4444' : '$color10'}
+            color={`${isLive ? "#EF4444" : "color10"}`}
           >
             {label}
           </Text>
         </XStack>
       </XStack>
-      <View height={1} backgroundColor="$color5" />
-      <XStack ai="center" jc="space-between" gap="$3">
-        <XStack ai="center" gap="$3" flex={1}>
-          <Wallet size={18} color="$color12" />
+      <View height={1} backgroundColor="color5" />
+      <XStack ai="center" jc="space-between" gap="3">
+        <XStack ai="center" gap="3" flex={1}>
+          <Wallet size={18} color="color12" />
           <YStack>
-            <Text fontSize={14} fontWeight="600" color="$color12">
+            <Text fontSize={14} fontWeight="600" color="color12">
               Capital
             </Text>
-            <Text fontSize={11} color="$color10">
+            <Text fontSize={11} color="color10">
               Paper Trading
             </Text>
           </YStack>
@@ -69,23 +69,23 @@ function StatusCard({
         <Text
           fontSize={14}
           fontWeight="600"
-          color="$color12"
+          color="color12"
           style={{ fontVariant: ['tabular-nums'] }}
         >
           {capital}
         </Text>
       </XStack>
-      <XStack ai="center" jc="space-between" gap="$3">
-        <XStack ai="center" gap="$3" flex={1}>
-          <BarChart3 size={18} color="$color12" />
-          <Text fontSize={14} fontWeight="600" color="$color12">
+      <XStack ai="center" jc="space-between" gap="3">
+        <XStack ai="center" gap="3" flex={1}>
+          <BarChart3 size={18} color="color12" />
+          <Text fontSize={14} fontWeight="600" color="color12">
             {marketLabel}
           </Text>
         </XStack>
         <Text
           fontSize={14}
           fontWeight="600"
-          color="$color12"
+          color="color12"
           style={{ fontVariant: ['tabular-nums'] }}
         >
           {marketValue}
@@ -107,31 +107,31 @@ export default function TabsShowcase() {
   const [strategy, setStrategy] = useState<'all' | 'algo' | 'live'>('all');
 
   return (
-    <View flex={1} backgroundColor="$background">
+    <View flex={1} backgroundColor="background">
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 64 }}>
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={32} fontWeight="700" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={32} fontWeight="700" color="color12">
             Tabs
           </Text>
-          <Text fontSize={15} color="$color10">
+          <Text fontSize={15} color="color10">
             Segmented control with two variants: `filled` (default) renders a
             dark pill behind the selected option, and `outlined` renders a flat
             row with a sliding underline.
           </Text>
         </YStack>
 
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={20} fontWeight="600" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={20} fontWeight="600" color="color12">
             Installation
           </Text>
           <InstallCommand command={installCommand} />
-          <Text fontSize={12} color="$color10">
-            Writes <Text fontFamily="$mono">components/ui/tabs.tsx</Text> into
-            your project. Requires <Text fontFamily="$mono">tamagui</Text>.
+          <Text fontSize={12} color="color10">
+            Writes <Text fontFamily="mono">components/ui/tabs.tsx</Text> into
+            your project. Requires <Text fontFamily="mono">tamagui</Text>.
           </Text>
         </YStack>
 
-        <YStack gap="$7">
+        <YStack gap="7">
           <ComponentPreview
             title="Default"
             description="Two-option segmented control. First option is selected by default."
@@ -261,7 +261,7 @@ export default function TabsShowcase() {
 <Tabs size="medium" options={[{ value: 'a', label: 'Daily' }, { value: 'b', label: 'Weekly' }]} />
 <Tabs size="large" options={[{ value: 'a', label: 'Daily' }, { value: 'b', label: 'Weekly' }]} />`}
           >
-            <YStack gap="$3" ai="flex-start">
+            <YStack gap="3" ai="flex-start">
               <Tabs
                 size="small"
                 options={[
@@ -292,7 +292,7 @@ export default function TabsShowcase() {
             code={`<Tabs
   size="small"
   leading={
-    <XStack ai="center" gap="$3">
+    <XStack ai="center" gap="3">
       <View
         width={36}
         height={36}
@@ -304,12 +304,12 @@ export default function TabsShowcase() {
         <PieChart size={20} color="#F97316" />
       </View>
       <YStack flex={1} minWidth={0}>
-        <Text fontSize={14} fontWeight="600" color="$color12" numberOfLines={1}>
+        <Text fontSize={14} fontWeight="600" color="color12" numberOfLines={1}>
           Curvature Curve Spread Strategy
         </Text>
-        <XStack ai="center" gap="$1.5">
-          <BarChart3 size={12} color="$color10" />
-          <Text fontSize={11} color="$color10">Option Buying</Text>
+        <XStack ai="center" gap="1-5">
+          <BarChart3 size={12} color="color10" />
+          <Text fontSize={11} color="color10">Option Buying</Text>
         </XStack>
       </YStack>
     </XStack>
@@ -322,17 +322,17 @@ export default function TabsShowcase() {
           >
             <View
               width="100%"
-              backgroundColor="$color2"
+              backgroundColor="color2"
               borderWidth={1}
-              borderColor="$color5"
+              borderColor="color5"
               borderRadius={16}
-              padding="$3"
+              padding="3"
               style={{ borderCurve: 'continuous' }}
             >
               <Tabs
                 size="small"
                 leading={
-                  <XStack ai="center" gap="$3">
+                  <XStack ai="center" gap="3">
                     <View
                       width={36}
                       height={36}
@@ -347,14 +347,14 @@ export default function TabsShowcase() {
                       <Text
                         fontSize={14}
                         fontWeight="600"
-                        color="$color12"
+                        color="color12"
                         numberOfLines={1}
                       >
                         Curvature Curve Spread Strategy
                       </Text>
-                      <XStack ai="center" gap="$1.5">
-                        <BarChart3 size={12} color="$color10" />
-                        <Text fontSize={11} color="$color10">
+                      <XStack ai="center" gap="1-5">
+                        <BarChart3 size={12} color="color10" />
+                        <Text fontSize={11} color="color10">
                           Option Buying
                         </Text>
                       </XStack>
@@ -458,7 +458,7 @@ export default function TabsShowcase() {
   ]}
 />`}
           >
-            <YStack gap="$3" ai="flex-start">
+            <YStack gap="3" ai="flex-start">
               <Tabs
                 disabled
                 options={[

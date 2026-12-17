@@ -15,33 +15,33 @@ export default function SignatureShowcase() {
   const installCommand = `curl -fsSL ${origin}/add | sh -s signature`;
 
   return (
-    <View flex={1} backgroundColor="$background">
+    <View flex={1} backgroundColor="background">
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 64 }}>
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={32} fontWeight="700" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={32} fontWeight="700" color="color12">
             Signature
           </Text>
-          <Text fontSize={15} color="$color10">
+          <Text fontSize={15} color="color10">
             A signature pad backed by expo-drawpad. Exposes an imperative ref so the
             parent can clear the canvas, undo strokes, check if empty, and read the
             drawing as raw paths or an SVG string.
           </Text>
         </YStack>
 
-        <YStack gap="$3" marginBottom="$5">
-          <Text fontSize={20} fontWeight="600" color="$color12">
+        <YStack gap="3" marginBottom="5">
+          <Text fontSize={20} fontWeight="600" color="color12">
             Installation
           </Text>
           <InstallCommand command={installCommand} />
-          <Text fontSize={12} color="$color10">
-            Writes <Text fontFamily="$mono">components/ui/signature.tsx</Text> into
-            your project. Requires <Text fontFamily="$mono">tamagui</Text>,{' '}
-            <Text fontFamily="$mono">expo-drawpad</Text>, and{' '}
-            <Text fontFamily="$mono">react-native-reanimated</Text>.
+          <Text fontSize={12} color="color10">
+            Writes <Text fontFamily="mono">components/ui/signature.tsx</Text> into
+            your project. Requires <Text fontFamily="mono">tamagui</Text>,{' '}
+            <Text fontFamily="mono">expo-drawpad</Text>, and{' '}
+            <Text fontFamily="mono">react-native-reanimated</Text>.
           </Text>
         </YStack>
 
-        <YStack gap="$7">
+        <YStack gap="7">
           <ComponentPreview
             title="Default"
             description="Sign with your finger or mouse. Clear empties the canvas; Submit reads the SVG."
@@ -99,9 +99,9 @@ function DefaultDemo() {
   };
 
   return (
-    <YStack gap="$3" width="100%" maxWidth={420}>
+    <YStack gap="3" width="100%" maxWidth={420}>
       <Signature ref={sigRef} height={200} />
-      <XStack gap="$3" jc="space-between">
+      <XStack gap="3" jc="space-between">
         <Button
           variant="secondary"
           size="small"
@@ -118,8 +118,8 @@ function DefaultDemo() {
         </Button>
       </XStack>
       {result && (
-        <View padding="$2" backgroundColor="$color2" borderRadius="$3">
-          <Text fontSize={12} fontFamily="$mono" color="$color11">
+        <View padding="2" backgroundColor="color2" borderRadius="3">
+          <Text fontSize={12} fontFamily="mono" color="color11">
             {result}
           </Text>
         </View>
@@ -131,7 +131,7 @@ function DefaultDemo() {
 function CustomStrokeDemo() {
   const sigRef = useRef<SignatureHandle>(null);
   return (
-    <YStack gap="$3" width="100%" maxWidth={420}>
+    <YStack gap="3" width="100%" maxWidth={420}>
       <Signature ref={sigRef} height={200} stroke="#2563eb" strokeWidth={4} />
       <XStack jc="center">
         <Button variant="secondary" size="small" onPress={() => sigRef.current?.clear()}>
@@ -147,9 +147,9 @@ function ApiDemo() {
   const [pathsCount, setPathsCount] = useState<number | null>(null);
 
   return (
-    <YStack gap="$3" width="100%" maxWidth={420}>
+    <YStack gap="3" width="100%" maxWidth={420}>
       <Signature ref={sigRef} height={200} />
-      <XStack gap="$2" flexWrap="wrap">
+      <XStack gap="2" flexWrap="wrap">
         <Button variant="secondary" size="small" onPress={() => sigRef.current?.undo()}>
           Undo
         </Button>
@@ -165,8 +165,8 @@ function ApiDemo() {
         </Button>
       </XStack>
       {pathsCount !== null && (
-        <View padding="$2" backgroundColor="$color2" borderRadius="$3">
-          <Text fontSize={12} fontFamily="$mono" color="$color11">
+        <View padding="2" backgroundColor="color2" borderRadius="3">
+          <Text fontSize={12} fontFamily="mono" color="color11">
             paths: {pathsCount}
           </Text>
         </View>

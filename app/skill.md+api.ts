@@ -9,7 +9,7 @@ description: Install and use components from the Super UI library (${base}) — 
 
 # Super UI
 
-Super UI is a copy-paste component library (similar to shadcn/ui) for **React Native + Expo + Tamagui v2**. Each component is a single file written into the user's project — there is no runtime package to depend on.
+Super UI is a copy-paste component library (similar to shadcn/ui) for **React Native + Expo + Tamagui v3**. Each component is a single file written into the user's project — there is no runtime package to depend on.
 
 Library home: \`${base}\`
 
@@ -65,7 +65,8 @@ If the user is just exploring ("what components are there?", "show me the librar
 ## Conventions to remember
 
 - Components live at \`components/ui/<name>.tsx\` — kebab-case file names.
-- All components are **Tamagui v2**: use the \`transition\` prop (e.g. \`transition="smooth"\`), **not** \`animation\`. There is no \`animateOnly\` prop.
+- All components are **Tamagui v3**: tokens have no \`$\` prefix (\`px="4"\`, \`bg="color12"\`), state/media styles are flat clauses on the property (\`bg="color3 hover:color4 press:color5"\`, \`p="4 sm:6"\`) instead of \`hoverStyle\`/\`pressStyle\`/\`$sm\`, and animation uses the \`transition\` prop (e.g. \`transition="smooth"\`), **not** \`animation\`.
+- \`@tamagui/lucide-icons-2\` still pins the Tamagui v2 runtime. Add \`"overrides": { "@tamagui/core": "3.3.3", "@tamagui/web": "3.3.3", "@tamagui/helpers-icon": "3.3.3" }\` to \`package.json\` (or the equivalent \`resolutions\`) so only one Tamagui runtime is installed.
 - Targets iOS, Android, and web from a single source.
 - Install native packages with \`bunx expo install <pkg>\` (not \`npm install\`) so Expo can pin compatible versions.
 `;

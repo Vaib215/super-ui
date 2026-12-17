@@ -307,19 +307,19 @@ export function Graph({
     : {};
 
   return (
-    <YStack gap="$2" {...rest}>
+    <YStack gap="2" {...rest}>
       {isDesktop ? (
-        <XStack jc="space-between" ai="center" mb="$1">
-          <XStack ai="center" gap="$4">
-            <XStack ai="center" gap="$2">
+        <XStack jc="space-between" ai="center" mb="1">
+          <XStack ai="center" gap="4">
+            <XStack ai="center" gap="2">
               <View w={14} h={14} br={4} backgroundColor={WORST_BG} />
-              <Text fos={15} col="$color12">
+              <Text fos={15} col="color12">
                 Worst Duration
               </Text>
             </XStack>
-            <XStack ai="center" gap="$2">
+            <XStack ai="center" gap="2">
               <View w={14} h={14} br={4} backgroundColor={BG} />
-              <Text fos={15} col="$color12">
+              <Text fos={15} col="color12">
                 Best Duration
               </Text>
             </XStack>
@@ -335,16 +335,16 @@ export function Graph({
         </XStack>
       ) : (
         <>
-          <XStack gap="$4" jc="center" ai="center" mb="$1">
-            <XStack ai="center" gap="$2">
+          <XStack gap="4" mb="1" jc="center" ai="center">
+            <XStack ai="center" gap="2">
               <View w={14} h={14} br={4} backgroundColor={WORST_BG} />
-              <Text fos={15} col="$color12">
+              <Text fos={15} col="color12">
                 Worst Duration
               </Text>
             </XStack>
-            <XStack ai="center" gap="$2">
+            <XStack ai="center" gap="2">
               <View w={14} h={14} br={4} backgroundColor={BG} />
-              <Text fos={15} col="$color12">
+              <Text fos={15} col="color12">
                 Best Duration
               </Text>
             </XStack>
@@ -355,7 +355,7 @@ export function Graph({
       <View
         h={height}
         backgroundColor={BG}
-        br="$6"
+        br="6"
         overflow="hidden"
         position="relative"
         onLayout={handleLayout}
@@ -446,16 +446,16 @@ export function Graph({
               l={tooltipLeft}
               t={tooltipTop}
               backgroundColor="white"
-              br="$2"
-              px="$2"
-              py="$1"
+              px="2"
+              py="1"
+              pointerEvents="none"
+              br="2"
               bw={1}
-              boc="$color7"
-              pointerEvents="none">
-              <Text fos={11} col="$color10" fontWeight="600">
+              boc="color7">
+              <Text fos={11} col="color10" fontWeight="600">
                 {formatDate(scrubPoint.date)}
               </Text>
-              <Text fos={12} col="$color12" fontWeight="600">
+              <Text fos={12} col="color12" fontWeight="600">
                 {formatValue(scrubPoint.value)}
               </Text>
             </View>
@@ -463,16 +463,16 @@ export function Graph({
         ) : null}
       </View>
 
-      <XStack jc="space-between" px="$1">
+      <XStack jc="space-between" px="1">
         {axisLabels.map((p, i) => (
-          <Text key={`${p.date}-${i}`} fos={12} col="$color11">
+          <Text key={`${p.date}-${i}`} fos={12} col="color11">
             {formatDate(p.date)}
           </Text>
         ))}
       </XStack>
 
       {!isDesktop ? (
-        <XStack jc="center" mt="$2">
+        <XStack jc="center" mt="2">
           <Radio
             variant="chip"
             size="small"

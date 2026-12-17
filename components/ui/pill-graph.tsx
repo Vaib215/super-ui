@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { type ComponentRef, useCallback, useMemo, useRef, useState } from 'react';
 import { ScrollView } from 'react-native';
 import { View, XStack, type ViewProps } from 'tamagui';
 
@@ -43,7 +43,7 @@ export function PillGraph({
   lineColor = LINE,
   ...rest
 }: PillGraphProps) {
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const initialScrollDone = useRef(false);
 
   const [internalSelected, setInternalSelected] = useState<string | undefined>(
@@ -113,12 +113,11 @@ export function PillGraph({
                   width={cellWidth}
                   height={height}
                   cursor="pointer"
+                  opacity="hover:0.9 press:0.7"
+                  position="relative"
                   onPress={() => selectValue(v)}
-                  pressStyle={{ opacity: 0.7 }}
-                  hoverStyle={{ opacity: 0.9 }}
                   ai="center"
                   jc="center"
-                  position="relative"
                 >
                   <View
                     position="absolute"

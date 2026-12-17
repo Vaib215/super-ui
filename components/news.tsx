@@ -61,7 +61,7 @@ export const News = ({ news, onPress }: { news: StockNewsAnalysis; onPress?: () 
   const { desktop } = useResponsiveness();
   const isPositive = news.impactDirection === 'BULLISH';
   const isNegative = news.impactDirection === 'BEARISH';
-  const impactColor = isPositive ? '#3A7E2F' : isNegative ? '#DF3E2A' : '$yellow11';
+  const impactColor = isPositive ? '#3A7E2F' : isNegative ? '#DF3E2A' : 'yellow11';
   const impactLabel = isPositive
     ? 'Positive Impact'
     : isNegative
@@ -73,51 +73,53 @@ export const News = ({ news, onPress }: { news: StockNewsAnalysis; onPress?: () 
 
   return (
     <XStack
-      gap="$4"
-      ai="center"
-      onPress={onPress}
+      gap="4"
       cursor="pointer"
-      pressStyle={{ opacity: 0.85 }}>
-      <Circle boc="$color10" bg="white" bw={1} size={12} />
+      opacity="press:0.85"
+      ai="center"
+      onPress={onPress}>
+      <Circle boc="color10" bg="white" bw={1} size={12} />
       <YStack
         f={1}
-        px="$2"
-        pt="$1.5"
+        px="2"
+        pt="1-5"
+        bg="white"
+        boxShadow="0 0 0 6px rgba(0, 0, 0, 0.05)"
         bw={1}
         boc={impactColor}
-        bg="white"
-        br="$4"
+        br="4"
         ov="hidden"
-        pos="relative"
-        boxShadow="0 0 0 6px rgba(0, 0, 0, 0.05)">
+        pos="relative">
         <XStack
           pos="absolute"
           top={0}
-          r={'$4'}
+          r="4"
           bg={impactColor}
-          gap="$2"
+          gap="2"
           ai="center"
-          bblr="$4"
-          bbrr="$4">
-          <View h="80%" aspectRatio={1.3} bg={impactColor} pos="absolute" t={0} l={'$-4.5'}>
-            <View btrr="$6" w="100%" h="100%" bg="white" />
+          bblr="4"
+          bbrr="4">
+          <View h="80%" aspectRatio={1.3} bg={impactColor} t={0} l="-4-5" pos="absolute">
+            <View btrr="6" w="100%" h="100%" bg="white" />
           </View>
-          <TrendIcon size={desktop(16, 12)} color="white" ml="$2" strokeWidth={2.5} />
+          <View ml="2">
+            <TrendIcon size={desktop(16, 12)} color="white" strokeWidth={2.5} />
+          </View>
           <Text
             color="white"
-            tt="uppercase"
-            mr="$2"
-            my="$-1"
-            fos={desktop(10, 8)}
+            mr="2"
+            my="-1"
             letterSpacing={0.8}
+            tt="uppercase"
+            fos={desktop(10, 8)}
             style={{ fontFamily: 'JakartaSansBold' }}>
             {impactLabel}
           </Text>
-          <View h="80%" aspectRatio={1.3} bg={impactColor} pos="absolute" t={0} r={'$-4.5'}>
-            <View btlr="$6" w="100%" h="100%" bg="white" />
+          <View h="80%" aspectRatio={1.3} bg={impactColor} t={0} r="-4-5" pos="absolute">
+            <View btlr="6" w="100%" h="100%" bg="white" />
           </View>
         </XStack>
-        <XStack ai="center" gap="$1.5">
+        <XStack ai="center" gap="1-5">
           <Text
             fos={desktop(10, 8)}
             tt="uppercase"
@@ -125,7 +127,7 @@ export const News = ({ news, onPress }: { news: StockNewsAnalysis; onPress?: () 
             style={{ fontFamily: 'JakartaSansSemiBold' }}>
             {news.source || 'News'}
           </Text>
-          <View h="$0.25" w="$0.25" bg="black" br="$12" />
+          <View h="0-25" w="0-25" bg="black" br="12" />
           <Text
             fos={desktop(10, 8)}
             letterSpacing={1}
@@ -134,8 +136,8 @@ export const News = ({ news, onPress }: { news: StockNewsAnalysis; onPress?: () 
           </Text>
         </XStack>
 
-        <XStack py="$2.5" ai="center" gap="$2.5">
-          <YStack ai="center" gap="$2">
+        <XStack py="2-5" gap="2-5" ai="center">
+          <YStack ai="center" gap="2">
             <Gauge color={impactColor} scale={news.impactScale} />
             <Text
               tt="uppercase"
@@ -146,24 +148,26 @@ export const News = ({ news, onPress }: { news: StockNewsAnalysis; onPress?: () 
               {impactScale}
             </Text>
           </YStack>
-          <YStack fs={1} ai="flex-start" gap="$2">
+          <YStack fs={1} ai="flex-start" gap="2">
             <Text
-              fos={desktop('$5', '$3')}
+              fos={desktop('5', '3')}
               numberOfLines={2}
-              style={{ fontFamily: 'InterSemiBold' }}
-              lineHeight={'$1'}>
+              lineHeight="1"
+              style={{ fontFamily: 'InterSemiBold' }}>
               {summary}
             </Text>
-            <Button size="$1" chromeless p={0}>
+            <Button size="1" p={0} chromeless>
               <Button.Text
-                fos={desktop('$2', 10)}
-                lineHeight={14}
+                fos={desktop('2', 10)}
+                lineHeight="14px"
                 letterSpacing={0.8}
                 style={{ fontFamily: 'InterRegular' }}>
                 Read More
               </Button.Text>
               <Button.Icon>
-                <ChevronRight size={12} ml="$-1.5" />
+                <View ml="-1-5">
+                  <ChevronRight size={12} />
+                </View>
               </Button.Icon>
             </Button>
           </YStack>
