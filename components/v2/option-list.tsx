@@ -1,0 +1,349 @@
+import { Check } from '@tamagui/lucide-icons-2';
+import {
+  Children,
+  createContext,
+  isValidElement,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { Platform, StyleSheet } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+import {
+  Text,
+  View,
+  XStack,
+  YStack,
+  useThemeName,
+  type ColorTokens,
+  type XStackProps,
+  type YStackProps,
+} from 'tamagui';
+
+// Native: one focusable element per row, read as its title and description.
+const nativeGroup = Platform.OS === 'web' ? null : { accessible: true };
+
+const INDICATOR_SPRING = { damping: 16, stiffness: 320, mass: 0.8 };
+
+type OptionListContextValue = {
+  multiple: boolean;
+  disabled: boolean;
+  selectedColor: ColorTokens;
+  isSelected: (value: string) => boolean;
+  toggle: (value: string) => void;
+  /** Values the list knows about, in order. Items rendered through wrappers are not listed. */
+  known: (value: string) => boolean;
+  /** Single mode: the one item reachable with Tab. */
+  tabStop: string | null;
+  setNode: (value: string, node: any) => void;
+  move: (from: string, key: string) => boolean;
+};
+
+const OptionListContext = createContext<OptionListContextValue | null>(null);
+
+function useOptionListContext() {
+  const ctx = useContext(OptionListContext);
+  if (!ctx) throw new Error('OptionList.Item must be rendered inside <OptionList>.');
+  return ctx;
+}
+
+const toArray = (v: string | string[] | null | undefined): string[] =>
+  v == null ? [] : Array.isArray(v) ? v : [v];
+
+// ── Root ─────────────────────────────────────────────────────────
+
+type SingleProps = {
+  /** Pick several options, shown with checkboxes. */
+  multiple?: false;
+  /** Controlled value. `null` clears the selection. Pair with `onValueChange`. */
+  value?: string | null;
+  defaultValue?: string | null;
+  onValueChange?: (value: string) => void;
+};
+
+type MultipleProps = {
+  multiple: true;
+  /** Controlled values. Pair with `onValueChange`. */
+  value?: string[];
+  defaultValue?: string[];
+  onValueChange?: (value: string[]) => void;
+};
+
+export type OptionListProps = Omit<YStackProps, 'children' | keyof SingleProps> &
+  (SingleProps | MultipleProps) & {
+    /** `OptionList.Item`s. Keep them as direct children for arrow-key navigation. */
+    children: ReactNode;
+    /** Disable every option. */
+    disabled?: boolean;
+    /** Border, radio and checkbox color of selected rows. */
+    selectedColor?: ColorTokens;
+  };
+
+function OptionListRoot(props: OptionListProps) {
+  const {
+    multiple: multipleProp,
+    value,
+    defaultValue,
+    onValueChange,
+    disabled = false,
+    selectedColor = 'color12',
+    children,
+    ...rest
+  } = props;
+  const multiple = multipleProp === true;
+  const controlled = value !== undefined;
+  const [inner, setInner] = useState<string[]>(() => toArray(defaultValue));
+  const selected = controlled ? toArray(value) : inner;
+  const nodes = useRef(new Map<string, any>());
+
+  const items = Children.toArray(children).flatMap((child) => {
+    if (!isValidElement(child)) return [];
+    const p = child.props as Partial<OptionListItemProps>;
+    return typeof p.value === 'string' ? [{ value: p.value, disabled: !!p.disabled }] : [];
+  });
+  const enabled = disabled ? [] : items.filter((i) => !i.disabled);
+
+  const toggle = (v: string) => {
+    if (multiple) {
+      const next = selected.includes(v) ? selected.filter((x) => x !== v) : [...selected, v];
+      if (!controlled) setInner(next);
+      (onValueChange as MultipleProps['onValueChange'])?.(next);
+    } else {
+      if (selected[0] === v) return;
+      if (!controlled) setInner([v]);
+      (onValueChange as SingleProps['onValueChange'])?.(v);
+    }
+  };
+
+  const move = (from: string, key: string) => {
+    if (enabled.length === 0) return false;
+    const i = enabled.findIndex((e) => e.value === from);
+    const last = enabled.length - 1;
+    let to: number;
+    if (key === 'ArrowDown' || key === 'ArrowRight') to = i >= last ? 0 : i + 1;
+    else if (key === 'ArrowUp' || key === 'ArrowLeft') to = i <= 0 ? last : i - 1;
+    else if (key === 'Home') to = 0;
+    else if (key === 'End') to = last;
+    else return false;
+    const target = enabled[to].value;
+    nodes.current.get(target)?.focus?.();
+    // Radio groups select as focus moves; checkbox groups only move focus.
+    if (!multiple) toggle(target);
+    return true;
+  };
+
+  const current = selected[0];
+  const tabStop =
+    current !== undefined && enabled.some((e) => e.value === current)
+      ? current
+      : (enabled[0]?.value ?? null);
+
+  const ctx: OptionListContextValue = {
+    multiple,
+    disabled,
+    selectedColor,
+    isSelected: (v) => selected.includes(v),
+    toggle,
+    known: (v) => items.some((i) => i.value === v),
+    tabStop,
+    setNode: (v, node) => {
+      if (node) nodes.current.set(v, node);
+      else nodes.current.delete(v);
+    },
+    move,
+  };
+
+  return (
+    <OptionListContext.Provider value={ctx}>
+      <YStack
+        role={multiple ? 'group' : 'radiogroup'}
+        aria-disabled={disabled || undefined}
+        gap={12}
+        width="100%"
+        {...rest}
+      >
+        {children}
+      </YStack>
+    </OptionListContext.Provider>
+  );
+}
+
+// ── Item ─────────────────────────────────────────────────────────
+
+export type OptionListItemProps = Omit<XStackProps, 'children' | 'title'> & {
+  value: string;
+  title: ReactNode;
+  /** Muted second line under the title. */
+  description?: ReactNode;
+  /** Shown before the radio, e.g. a range or a badge. Strings render as muted text. */
+  trailing?: ReactNode;
+  disabled?: boolean;
+  /** Hide the radio or checkbox. The border still shows the selection. */
+  hideIndicator?: boolean;
+};
+
+function OptionListItem({
+  value,
+  title,
+  description,
+  trailing,
+  disabled: disabledProp,
+  hideIndicator = false,
+  ...rest
+}: OptionListItemProps) {
+  const { multiple, disabled: groupDisabled, selectedColor, isSelected, toggle, known, tabStop, setNode, move } =
+    useOptionListContext();
+  const selected = isSelected(value);
+  const disabled = groupDisabled || !!disabledProp;
+  const tabbable = !disabled && (multiple || tabStop === value || !known(value));
+  const reducedMotion = useReducedMotion();
+  // `background` is an off-white in this theme; rows are paper white like the design.
+  const surface: ColorTokens = useThemeName().startsWith('dark') ? 'color1' : 'white1';
+
+  const select = () => {
+    if (!disabled) toggle(value);
+  };
+
+  return (
+    <XStack
+      ref={(node: any) => setNode(value, node)}
+      role={multiple ? 'checkbox' : 'radio'}
+      aria-checked={selected}
+      aria-disabled={disabled || undefined}
+      tabIndex={tabbable ? 0 : -1}
+      {...nativeGroup}
+      minHeight={58}
+      ai="center"
+      gap={12}
+      paddingHorizontal={20}
+      paddingVertical={10}
+      borderRadius={4}
+      borderWidth={1}
+      borderColor={selected ? selectedColor : 'color5'}
+      backgroundColor={disabled ? surface : (`${surface} hover:color2 press:color3` as ColorTokens)}
+      opacity={disabled ? 0.5 : 1}
+      cursor={disabled ? 'not-allowed' : 'pointer'}
+      userSelect="none"
+      outlineStyle="focus-visible:solid"
+      outlineWidth="focus-visible:2px"
+      outlineColor="focus-visible:blue8"
+      outlineOffset={2}
+      transition={reducedMotion ? undefined : 'smooth'}
+      onPress={select}
+      onKeyDown={(e: any) => {
+        if (disabled) return;
+        if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          select();
+        } else if (move(value, e.key)) {
+          e.preventDefault();
+        }
+      }}
+      {...rest}
+    >
+      {/* Shrinks and wraps first, so the trailing slot keeps its single line. */}
+      <YStack flexGrow={1} flexShrink={1} flexBasis={0} minWidth={0} gap={2}>
+        <Text fontSize={16} lineHeight="21px" fontWeight="400" color="color12">
+          {title}
+        </Text>
+        {description != null && (
+          <Text fontSize={12} lineHeight="16px" color="color10">
+            {description}
+          </Text>
+        )}
+      </YStack>
+      {trailing != null && (
+        <View flexShrink={0} ai="flex-end">
+          {typeof trailing === 'string' || typeof trailing === 'number' ? (
+            <Text fontSize={12} lineHeight="16px" color="color10" numberOfLines={1} whiteSpace="nowrap">
+              {trailing}
+            </Text>
+          ) : (
+            trailing
+          )}
+        </View>
+      )}
+      {!hideIndicator && (
+        <Indicator selected={selected} multiple={multiple} color={selectedColor} reducedMotion={reducedMotion} />
+      )}
+    </XStack>
+  );
+}
+
+function Indicator({
+  selected,
+  multiple,
+  color,
+  reducedMotion,
+}: {
+  selected: boolean;
+  multiple: boolean;
+  color: ColorTokens;
+  reducedMotion: boolean;
+}) {
+  const progress = useSharedValue(selected ? 1 : 0);
+
+  useEffect(() => {
+    const to = selected ? 1 : 0;
+    if (reducedMotion) progress.set(to);
+    else progress.set(selected ? withSpring(to, INDICATOR_SPRING) : withTiming(to, { duration: 140 }));
+  }, [selected, reducedMotion, progress]);
+
+  const fill = useAnimatedStyle(() => ({
+    opacity: Math.min(1, progress.get() * 2),
+    transform: [{ scale: progress.get() }],
+  }));
+
+  if (multiple) {
+    return (
+      <View
+        aria-hidden
+        width={20}
+        height={20}
+        borderRadius={5}
+        borderWidth={1.5}
+        borderColor={selected ? color : 'color8'}
+        overflow="hidden"
+        flexShrink={0}
+        transition={reducedMotion ? undefined : 'smooth'}
+      >
+        <Animated.View style={[StyleSheet.absoluteFill, fill]}>
+          <View flex={1} backgroundColor={color} ai="center" jc="center">
+            <Check size={14} color="color1" strokeWidth={3} />
+          </View>
+        </Animated.View>
+      </View>
+    );
+  }
+
+  return (
+    <View
+      aria-hidden
+      width={20}
+      height={20}
+      borderRadius={10}
+      borderWidth={1.5}
+      borderColor={selected ? color : 'color8'}
+      ai="center"
+      jc="center"
+      flexShrink={0}
+      transition={reducedMotion ? undefined : 'smooth'}
+    >
+      <Animated.View style={[{ width: 10, height: 10 }, fill]}>
+        <View flex={1} borderRadius={5} backgroundColor={color} />
+      </Animated.View>
+    </View>
+  );
+}
+
+export const OptionList = Object.assign(OptionListRoot, {
+  Item: OptionListItem,
+});

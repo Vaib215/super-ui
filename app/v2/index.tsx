@@ -2,7 +2,8 @@ import { Platform, ScrollView } from 'react-native';
 import { Text, View, YStack } from 'tamagui';
 
 import { InstallCommand } from '@/components/ui/install-command';
-import { V2List } from '@/components/v2-list';
+import { PreviewGrid } from '@/components/preview-grid';
+import { v2PreviewItems } from '@/components/v2-previews';
 import { REGISTRY_V2 } from '@/registry/registry.v2';
 
 export default function V2Index() {
@@ -32,7 +33,7 @@ export default function V2Index() {
           ) : (
             <>
               <InstallCommand command={`curl -fsSL ${origin}/v2/add | sh`} />
-              <V2List basePath="/v2/" />
+              <PreviewGrid items={v2PreviewItems('/v2/')} />
             </>
           )}
         </YStack>

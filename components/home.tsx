@@ -1,8 +1,8 @@
-import { ArrowUpRight, Check, Copy } from '@tamagui/lucide-icons-2';
+import { Check, Copy } from '@tamagui/lucide-icons-2';
 import { Link } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView } from 'react-native';
-import { Text, View, XStack, YStack, useMedia } from 'tamagui';
+import { Text, View, XStack, YStack } from 'tamagui';
 
 import { AlgoCard } from '@/components/algo-card';
 import { Accordion } from '@/components/ui/accordion';
@@ -39,7 +39,8 @@ import { Table } from '@/components/ui/table';
 import { Tabs } from '@/components/ui/tabs';
 import { Timeline } from '@/components/ui/timeline';
 import { H1, P, Small } from '@/components/ui/typography';
-import { V2List } from '@/components/v2-list';
+import { PreviewGrid, type PreviewItem } from '@/components/preview-grid';
+import { v2PreviewItems } from '@/components/v2-previews';
 import { REGISTRY_V2 } from '@/registry/registry.v2';
 
 type InstallTab = 'devs' | 'agents';
@@ -130,11 +131,7 @@ function TabPill({
   );
 }
 
-type Section = {
-  slug: string;
-  title: string;
-  preview: () => React.ReactElement;
-};
+type Section = Omit<PreviewItem, 'href'>;
 
 const sections: Section[] = [
   {
@@ -731,16 +728,11 @@ export function Home({ version }: { version: 'latest' | 'v1' }) {
       ? window.location.origin
       : 'https://your-app-url';
 
-  const media = useMedia();
-  const columns = media.gtLg ? 4 : media.gtMd ? 3 : media.gtSm ? 2 : 1;
-
-  // On Latest, components with a v2 are listed as v2 cards instead.
-  const visible =
-    version === 'latest' ? sections.filter((s) => !(s.slug in REGISTRY_V2)) : sections;
-  const rows: Section[][] = [];
-  for (let i = 0; i < visible.length; i += columns) {
-    rows.push(visible.slice(i, i + columns));
-  }
+  const v1Items: PreviewItem[] = sections
+    // On Latest, components with a v2 show their v2 preview instead.
+    .filter((s) => version === 'v1' || !(s.slug in REGISTRY_V2))
+    .map((s) => ({ ...s, href: version === 'v1' ? `/v1/${s.slug}` : `/${s.slug}` }));
+  const items = version === 'latest' ? [...v2PreviewItems('/'), ...v1Items] : v1Items;
 
   return (
     <View flex={1} backgroundColor="background">
@@ -758,69 +750,9 @@ export function Home({ version }: { version: 'latest' | 'v1' }) {
             addUrl={version === 'v1' ? `${origin}/v1/add` : `${origin}/add`}
           />
 
-          {version === 'latest' ? <V2List basePath="/" /> : null}
-
-          <YStack gap="3">
-            {rows.map((row, ri) => (
-              <XStack key={ri} gap="3">
-                {row.map((s) => (
-                  <Card
-                    key={s.slug}
-                    section={s}
-                    href={version === 'v1' ? `/v1/${s.slug}` : `/${s.slug}`}
-                  />
-                ))}
-                {row.length < columns &&
-                  Array.from({ length: columns - row.length }).map((_, i) => (
-                    <View key={`spacer-${i}`} flex={1} />
-                  ))}
-              </XStack>
-            ))}
-          </YStack>
+          <PreviewGrid items={items} />
         </YStack>
       </ScrollView>
     </View>
-  );
-}
-
-function Card({ section, href }: { section: Section; href: string }) {
-  return (
-    <YStack
-      flex={1}
-      borderWidth={1}
-      borderColor="color6 hover:color8"
-      borderRadius="4"
-      backgroundColor="color1"
-      overflow="hidden"
-      transition="bouncy"
-    >
-      <Link href={href as never} asChild>
-        <XStack
-          ai="center"
-          jc="space-between"
-          paddingHorizontal="3"
-          paddingVertical="3"
-          borderBottomWidth={1}
-          borderBottomColor="color5"
-          cursor="pointer"
-          backgroundColor="hover:color2 press:color3"
-        >
-          <Text fontSize={15} fontWeight="600" color="color12">
-            {section.title}
-          </Text>
-          <ArrowUpRight size={16} color="color10" />
-        </XStack>
-      </Link>
-      <View
-        flex={1}
-        minHeight={120}
-        padding="3"
-        backgroundColor="color1"
-        ai="center"
-        jc="center"
-      >
-        {section.preview()}
-      </View>
-    </YStack>
   );
 }

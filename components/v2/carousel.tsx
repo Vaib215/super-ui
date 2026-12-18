@@ -30,6 +30,14 @@ const FLING_VELOCITY = 500;
 /** Fraction of a slide to drag before letting go advances it. */
 const DRAG_THRESHOLD = 0.25;
 
+/** Keyboard-only focus ring (web). */
+const FOCUS_RING = {
+  outlineStyle: 'focus-visible:solid',
+  outlineWidth: 'focus-visible:2px',
+  outlineColor: 'focus-visible:blue8',
+  outlineOffset: 2,
+} as const;
+
 function mod(n: number, m: number) {
   'worklet';
   return ((n % m) + m) % m;
@@ -51,7 +59,7 @@ export type UseCarouselOptions = {
   onIndexChange?: (index: number) => void;
   /** Wrap around at both ends. */
   loop?: boolean;
-  /** Advance every N milliseconds. Pauses while dragging or hovering. */
+  /** Advance every N milliseconds. Pauses while dragging, hovering or focused, and never runs with reduced motion. */
   autoPlay?: number | false;
   /** Spring used when moving between slides. */
   spring?: WithSpringConfig;
@@ -76,7 +84,10 @@ export type CarouselController = {
     setCount: (count: number) => void;
     setDragging: (dragging: boolean) => void;
     setHovered: (hovered: boolean) => void;
+    setFocused: (focused: boolean) => void;
     moveTo: (position: number) => void;
+    /** True while autoplay is actually advancing (screen readers then skip live updates). */
+    autoPlaying: boolean;
   };
 };
 
@@ -94,6 +105,7 @@ export function useCarousel({
   const [isPlaying, setIsPlaying] = useState(true);
   const [dragging, setDragging] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
   // Bumped on every move so a rejected or unchanged index still springs back.
   const [move, setMove] = useState(0);
   const reducedMotion = useReducedMotion();
@@ -122,6 +134,10 @@ export function useCarousel({
   useEffect(() => {
     springRef.current = spring;
   });
+  const reducedRef = useRef(reducedMotion);
+  useEffect(() => {
+    reducedRef.current = reducedMotion;
+  });
 
   useEffect(() => {
     if (count === 0) return;
@@ -134,7 +150,8 @@ export function useCarousel({
           : index;
     target.current = to;
     requested.current = to;
-    progress.set(withSpring(to, springRef.current));
+    // Reduced motion: jump straight to the slide.
+    progress.set(reducedRef.current ? to : withSpring(to, springRef.current));
   }, [index, move, count, loop, progress]);
 
   const next = () => moveTo(target.current + 1);
@@ -149,7 +166,8 @@ export function useCarousel({
   useEffect(() => {
     nextRef.current = next;
   });
-  const running = !!autoPlay && isPlaying && !dragging && !hovered && !reducedMotion && canNext;
+  const running =
+    !!autoPlay && isPlaying && !dragging && !hovered && !focused && !reducedMotion && canNext;
   useEffect(() => {
     if (!running || !autoPlay) return;
     const timer = setTimeout(() => nextRef.current(), autoPlay);
@@ -169,7 +187,7 @@ export function useCarousel({
     pause: () => setIsPlaying(false),
     loop,
     progress,
-    _internal: { setCount, setDragging, setHovered, moveTo },
+    _internal: { setCount, setDragging, setHovered, setFocused, moveTo, autoPlaying: running },
   };
 }
 
@@ -205,7 +223,7 @@ function CarouselRoot({
     carousel ? {} : { index, defaultIndex, onIndexChange, loop, autoPlay, spring }
   );
   const controller = carousel ?? own;
-  const { setHovered } = controller._internal;
+  const { setHovered, setFocused } = controller._internal;
 
   return (
     <CarouselContext.Provider value={controller}>
@@ -219,6 +237,13 @@ function CarouselRoot({
           if ((e.pointerType ?? e.nativeEvent?.pointerType) === 'mouse') setHovered(true);
         }}
         onPointerLeave={() => setHovered(false)}
+        // Keyboard or screen-reader focus anywhere inside pauses autoplay (web; focus events bubble).
+        onFocus={() => setFocused(true)}
+        onBlur={(e: any) => {
+          const next = e?.relatedTarget;
+          if (next && e.currentTarget?.contains?.(next)) return;
+          setFocused(false);
+        }}
         {...rest}
       >
         {children}
@@ -251,8 +276,8 @@ function CarouselContent({
   draggable = true,
   ...rest
 }: CarouselContentProps) {
-  const { index, count, loop, next, prev, progress, _internal } = useCarouselContext();
-  const { setCount, setDragging, moveTo } = _internal;
+  const { index, count, loop, next, prev, goTo, progress, _internal } = useCarouselContext();
+  const { setCount, setDragging, moveTo, autoPlaying } = _internal;
   const slides = Children.toArray(children);
   const slideCount = slides.length;
 
@@ -313,11 +338,18 @@ function CarouselContent({
         cursor={draggable ? 'grab' : undefined}
         userSelect={draggable ? 'none' : undefined}
         tabIndex={0}
+        role="group"
+        aria-label="Slides"
+        // Announce slide changes the user makes, but not ones autoplay makes.
+        aria-live={autoPlaying ? 'off' : 'polite'}
+        {...FOCUS_RING}
         onLayout={(e) => width.set(e.nativeEvent.layout.width)}
         onKeyDown={(e: any) => {
           if (e.target !== e.currentTarget) return;
           if (e.key === 'ArrowRight') next();
           else if (e.key === 'ArrowLeft') prev();
+          else if (e.key === 'Home') goTo(0);
+          else if (e.key === 'End') goTo(Math.max(count - 1, 0));
           else return;
           e.preventDefault();
         }}
@@ -408,7 +440,7 @@ function CarouselSlide({
       <Animated.View
         ref={ref}
         role="group"
-        aria-label={`${i + 1} of ${count}`}
+        aria-label={`Slide ${i + 1} of ${count}`}
         aria-hidden={!active}
         pointerEvents={active ? 'auto' : 'none'}
         style={[{ width: '100%', flexShrink: 0 }, style]}
@@ -442,17 +474,27 @@ function CarouselDots({
   const { count, index, goTo, loop, progress } = useCarouselContext();
 
   return (
-    <XStack ai="center" jc="center" minHeight={dotSize + 16} {...rest}>
+    <XStack
+      role="group"
+      aria-label="Choose slide"
+      ai="center"
+      jc="center"
+      minHeight={dotSize + 16}
+      {...rest}
+    >
       {Array.from({ length: count }, (_, i) => (
         <View
           key={i}
           role="button"
-          aria-label={`Go to slide ${i + 1}`}
+          aria-label={`Go to slide ${i + 1} of ${count}`}
           aria-current={i === index ? 'true' : undefined}
           tabIndex={0}
           paddingVertical={8}
           paddingHorizontal={dotGap / 2}
+          borderRadius={999}
           cursor="pointer"
+          {...FOCUS_RING}
+          outlineOffset={-2}
           onPress={() => goTo(i)}
           onKeyDown={(e: any) => {
             if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -504,7 +546,10 @@ function Dot({
   const fillStyle = useAnimatedStyle(() => ({ opacity: active.get() }));
 
   return (
-    <Animated.View style={[{ height: size, borderRadius: size / 2, overflow: 'hidden' }, widthStyle]}>
+    <Animated.View
+      aria-hidden
+      style={[{ height: size, borderRadius: size / 2, overflow: 'hidden' }, widthStyle]}
+    >
       <View position="absolute" inset={0} backgroundColor={color} />
       <Animated.View style={[{ flex: 1 }, fillStyle]}>
         <View flex={1} backgroundColor={activeColor} />
@@ -534,6 +579,7 @@ function ControlButton({
       ai="center"
       jc="center"
       backgroundColor="color3 hover:color4 press:color5"
+      {...FOCUS_RING}
       opacity={disabled ? 0.4 : 1}
       cursor={disabled ? 'not-allowed' : 'pointer'}
       onPress={disabled ? undefined : onMove}
@@ -553,7 +599,7 @@ function CarouselPrev({ children, ...rest }: CarouselButtonProps) {
   const { canPrev, prev } = useCarouselContext();
   return (
     <ControlButton aria-label="Previous slide" disabled={!canPrev} onMove={prev} {...rest}>
-      {children ?? <ChevronLeft size={18} color="color12" />}
+      {children ?? <ChevronLeft size={18} color="color12" aria-hidden />}
     </ControlButton>
   );
 }
@@ -562,7 +608,7 @@ function CarouselNext({ children, ...rest }: CarouselButtonProps) {
   const { canNext, next } = useCarouselContext();
   return (
     <ControlButton aria-label="Next slide" disabled={!canNext} onMove={next} {...rest}>
-      {children ?? <ChevronRight size={18} color="color12" />}
+      {children ?? <ChevronRight size={18} color="color12" aria-hidden />}
     </ControlButton>
   );
 }
