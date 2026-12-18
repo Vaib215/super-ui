@@ -5,7 +5,7 @@ export async function GET(req: Request) {
 
   const body = `---
 name: super-ui
-description: Install and use components from the Super UI library (${base}) — a copy-paste React Native + Expo + Tamagui v3 component library. Use when the user asks for a Super UI component, references ${new URL(base).host}, or wants to add a button/input/sheet/stepper/otp-input/numpad/signature/badge/menu-list/checkbox/radio/typography/auto-progress-button to an Expo project.
+description: Install and use components from the Super UI library (${base}) — a copy-paste React Native + Expo + Tamagui v3 component library. Use when the user asks for a Super UI component, references ${new URL(base).host}, or wants to add UI to an Expo project: buttons, text links, inputs, phone and OTP inputs, a numpad, option lists, checkboxes, radios, switches, chips, sheets, tabs, steppers, carousels, progress bars and checklists, spinners and loaders, success checks, stat strips, charts (graphs, scenario and projection charts, period trackers) or a full onboarding flow.
 ---
 
 # Super UI
@@ -13,6 +13,8 @@ description: Install and use components from the Super UI library (${base}) — 
 Super UI is a copy-paste component library (similar to shadcn/ui) for **React Native + Expo + Tamagui v3**. Each component is a single file written into the user's project — there is no runtime package to depend on.
 
 Library home: \`${base}\`
+
+Two versions ship side by side. v1 is the original set (forms, sheets, graphs). v2 adds onboarding-flow components (phone and OTP entry, numpad, option lists, progress checklists, loaders, success checks, scenario and projection charts). Unversioned URLs serve the newest version of each component.
 
 ## Discover components
 
