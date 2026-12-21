@@ -18,7 +18,7 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from 'react-native-reanimated';
-import { Text, View, XStack, useTheme, useThemeName, type ColorTokens, type XStackProps } from 'tamagui';
+import { Text, View, XStack, useTheme, useThemeName, type ColorTokens, type TextProps, type XStackProps } from 'tamagui';
 
 const isWeb = Platform.OS === 'web';
 // Native: each segment is one accessible element named by its label.
@@ -124,6 +124,8 @@ export type SegmentedControlProps<T extends string = string> = Omit<XStackProps,
   thumbColor?: ColorTokens;
   activeTextColor?: ColorTokens;
   inactiveTextColor?: ColorTokens;
+  /** Font for the option labels, e.g. "figtree" (a config font key). Defaults to the body font. */
+  fontFamily?: string;
 };
 
 type Layout = { x: number; w: number };
@@ -144,6 +146,7 @@ function SegmentedControlInner<T extends string>({
   thumbColor,
   activeTextColor,
   inactiveTextColor,
+  fontFamily,
   'aria-label': ariaLabel,
   ...rest
 }: SegmentedControlProps<T>) {
@@ -311,6 +314,7 @@ function SegmentedControlInner<T extends string>({
       stretch={stretch}
       sizing={sizing}
       colors={colors}
+      font={fontFamily as TextProps['fontFamily']}
       reducedMotion={reducedMotion}
       select={select}
       move={move}
@@ -420,6 +424,7 @@ type SegmentProps = {
   stretch: boolean;
   sizing: (typeof SIZES)[SegmentedControlSize];
   colors: SegmentColors;
+  font: TextProps['fontFamily'];
   reducedMotion: boolean;
   select: (v: any) => void;
   move: (from: any, key: string) => boolean;
@@ -438,6 +443,7 @@ const Segment = memo(function Segment({
   stretch,
   sizing,
   colors,
+  font,
   reducedMotion,
   select,
   move,
@@ -498,6 +504,7 @@ const Segment = memo(function Segment({
       {iconNode ? <View aria-hidden>{iconNode}</View> : null}
       {option.label != null && (
         <Text
+          fontFamily={font}
           fontSize={sizing.fontSize}
           lineHeight={sizing.lineHeight}
           fontWeight={selected && !pills ? '500' : '400'}

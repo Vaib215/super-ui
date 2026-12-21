@@ -17,10 +17,14 @@ const FONT_SIZES: Record<FinePrintSize, number> = { sm: 11, md: 12, lg: 13 };
 export type FinePrintIcon =
   ComponentType<{ size?: number; color?: string; strokeWidth?: number }> | ReactNode;
 
-const FinePrintContext = createContext<{ color: ColorTokens }>({ color: 'color10' });
+type FinePrintContextValue = { color: ColorTokens; font: TextProps['fontFamily'] };
 
-export type FinePrintProps = Omit<TextProps, 'children'> & {
+const FinePrintContext = createContext<FinePrintContextValue>({ color: 'color10', font: undefined });
+
+export type FinePrintProps = Omit<TextProps, 'children' | 'fontFamily'> & {
   size?: FinePrintSize;
+  /** Font for the caption and its links, e.g. "figtree" (a config font key). Defaults to the body font. */
+  fontFamily?: string;
   /** Text color. Links use it too unless they set their own. */
   color?: ColorTokens;
   /**
@@ -55,14 +59,18 @@ function FinePrintRoot({
   icon,
   iconColor,
   iconSize,
+  fontFamily,
   children,
   ...rest
 }: FinePrintProps) {
   const theme = useTheme();
+  const font = fontFamily as TextProps['fontFamily'];
+  const ctx = { color, font };
   const fontSize = FONT_SIZES[size];
   const lineHeight = Math.round(fontSize * 1.45);
   const text = (
     <Text
+      fontFamily={font}
       fontSize={fontSize}
       lineHeight={`${lineHeight}px`}
       color={color}
@@ -77,13 +85,13 @@ function FinePrintRoot({
   );
 
   if (icon == null || icon === false) {
-    return <FinePrintContext.Provider value={{ color }}>{text}</FinePrintContext.Provider>;
+    return <FinePrintContext.Provider value={ctx}>{text}</FinePrintContext.Provider>;
   }
 
   const d = iconSize ?? fontSize + 2;
   const node = renderIcon(icon, d, resolveColor(theme, iconColor ?? color));
   return (
-    <FinePrintContext.Provider value={{ color }}>
+    <FinePrintContext.Provider value={ctx}>
       <XStack
         ai="flex-start"
         jc={textAlign === 'left' ? 'flex-start' : textAlign === 'right' ? 'flex-end' : 'center'}
@@ -125,8 +133,10 @@ export function joinItems(items: ReactNode[], separator: ReactNode = ' · '): Re
   ));
 }
 
-export type FinePrintLinkProps = Omit<TextProps, 'children'> & {
+export type FinePrintLinkProps = Omit<TextProps, 'children' | 'fontFamily'> & {
   children: ReactNode;
+  /** Defaults to the surrounding FinePrint's font. */
+  fontFamily?: string;
   /** Underline the link. Off by default, matching the bold-only style. */
   underline?: boolean;
   disabled?: boolean;
@@ -142,6 +152,7 @@ function FinePrintLink({
   disabled = false,
   onPress,
   color,
+  fontFamily,
   ...rest
 }: FinePrintLinkProps) {
   const ctx = useContext(FinePrintContext);
@@ -156,6 +167,7 @@ function FinePrintLink({
         e.preventDefault();
         onPress?.(e);
       }}
+      fontFamily={(fontFamily as TextProps['fontFamily']) ?? ctx.font}
       fontWeight="600"
       color={color ?? ctx.color}
       textDecorationLine={underline ? 'underline' : 'none'}

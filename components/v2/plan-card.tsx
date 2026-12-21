@@ -17,6 +17,7 @@ import {
   YStack,
   useThemeName,
   type ColorTokens,
+  type TextProps,
   type YStackProps,
 } from 'tamagui';
 
@@ -180,6 +181,11 @@ export type PlanCardProps = Omit<YStackProps, 'children' | 'title'> & {
   /** Border color of a selected card that isn't recommended. */
   selectedColor?: ColorTokens;
   disabled?: boolean;
+  /**
+   * Font for every text in the card (title, caption, badge, Select, stats, meta,
+   * Details), e.g. "figtree" (a config font key). Defaults to the body font.
+   */
+  fontFamily?: string;
   /** Extra content between the stats and the footer. */
   children?: ReactNode;
 };
@@ -208,10 +214,12 @@ function PlanCardRoot({
   accentTint = 'blue2',
   selectedColor = 'color12',
   disabled: disabledProp = false,
+  fontFamily,
   children,
   onPress,
   ...rest
 }: PlanCardProps) {
+  const font = fontFamily as TextProps['fontFamily'];
   const group = useContext(GroupContext);
   const inGroup = !!group && value != null;
   const selected = inGroup ? group.value === value : !!selectedProp;
@@ -299,6 +307,7 @@ function PlanCardRoot({
         >
           {plain(badgeNode) ? (
             <Text
+              fontFamily={font}
               fontSize={10}
               lineHeight="12px"
               fontWeight="700"
@@ -316,12 +325,12 @@ function PlanCardRoot({
 
       <XStack ai="center" gap={12}>
         <XStack {...nativeGroup} flexGrow={1} flexShrink={1} flexBasis={0} minWidth={0} ai="baseline" gap={8} flexWrap="wrap">
-          <Text fontSize={26} lineHeight="32px" fontWeight="600" color="color12" letterSpacing={-0.3}>
+          <Text fontFamily={font} fontSize={26} lineHeight="32px" fontWeight="600" color="color12" letterSpacing={-0.3}>
             {title}
           </Text>
           {caption != null &&
             (plain(caption) ? (
-              <Text fontSize={14} lineHeight="18px" color="color11">
+              <Text fontFamily={font} fontSize={14} lineHeight="18px" color="color11">
                 {caption}
               </Text>
             ) : (
@@ -336,7 +345,7 @@ function PlanCardRoot({
           paddingHorizontal={selected ? 18 : 26}
           borderRadius={8}
           icon={selected ? Check : undefined}
-          textProps={{ fontWeight: '500' }}
+          textProps={{ fontFamily: font, fontWeight: '500' }}
           {...(recommended && !disabled
             ? { backgroundColor: `${accentColor} hover:${shade(accentColor)}` as ColorTokens }
             : null)}
@@ -352,7 +361,11 @@ function PlanCardRoot({
       </XStack>
 
       {stats && stats.length > 0 && (
-        <StatStrip backgroundColor={recommended ? accentTint : 'color2'} paddingVertical={12}>
+        <StatStrip
+          backgroundColor={recommended ? accentTint : 'color2'}
+          paddingVertical={12}
+          fontFamily={fontFamily}
+        >
           {stats.map((s, i) => (
             <StatStrip.Item
               key={i}
@@ -360,6 +373,7 @@ function PlanCardRoot({
               value={
                 plain(s.value) ? (
                   <Text
+                    fontFamily={font}
                     fontSize={15}
                     lineHeight="20px"
                     fontWeight="600"
@@ -386,7 +400,7 @@ function PlanCardRoot({
         <XStack ai="center" jc="space-between" gap={12} minHeight={20}>
           <View flexShrink={1} minWidth={0}>
             {plain(meta) ? (
-              <Text fontSize={13} lineHeight="18px" color="color10">
+              <Text fontFamily={font} fontSize={13} lineHeight="18px" color="color10">
                 {meta}
               </Text>
             ) : (
@@ -403,7 +417,7 @@ function PlanCardRoot({
               disabled={disabled}
               aria-label={plain(detailsLabel) && label ? `${detailsLabel}: ${title}` : undefined}
               gap={2}
-              textProps={{ fontWeight: '500' }}
+              textProps={{ fontFamily: font, fontWeight: '500' }}
               onPress={(e: any) => {
                 e?.stopPropagation?.();
                 onDetails();

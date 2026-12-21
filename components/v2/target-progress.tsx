@@ -1,7 +1,7 @@
 import { Check } from '@tamagui/lucide-icons-2';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
-import { Text, View, XStack, YStack, type ColorTokens, type YStackProps } from 'tamagui';
+import { Text, View, XStack, YStack, type ColorTokens, type TextProps, type YStackProps } from 'tamagui';
 
 import { ProgressBar } from '@/components/v2/progress-bar';
 
@@ -64,6 +64,8 @@ export type TargetProgressProps = Omit<YStackProps, 'children'> & {
   animationDuration?: number;
   /** Hide the divider and the total row. */
   hideTotal?: boolean;
+  /** Font for every text (rows, captions, total), e.g. "figtree" (a config font key). Defaults to the body font. */
+  fontFamily?: string;
 };
 
 /**
@@ -87,8 +89,10 @@ export function TargetProgress({
   animateOnMount = true,
   animationDuration = 700,
   hideTotal = false,
+  fontFamily,
   ...rest
 }: TargetProgressProps) {
+  const font = fontFamily as TextProps['fontFamily'];
   const safeTarget = Number.isFinite(target) && target > 0 ? target : 0;
   const safeCurrent = Number.isFinite(current) ? Math.max(0, current) : 0;
   const remaining = Math.max(0, safeTarget - safeCurrent);
@@ -115,8 +119,8 @@ export function TargetProgress({
   return (
     <YStack backgroundColor="color2" borderRadius={16} padding={16} {...rest}>
       <YStack gap={10}>
-        <Row label={targetLabel} value={format(safeTarget)} />
-        <Row label={currentLabel} value={format(safeCurrent)} />
+        <Row label={targetLabel} value={format(safeTarget)} font={font} />
+        <Row label={currentLabel} value={format(safeCurrent)} font={font} />
       </YStack>
 
       <YStack gap={6} marginTop={16}>
@@ -130,8 +134,10 @@ export function TargetProgress({
           aria-valuetext={`${format(safeCurrent)} of ${format(safeTarget)}`}
         />
         <XStack jc="space-between" gap={12} aria-hidden>
-          <Caption>{startCaption}</Caption>
-          <Caption textAlign="right">{endCaption}</Caption>
+          <Caption font={font}>{startCaption}</Caption>
+          <Caption textAlign="right" font={font}>
+            {endCaption}
+          </Caption>
         </XStack>
       </YStack>
 
@@ -145,7 +151,7 @@ export function TargetProgress({
             jc="space-between"
             gap={12}
           >
-            <Text flexShrink={1} fontSize={16} lineHeight="22px" fontWeight="500" color="color12">
+            <Text fontFamily={font} flexShrink={1} fontSize={16} lineHeight="22px" fontWeight="500" color="color12">
               {complete ? completeLabel : remainingLabel}
             </Text>
             {complete ? (
@@ -161,7 +167,7 @@ export function TargetProgress({
                 <Check size={15} color="white" strokeWidth={2.5} />
               </View>
             ) : (
-              <Text fontSize={20} lineHeight="26px" fontWeight="700" color="color12">
+              <Text fontFamily={font} fontSize={20} lineHeight="26px" fontWeight="700" color="color12">
                 {format(remaining)}
               </Text>
             )}
@@ -172,10 +178,10 @@ export function TargetProgress({
   );
 }
 
-function Row({ label, value }: { label: ReactNode; value: string }) {
+function Row({ label, value, font }: { label: ReactNode; value: string; font: TextProps['fontFamily'] }) {
   return (
     <XStack {...nativeGroup} ai="center" jc="space-between" gap={12}>
-      <Text flexShrink={1} fontSize={14} lineHeight="20px" color="color11">
+      <Text fontFamily={font} flexShrink={1} fontSize={14} lineHeight="20px" color="color11">
         {label}
         {Platform.OS === 'web' && plain(label) ? (
           <Text position="absolute" width={1} height={1} overflow="hidden" opacity={0}>
@@ -183,16 +189,24 @@ function Row({ label, value }: { label: ReactNode; value: string }) {
           </Text>
         ) : null}
       </Text>
-      <Text fontSize={15} lineHeight="20px" fontWeight="500" color="color12">
+      <Text fontFamily={font} fontSize={15} lineHeight="20px" fontWeight="500" color="color12">
         {value}
       </Text>
     </XStack>
   );
 }
 
-function Caption({ children, textAlign }: { children: ReactNode; textAlign?: 'right' }) {
+function Caption({
+  children,
+  textAlign,
+  font,
+}: {
+  children: ReactNode;
+  textAlign?: 'right';
+  font: TextProps['fontFamily'];
+}) {
   return plain(children) ? (
-    <Text fontSize={11} lineHeight="14px" color="color10" textAlign={textAlign}>
+    <Text fontFamily={font} fontSize={11} lineHeight="14px" color="color10" textAlign={textAlign}>
       {children}
     </Text>
   ) : (

@@ -63,6 +63,7 @@ type DetailListContextValue = {
   density: DetailListDensity;
   labelColor: ColorTokens;
   valueColor: ColorTokens;
+  font: TextProps['fontFamily'];
 };
 
 const DetailListContext = createContext<DetailListContextValue>({
@@ -71,6 +72,7 @@ const DetailListContext = createContext<DetailListContextValue>({
   density: 'regular',
   labelColor: 'color11',
   valueColor: 'color12',
+  font: undefined,
 });
 
 // ── Root ─────────────────────────────────────────────────────────
@@ -88,6 +90,11 @@ export type DetailListProps = Omit<YStackProps, 'children'> & {
   /** Label color. Defaults to muted grey, or the primary text color in `outline`. */
   labelColor?: ColorTokens;
   valueColor?: ColorTokens;
+  /**
+   * Font for every label, caption, value and action, e.g. "figtree" (a config font key). An item's
+   * `labelProps` / `valueProps` font wins. Defaults to the body font.
+   */
+  fontFamily?: string;
   /** `DetailList.Item`s. Keep them as direct children so dividers land between them. */
   children: ReactNode;
 };
@@ -100,14 +107,22 @@ function DetailListRoot({
   dividerColor = 'color5',
   labelColor,
   valueColor = 'color12',
+  fontFamily,
   children,
   ...rest
 }: DetailListProps) {
   const v = VARIANTS[variant];
   const showDividers = dividers ?? (layout === 'inline' && density === 'regular');
   const ctx = useMemo<DetailListContextValue>(
-    () => ({ variant, layout, density, labelColor: labelColor ?? v.label, valueColor }),
-    [variant, layout, density, labelColor, v.label, valueColor]
+    () => ({
+      variant,
+      layout,
+      density,
+      labelColor: labelColor ?? v.label,
+      valueColor,
+      font: fontFamily as TextProps['fontFamily'],
+    }),
+    [variant, layout, density, labelColor, v.label, valueColor, fontFamily]
   );
   const items = Children.toArray(children).filter(isValidElement);
   const containerPadY = layout === 'stacked' ? STACKED.containerPadY : DENSITY[density].containerPadY;
@@ -175,7 +190,7 @@ function DetailListItemImpl({
   valueProps,
   ...rest
 }: DetailListItemProps) {
-  const { variant, layout: listLayout, density, labelColor, valueColor } = useContext(DetailListContext);
+  const { variant, layout: listLayout, density, labelColor, valueColor, font } = useContext(DetailListContext);
   const layout = layoutProp ?? listLayout;
   const v = VARIANTS[variant];
   const d = DENSITY[density];
@@ -198,6 +213,7 @@ function DetailListItemImpl({
   const labelSize = stacked ? STACKED.label : tone ? 15 : (v.labelSize ?? d.label);
   const labelNode = (
     <Text
+      fontFamily={font}
       fontSize={labelSize}
       lineHeight={stacked ? STACKED.labelLh : tone || labelSize >= 15 ? '21px' : d.labelLh}
       fontWeight={tone ? '600' : '400'}
@@ -211,6 +227,7 @@ function DetailListItemImpl({
   const captionNode =
     caption == null ? null : isText(caption) ? (
       <Text
+        fontFamily={font}
         fontSize={tone ? 13 : d.caption}
         lineHeight={tone ? '18px' : d.captionLh}
         color={tone ? tone.fg : 'color10'}
@@ -224,6 +241,7 @@ function DetailListItemImpl({
   const valueNode =
     value == null ? null : isText(value) ? (
       <Text
+        fontFamily={font}
         fontSize={stacked ? STACKED.value : tone ? 22 : d.value}
         lineHeight={stacked ? STACKED.valueLh : tone ? '28px' : d.valueLh}
         fontWeight={tone ? '600' : density === 'regular' && !stacked && variant !== 'outline' ? '500' : '400'}
@@ -291,9 +309,11 @@ export type DetailListActionProps = Omit<TextProps, 'children'> & {
 
 /** Small accent text button for a row, e.g. "Edit". */
 function DetailListAction({ onPress, children, ...rest }: DetailListActionProps) {
+  const { font } = useContext(DetailListContext);
   return (
     <Text
       role="button"
+      fontFamily={font}
       tabIndex={0}
       onPress={onPress}
       onKeyDown={(e: any) => {

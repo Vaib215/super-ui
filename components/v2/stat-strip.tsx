@@ -7,6 +7,7 @@ import {
   YStack,
   type ColorTokens,
   type FontSizeTokens,
+  type TextProps,
   type XStackProps,
   type YStackProps,
 } from 'tamagui';
@@ -29,6 +30,7 @@ type StatStripContextValue = {
   minScale: number;
   labelColor: ColorTokens;
   valueColor: ColorTokens;
+  font: TextProps['fontFamily'];
 };
 
 const StatStripContext = createContext<StatStripContextValue>({
@@ -37,6 +39,7 @@ const StatStripContext = createContext<StatStripContextValue>({
   minScale: 0.7,
   labelColor: 'color10',
   valueColor: 'color12',
+  font: undefined,
 });
 
 // ── Root ─────────────────────────────────────────────────────────
@@ -56,6 +59,8 @@ export type StatStripProps = XStackProps & {
   dividerColor?: ColorTokens;
   labelColor?: ColorTokens;
   valueColor?: ColorTokens;
+  /** Font for the labels and values, e.g. "figtree" (a config font key). Defaults to the body font. */
+  fontFamily?: string;
 };
 
 function StatStripRoot({
@@ -66,14 +71,16 @@ function StatStripRoot({
   dividerColor = 'color4',
   labelColor = 'color10',
   valueColor = 'color12',
+  fontFamily,
   children,
   ...rest
 }: StatStripProps) {
+  const font = fontFamily as TextProps['fontFamily'];
   const s = SIZES[size];
   const items = Children.toArray(children).filter(isValidElement);
 
   return (
-    <StatStripContext.Provider value={{ size, fit, minScale, labelColor, valueColor }}>
+    <StatStripContext.Provider value={{ size, fit, minScale, labelColor, valueColor, font }}>
       <XStack
         role="list"
         width="100%"
@@ -115,7 +122,7 @@ export type StatStripItemProps = Omit<YStackProps, 'children'> & {
 const plain = (n: ReactNode) => typeof n === 'string' || typeof n === 'number';
 
 function StatStripItem({ label, value, ...rest }: StatStripItemProps) {
-  const { size, fit, minScale, labelColor, valueColor } = useContext(StatStripContext);
+  const { size, fit, minScale, labelColor, valueColor, font } = useContext(StatStripContext);
   const s = SIZES[size];
   // Read as one element, "Member ID: 7539". Native groups the item; the web gets a
   // visually hidden colon so the label and value run together.
@@ -144,6 +151,7 @@ function StatStripItem({ label, value, ...rest }: StatStripItemProps) {
         label
       ) : (
         <Text
+          fontFamily={font}
           fontSize={s.label}
           lineHeight={`${Math.round(s.label * 1.35)}px`}
           color={labelColor}
@@ -160,11 +168,12 @@ function StatStripItem({ label, value, ...rest }: StatStripItemProps) {
       {isValidElement(value) ? (
         value
       ) : fit === 'shrink' ? (
-        <FitText fontSize={s.value} minScale={minScale} color={valueColor}>
+        <FitText fontSize={s.value} minScale={minScale} color={valueColor} font={font}>
           {value}
         </FitText>
       ) : (
         <Text
+          fontFamily={font}
           fontSize={s.value}
           lineHeight={`${Math.round(s.value * 1.3)}px`}
           fontWeight="600"
@@ -184,11 +193,13 @@ function FitText({
   fontSize,
   minScale,
   color,
+  font,
   children,
 }: {
   fontSize: number;
   minScale: number;
   color: ColorTokens;
+  font: TextProps['fontFamily'];
   children: ReactNode;
 }) {
   const [available, setAvailable] = useState(0);
@@ -203,6 +214,7 @@ function FitText({
 
   const text = (
     <Text
+      fontFamily={font}
       fontSize={size}
       lineHeight={`${Math.round(fontSize * 1.3)}px`}
       fontWeight="600"
@@ -232,6 +244,7 @@ function FitText({
       {/* Unconstrained copy, to learn the width the value wants. */}
       <View position="absolute" top={0} left={0} opacity={0} pointerEvents="none" aria-hidden>
         <Text
+          fontFamily={font}
           fontSize={fontSize}
           fontWeight="600"
           whiteSpace="nowrap"

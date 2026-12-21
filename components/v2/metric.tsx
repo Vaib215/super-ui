@@ -24,6 +24,7 @@ import {
   View,
   XStack,
   YStack,
+  getConfig,
   useTheme,
   useThemeName,
   type ColorTokens,
@@ -126,7 +127,9 @@ const DARK: Palette = {
 };
 
 /** `inset` is the card padding, so hairlines can run edge to edge. */
-const MetricContext = createContext<{ palette: Palette; inset: number }>({ palette: LIGHT, inset: 0 });
+type MetricContextValue = { palette: Palette; inset: number; font: TextProps['fontFamily'] };
+
+const MetricContext = createContext<MetricContextValue>({ palette: LIGHT, inset: 0, font: undefined });
 
 // ── Root ─────────────────────────────────────────────────────────
 
@@ -156,6 +159,12 @@ export type MetricProps = Omit<YStackProps, 'children' | 'title'> & {
   valueFontFamily?: string;
   /** Font for the header title. Defaults to the serif face when `serif`. */
   titleFontFamily?: string;
+  /**
+   * Font for every other text (label, eyebrow, change, subtitle, tag, stats), and
+   * for the value and title unless `serif`, `valueFontFamily` or `titleFontFamily`
+   * says otherwise, e.g. "figtree" (a config font key). Defaults to the body font.
+   */
+  fontFamily?: string;
   /** Change next to the value, e.g. "+11.6%" or "+₹40,500 · 4.8% since 2 Sep". */
   change?: ReactNode;
   /** Change color. `auto` reads the leading "+" or "−". */
@@ -209,6 +218,7 @@ function MetricRoot({
   serif = false,
   valueFontFamily,
   titleFontFamily,
+  fontFamily,
   change,
   changeTone = 'auto',
   changeVariant,
@@ -247,7 +257,8 @@ function MetricRoot({
     : null;
   const valueColor = (color ??
     (sign > 0 ? palette.tones.positive : sign < 0 ? palette.tones.negative : palette.value)) as ColorTokens;
-  const fontFamily = valueFontFamily ?? (serif ? SERIF : undefined);
+  const font = fontFamily as TextProps['fontFamily'];
+  const valueFont = valueFontFamily ?? (serif ? SERIF : fontFamily);
   const resolvedTone: MetricTone = changeTone === 'auto' ? toneOf(change) : changeTone;
 
   const valueTextProps: TextProps = {
@@ -256,7 +267,7 @@ function MetricRoot({
     fontWeight: serif && !valueFontFamily ? '500' : '600',
     letterSpacing: serif ? 0 : -s.value * 0.02,
     color: valueColor,
-    fontFamily: fontFamily as any,
+    fontFamily: valueFont as any,
     fontVariant: ['tabular-nums'],
   };
 
@@ -290,6 +301,7 @@ function MetricRoot({
         arrow={changeArrow ?? variant === 'glass'}
         fontSize={s.change}
         palette={palette}
+        font={font}
       >
         {change}
       </Change>
@@ -298,6 +310,7 @@ function MetricRoot({
   const labelNode =
     label == null ? null : plain(label) ? (
       <Text
+        fontFamily={font}
         fontSize={eyebrow ? 11 : s.label}
         lineHeight={eyebrow ? '14px' : `${Math.round(s.label * 1.4)}px`}
         letterSpacing={eyebrow ? 0.8 : 0}
@@ -313,7 +326,7 @@ function MetricRoot({
     );
 
   return (
-    <MetricContext.Provider value={{ palette, inset: card ? CARD_PAD : 0 }}>
+    <MetricContext.Provider value={{ palette, inset: card ? CARD_PAD : 0, font }}>
       <YStack
         width="100%"
         {...(card
@@ -338,7 +351,7 @@ function MetricRoot({
                       fontSize={serif ? 22 : 17}
                       lineHeight={serif ? '28px' : '23px'}
                       fontWeight={serif ? '700' : '600'}
-                      fontFamily={(titleFontFamily ?? (serif ? SERIF : undefined)) as any}
+                      fontFamily={(titleFontFamily ?? (serif ? SERIF : fontFamily)) as any}
                       color={palette.value as ColorTokens}
                     >
                       {title}
@@ -348,7 +361,7 @@ function MetricRoot({
                   ))}
                 {subtitle != null &&
                   (plain(subtitle) ? (
-                    <Text fontSize={13} lineHeight="18px" color={palette.muted as ColorTokens}>
+                    <Text fontFamily={font} fontSize={13} lineHeight="18px" color={palette.muted as ColorTokens}>
                       {subtitle}
                     </Text>
                   ) : (
@@ -404,6 +417,7 @@ function Change({
   arrow,
   fontSize,
   palette,
+  font,
   children,
 }: {
   tone: MetricTone;
@@ -411,6 +425,7 @@ function Change({
   arrow: boolean;
   fontSize: number;
   palette: Palette;
+  font: TextProps['fontFamily'];
   children: ReactNode;
 }) {
   const theme = useTheme();
@@ -427,6 +442,7 @@ function Change({
       ) : null}
       {plain(children) ? (
         <Text
+          fontFamily={font}
           fontSize={fontSize}
           lineHeight={`${Math.round(fontSize * 1.35)}px`}
           fontWeight={variant === 'text' ? '500' : glass ? '400' : '600'}
@@ -475,7 +491,7 @@ export type MetricTagProps = Omit<XStackProps, 'children'> & {
 
 /** Small tinted tag for the header, e.g. "BUY". */
 function MetricTag({ tone = 'positive', children, ...rest }: MetricTagProps) {
-  const { palette } = useContext(MetricContext);
+  const { palette, font } = useContext(MetricContext);
   return (
     <XStack
       height={24}
@@ -488,6 +504,7 @@ function MetricTag({ tone = 'positive', children, ...rest }: MetricTagProps) {
     >
       {plain(children) ? (
         <Text
+          fontFamily={font}
           fontSize={12}
           lineHeight="16px"
           fontWeight="600"
@@ -551,7 +568,7 @@ export type MetricStatProps = Omit<YStackProps, 'children'> & {
 
 /** One column of `Metric.Stats`: value on top, muted label under it. */
 function MetricStat({ value, label, tone = 'auto', ...rest }: MetricStatProps) {
-  const { palette } = useContext(MetricContext);
+  const { palette, font } = useContext(MetricContext);
   const t = tone === 'auto' ? toneOf(value) : tone;
   const fg = t === 'neutral' ? palette.value : palette.tones[t];
   return (
@@ -564,14 +581,14 @@ function MetricStat({ value, label, tone = 'auto', ...rest }: MetricStatProps) {
       {...rest}
     >
       {plain(value) ? (
-        <Text fontSize={17} lineHeight="22px" fontWeight="600" color={fg as ColorTokens} numberOfLines={1}>
+        <Text fontFamily={font} fontSize={17} lineHeight="22px" fontWeight="600" color={fg as ColorTokens} numberOfLines={1}>
           {value}
         </Text>
       ) : (
         value
       )}
       {plain(label) ? (
-        <Text fontSize={13} lineHeight="18px" color={palette.muted as ColorTokens} numberOfLines={1}>
+        <Text fontFamily={font} fontSize={13} lineHeight="18px" color={palette.muted as ColorTokens} numberOfLines={1}>
           {label}
         </Text>
       ) : (
@@ -666,7 +683,7 @@ function CountUp({
             backgroundColor: 'transparent',
             fontSize,
             fontWeight: textProps.fontWeight as any,
-            fontFamily: textProps.fontFamily as any,
+            fontFamily: resolveFontFamily(textProps.fontFamily, textProps.fontWeight),
             letterSpacing: textProps.letterSpacing as number,
             color: resolveColor(theme, String(textProps.color)),
             fontVariant: ['tabular-nums'],
@@ -677,6 +694,16 @@ function CountUp({
       />
     </View>
   );
+}
+
+/** A raw style can't take a config font key; map it to that font's face for the weight. */
+function resolveFontFamily(family: unknown, weight: unknown): string | undefined {
+  if (typeof family !== 'string') return undefined;
+  const key = family.startsWith('$') ? family.slice(1) : family;
+  const font = (getConfig().fonts as Record<string, any>)[key];
+  if (!font) return family;
+  const fam = font.face?.[String(weight ?? 400)]?.normal ?? font.family;
+  return typeof fam === 'string' ? fam : fam?.val;
 }
 
 function resolveColor(theme: ReturnType<typeof useTheme>, color: string): string {

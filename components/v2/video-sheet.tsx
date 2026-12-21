@@ -71,6 +71,11 @@ export type VideoSheetProps = Omit<SheetProps, 'children' | 'title'> & {
   onPlayingChange?: (playing: boolean) => void;
   /** Props for the title text. */
   titleProps?: TextProps;
+  /**
+   * Font for the caption and the button label, e.g. "figtree" (a config font key). The title keeps
+   * its serif unless `titleProps` sets one. Defaults to the body font.
+   */
+  fontFamily?: string;
   /** Extra content between the caption and the button. */
   children?: ReactNode;
 };
@@ -99,6 +104,7 @@ export function VideoSheet({
   hideButton = false,
   onPlayingChange,
   titleProps,
+  fontFamily,
   children,
   open = false,
   presentation,
@@ -127,6 +133,7 @@ export function VideoSheet({
         hideButton={hideButton}
         onPlayingChange={onPlayingChange}
         titleProps={titleProps}
+        fontFamily={fontFamily}
       >
         {children}
       </VideoSheetContent>
@@ -151,7 +158,15 @@ type ContentProps = Required<
 > &
   Pick<
     VideoSheetProps,
-    'source' | 'title' | 'caption' | 'captionIcon' | 'poster' | 'onPlayingChange' | 'titleProps' | 'children'
+    | 'source'
+    | 'title'
+    | 'caption'
+    | 'captionIcon'
+    | 'poster'
+    | 'onPlayingChange'
+    | 'titleProps'
+    | 'fontFamily'
+    | 'children'
   > & { active: boolean };
 
 function VideoSheetContent({
@@ -173,8 +188,10 @@ function VideoSheetContent({
   hideButton,
   onPlayingChange,
   titleProps,
+  fontFamily,
   children,
 }: ContentProps) {
+  const font = fontFamily as TextProps['fontFamily'];
   const [loaded, setLoaded] = useState(preload);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(mutedProp);
@@ -394,7 +411,7 @@ function VideoSheetContent({
                 <CaptionIcon size={15} color={captionColor} strokeWidth={1.75} />
               </View>
             ) : null}
-            <Text fontSize={13} lineHeight="18px" color={captionColor}>
+            <Text fontFamily={font} fontSize={13} lineHeight="18px" color={captionColor}>
               {caption}
             </Text>
           </XStack>
@@ -405,7 +422,12 @@ function VideoSheetContent({
 
       {!hideButton ? (
         <Sheet.Footer paddingTop={20}>
-          <Button borderRadius={8} onPress={toggle} aria-pressed={playing}>
+          <Button
+            borderRadius={8}
+            onPress={toggle}
+            aria-pressed={playing}
+            textProps={font ? { fontFamily: font } : undefined}
+          >
             {playing ? pauseLabel : playLabel}
           </Button>
         </Sheet.Footer>

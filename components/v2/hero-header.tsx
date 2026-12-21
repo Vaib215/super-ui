@@ -63,6 +63,11 @@ export type HeroHeaderProps = Omit<YStackProps, 'children' | 'title'> & {
   safeArea?: boolean;
   /** Font for the title. Defaults to a system serif. */
   titleFontFamily?: string;
+  /**
+   * Font for the eyebrow, subtitle and top-row parts, e.g. "figtree" (a config font key). The title
+   * keeps `titleFontFamily`. Defaults to the body font.
+   */
+  fontFamily?: string;
   /** Title size in px. Default `36`. */
   titleSize?: number;
   /** Extra props for the title text. */
@@ -95,6 +100,7 @@ export function HeroHeader({
   trailing,
   safeArea = false,
   titleFontFamily,
+  fontFamily,
   titleSize = 36,
   titleProps,
   children,
@@ -110,6 +116,7 @@ export function HeroHeader({
   const offset = contentOffset ?? (backdrop != null ? 96 : 24);
   const fadeHeight = fade === false ? 0 : Math.round(backdropHeight * Math.min(1, Math.max(0, fade)));
   const textAlign = center ? 'center' : 'left';
+  const font = fontFamily as TextProps['fontFamily'];
 
   return (
     <YStack width="100%" position="relative" backgroundColor={surfaceToken} {...rest}>
@@ -152,6 +159,7 @@ export function HeroHeader({
           backLabel={backLabel}
           trailing={trailing}
           minHeight={hasTopRow ? 40 : 0}
+          fontFamily={fontFamily}
         />
       ) : null}
 
@@ -175,6 +183,7 @@ export function HeroHeader({
         ) : null}
         {eyebrow != null ? (
           <Text
+            fontFamily={font}
             fontSize={12}
             lineHeight="16px"
             fontWeight="500"
@@ -203,6 +212,7 @@ export function HeroHeader({
         </Text>
         {subtitle != null ? (
           <Text
+            fontFamily={font}
             fontSize={15}
             lineHeight="22px"
             color="color10"

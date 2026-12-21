@@ -1,5 +1,5 @@
 import { ChevronLeft } from '@tamagui/lucide-icons-2';
-import { useContext, type ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import {
@@ -25,7 +25,20 @@ export type NavHeaderProps = Omit<XStackProps, 'children'> & {
   trailing?: ReactNode;
   /** Adds the device's top safe-area inset above the row. */
   safeArea?: boolean;
+  /**
+   * Font for the title, actions and step counter inside, e.g. "figtree" (a config font key). A part's
+   * own `fontFamily` wins. Defaults to the body font.
+   */
+  fontFamily?: string;
 };
+
+// Default font for the parts, set by the header.
+const NavHeaderFontContext = createContext<TextProps['fontFamily']>(undefined);
+
+function useFont(own: TextProps['fontFamily']) {
+  const inherited = useContext(NavHeaderFontContext);
+  return own ?? inherited;
+}
 
 /**
  * In-content header row: back button, optional centered title, and a trailing
@@ -40,6 +53,7 @@ function NavHeaderRoot({
   trailing,
   safeArea = false,
   paddingTop,
+  fontFamily,
   ...rest
 }: NavHeaderProps) {
   // Read the context directly so this works without a SafeAreaProvider.
@@ -48,32 +62,34 @@ function NavHeaderRoot({
     leading ?? (onBack ? <NavHeaderBack onPress={onBack} aria-label={backLabel} /> : null);
 
   return (
-    <XStack
-      ai="center"
-      minHeight={40}
-      gap={12}
-      width="100%"
-      paddingTop={
-        safeArea
-          ? (insets?.top ?? 0) + (typeof paddingTop === 'number' ? paddingTop : 0)
-          : paddingTop
-      }
-      {...rest}
-    >
-      <XStack flex={1} flexBasis={0} ai="center" jc="flex-start">
-        {lead}
+    <NavHeaderFontContext.Provider value={fontFamily as TextProps['fontFamily']}>
+      <XStack
+        ai="center"
+        minHeight={40}
+        gap={12}
+        width="100%"
+        paddingTop={
+          safeArea
+            ? (insets?.top ?? 0) + (typeof paddingTop === 'number' ? paddingTop : 0)
+            : paddingTop
+        }
+        {...rest}
+      >
+        <XStack flex={1} flexBasis={0} ai="center" jc="flex-start">
+          {lead}
+        </XStack>
+        {title != null ? (
+          typeof title === 'string' ? (
+            <NavHeaderTitle>{title}</NavHeaderTitle>
+          ) : (
+            title
+          )
+        ) : null}
+        <XStack flex={1} flexBasis={0} ai="center" jc="flex-end">
+          {trailing}
+        </XStack>
       </XStack>
-      {title != null ? (
-        typeof title === 'string' ? (
-          <NavHeaderTitle>{title}</NavHeaderTitle>
-        ) : (
-          title
-        )
-      ) : null}
-      <XStack flex={1} flexBasis={0} ai="center" jc="flex-end">
-        {trailing}
-      </XStack>
-    </XStack>
+    </NavHeaderFontContext.Provider>
   );
 }
 
@@ -132,10 +148,12 @@ function NavHeaderBack({ size = 40, onPress, children, ...rest }: NavHeaderBackP
 
 export type NavHeaderTitleProps = TextProps;
 
-function NavHeaderTitle({ children, ...rest }: NavHeaderTitleProps) {
+function NavHeaderTitle({ children, fontFamily, ...rest }: NavHeaderTitleProps) {
+  const font = useFont(fontFamily);
   return (
     <Text
       role="heading"
+      fontFamily={font}
       fontSize={16}
       fontWeight="600"
       color="color12"
@@ -155,10 +173,12 @@ export type NavHeaderActionProps = Omit<TextProps, 'children'> & {
 };
 
 /** Text button for the trailing slot, e.g. "skip". */
-function NavHeaderAction({ children, disabled = false, onPress, ...rest }: NavHeaderActionProps) {
+function NavHeaderAction({ children, disabled = false, onPress, fontFamily, ...rest }: NavHeaderActionProps) {
+  const font = useFont(fontFamily);
   return (
     <Text
       role="button"
+      fontFamily={font}
       aria-disabled={disabled}
       tabIndex={disabled ? -1 : 0}
       onPress={disabled ? undefined : onPress}
@@ -204,8 +224,10 @@ function NavHeaderStep({
   format,
   accessibleLabel,
   color = 'color10',
+  fontFamily,
   ...rest
 }: NavHeaderStepProps) {
+  const font = useFont(fontFamily);
   const visible = format ? format(current, total) : `${current} of ${total}`;
   const spoken = accessibleLabel ?? `Step ${current} of ${total}`;
 
@@ -214,6 +236,7 @@ function NavHeaderStep({
       <Text
         accessible
         aria-label={spoken}
+        fontFamily={font}
         fontSize={16}
         color={color}
         style={{ fontVariant: ['tabular-nums'] }}
@@ -228,14 +251,18 @@ function NavHeaderStep({
   // short text to sighted users and give screen readers a visually hidden copy.
   return (
     <Text
+      fontFamily={font}
       fontSize={16}
       color={color}
       position="relative"
       style={{ fontVariant: ['tabular-nums'] }}
       {...rest}
     >
-      <Text aria-hidden>{visible}</Text>
+      <Text aria-hidden fontFamily={font}>
+        {visible}
+      </Text>
       <Text
+        fontFamily={font}
         position="absolute"
         width={1}
         height={1}
