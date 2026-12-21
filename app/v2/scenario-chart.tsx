@@ -51,6 +51,102 @@ export default function ScenarioChartShowcase() {
 
         <YStack gap="7">
           <ComponentPreview
+            title="Split around the start"
+            description="colorMode=&quot;split&quot; draws one line in two colors: green while it is above the starting value, red once it falls below, so a path that rises before it drops reads both ways. area adds a gradient fill between the line and the baseline that reveals with the line. endBadge puts a tinted pill left of the end dot, endDotRing rings the dot in the card color, and endAccessory places anything just right of it (here a decorative marker)."
+            code={`<ScenarioChart
+  from={100000}
+  points={[101032, 100431, 99227, 96518, 97422, 93210, 94113]}
+  to={90000}
+  format={inr}
+  caption="Imagine ₹1L invested"
+  startLabel="A month ago"
+  endLabel="Today"
+  colorMode="split"
+  area
+  endDotRing
+  endBadge="−10% · ₹90,000"
+  endAccessory={
+    <View width={22} height={22} borderRadius={11} backgroundColor="#1F1F1F" ai="center" jc="center">
+      <Text fontSize={13} lineHeight="16px" fontWeight="500" color="white">?</Text>
+    </View>
+  }
+  upColor="#12B76A"
+  downColor="#F04438"
+  endValueColor="#B42318"
+  badgeTint="#FEECEB"
+  badgeTextColor="#B42318"
+  valueColor="#1F1F1F"
+  labelColor="#8A8A8A"
+  borderColor="#E4E4E4"
+/>`}
+          >
+            <Frame>
+              <ScenarioChart
+                from={100000}
+                points={[101032, 100431, 99227, 96518, 97422, 93210, 94113]}
+                to={90000}
+                format={inr}
+                caption="Imagine ₹1L invested"
+                startLabel="A month ago"
+                endLabel="Today"
+                colorMode="split"
+                area
+                endDotRing
+                endBadge="−10% · ₹90,000"
+                endAccessory={
+                  <View width={22} height={22} borderRadius={11} backgroundColor="#1F1F1F" ai="center" jc="center">
+                    <Text fontSize={13} lineHeight="16px" fontWeight="500" color="white">
+                      ?
+                    </Text>
+                  </View>
+                }
+                upColor="#12B76A"
+                downColor="#F04438"
+                endValueColor="#B42318"
+                badgeTint="#FEECEB"
+                badgeTextColor="#B42318"
+                valueColor="#1F1F1F"
+                labelColor="#8A8A8A"
+                borderColor="#E4E4E4"
+              />
+            </Frame>
+          </ComponentPreview>
+
+          <ComponentPreview
+            title="Split, ending up"
+            description="The same props on a path that dips first and finishes above the start: the badge, dot and end value take the up tone."
+            code={`<ScenarioChart
+  from={100000}
+  points={[98400, 97100, 99300, 102500, 101200, 105800]}
+  to={108000}
+  format={inr}
+  caption="Imagine ₹1L invested"
+  startLabel="A month ago"
+  endLabel="Today"
+  colorMode="split"
+  area
+  endDotRing
+  endBadge="+8% · ₹1,08,000"
+/>`}
+          >
+            <Frame>
+              <ScenarioChart
+                from={100000}
+                points={[98400, 97100, 99300, 102500, 101200, 105800]}
+                to={108000}
+                format={inr}
+                caption="Imagine ₹1L invested"
+                startLabel="A month ago"
+                endLabel="Today"
+                colorMode="split"
+                area
+                endDotRing
+                endBadge="+8% · ₹1,08,000"
+              />
+            </Frame>
+          </ComponentPreview>
+
+          <ComponentPreview
             title="Drop"
             description="The end label and line turn red when the value ends below where it started. Screen readers hear one summary: “imagine ₹1L invested. From ₹1L a month ago to ₹90K today, down 10%”. With reduced motion the line is drawn at once."
             code={`<ScenarioChart

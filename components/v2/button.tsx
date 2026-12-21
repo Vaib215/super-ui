@@ -48,6 +48,14 @@ const PRIMARY_LIGHT: Tokens = {
   text: 'color1',
 };
 
+/** Light-mode primary disabled: the design's flat #D9D9D9 with white text, independent of theme tokens. */
+const PRIMARY_LIGHT_DISABLED: Tokens = {
+  bg: 'gray6',
+  bgHover: 'gray6',
+  border: 'transparent',
+  text: 'white1',
+};
+
 const VARIANTS: Record<ButtonVariant, { enabled: Tokens; disabled: Tokens }> = {
   primary: {
     enabled: {
@@ -136,7 +144,7 @@ export function Button({
   const sizing = SIZES[size];
   let tokens = VARIANTS[variant][disabled ? 'disabled' : 'enabled'];
   // `color12` is #202020 in light mode; the design's fill is closer to true black.
-  if (variant === 'primary' && !disabled && !dark) tokens = PRIMARY_LIGHT;
+  if (variant === 'primary' && !dark) tokens = disabled ? PRIMARY_LIGHT_DISABLED : PRIMARY_LIGHT;
   const fg = (color ?? tokens.text) as ColorTokens;
   const fgRaw = resolveColor(theme, fg);
   const inactive = disabled || loading;

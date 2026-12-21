@@ -272,7 +272,7 @@ function OptionListItem({
       aria-disabled={disabled || undefined}
       tabIndex={tabbable ? 0 : -1}
       {...nativeGroup}
-      minHeight={58}
+      minHeight={60}
       ai="center"
       gap={12}
       paddingHorizontal={20 - inset}
@@ -314,7 +314,7 @@ function OptionListItem({
       )}
       {/* Shrinks and wraps first, so the trailing slot keeps its single line. */}
       <YStack flexGrow={1} flexShrink={1} flexBasis={0} minWidth={0} gap={2}>
-        <Text fontSize={16} lineHeight="21px" fontWeight="400" color="color12" {...titleProps}>
+        <Text fontSize={16} lineHeight="22px" fontWeight="400" color="color12" {...titleProps}>
           {title}
         </Text>
         {description != null && (

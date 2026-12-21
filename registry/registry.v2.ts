@@ -290,16 +290,22 @@ const periods = Array.from({ length: 16 }, (_, i) =>
       'react-native-svg',
     ],
     description:
-      'Card showing a "what if" move from a start value to an end value: dashed baseline at the start, a line that draws in, and an end label coloured by direction.',
+      'Card showing a "what if" move from a start value to an end value: dashed baseline at the start and a smooth line that draws in. Colour by direction, or split around the start (green above, red below) with a gradient area fill; an end pill callout, a ringed end dot and an end accessory slot.',
     example: `import { ScenarioChart } from '@/components/v2/scenario-chart';
 
 <ScenarioChart
   from={100000}
+  points={[101032, 100431, 99227, 96518, 97422, 93210, 94113]}
   to={90000}
-  format={(v) => \`$\${v.toLocaleString()}\`}
-  caption="imagine $100,000 invested"
-  startLabel="a month ago"
-  endLabel="today"
+  format={inr}
+  caption="Imagine ₹1L invested"
+  startLabel="A month ago"
+  endLabel="Today"
+  colorMode="split"
+  area
+  endDotRing
+  endBadge="−10% · ₹90,000"
+  endAccessory={<HelpMarker />}
 />`,
   },
   'projection-chart': {
