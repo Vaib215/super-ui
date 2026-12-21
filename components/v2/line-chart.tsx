@@ -5,6 +5,7 @@ import Animated, {
   Easing,
   interpolate,
   useAnimatedProps,
+  useAnimatedStyle,
   useDerivedValue,
   useReducedMotion,
   useSharedValue,
@@ -17,6 +18,7 @@ import Animated, {
 import Svg, {
   Circle,
   Defs,
+  G,
   Line,
   LinearGradient,
   Mask,
@@ -49,11 +51,32 @@ export type LineChartSeries = {
   color?: Color;
   /** Line width in px. Default `1.5`. */
   strokeWidth?: number;
-  /** `true` (default) for a dashed line, a dash pattern such as `"6 3"`, or `false` for solid. */
+  /**
+   * Line style: `'dashed'` (default), `'dotted'` (round dots), `'solid'`, or a dash pattern such as
+   * `[6, 3]` or `"6 3"`. Wins over `dashed`.
+   */
+  dash?: LineChartDash;
+  /** Older form of `dash`: `true` (default) dashed, `false` solid, or a pattern string. */
   dashed?: boolean | string;
   /** Name for the screen-reader summary, e.g. "Nifty 50". */
   label?: string;
 };
+
+export type LineChartDash = 'solid' | 'dashed' | 'dotted' | number[] | string;
+
+/** The `strokeDasharray` and line cap for a dash style at a stroke width. */
+function dashStyle(
+  dash: LineChartDash | undefined,
+  dashed: boolean | string | undefined,
+  width: number,
+): { dasharray: string | undefined; cap: 'butt' | 'round' } {
+  const d = dash ?? (dashed === false ? 'solid' : typeof dashed === 'string' ? dashed : 'dashed');
+  if (d === 'solid') return { dasharray: undefined, cap: 'round' };
+  if (d === 'dashed') return { dasharray: DASH, cap: 'butt' };
+  // A near-zero dash with round caps draws a row of dots one stroke wide.
+  if (d === 'dotted') return { dasharray: `0.01 ${Math.max(2, width * 2.2)}`, cap: 'round' };
+  return { dasharray: Array.isArray(d) ? d.join(' ') : d, cap: 'butt' };
+}
 
 /** Native screen readers only treat a View as one element when it is `accessible`. */
 const NATIVE_GROUP = Platform.OS === 'web' ? {} : { accessible: true };
@@ -449,6 +472,19 @@ export function LineChart({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [compKey, dataKey, width, plotBottom, smoothing, toY, pad.left, plotW]);
 
+  const compLines = useMemo(
+    () =>
+      compPaths.flatMap((d, i) => {
+        const c = comparisons![i];
+        if (!d) return [];
+        const w = c.strokeWidth ?? 1.5;
+        return [{ d, color: resolve(c.color ?? 'color10'), width: w, ...dashStyle(c.dash, c.dashed, w) }];
+      }),
+    // compKey stands in for comparisons' data; styles are cheap to compare by value.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [compPaths, resolve, JSON.stringify((comparisons ?? []).map((c) => [c.color, c.strokeWidth, c.dash, c.dashed]))],
+  );
+
   // ── Animation ──
   const progress = useSharedValue(animate && !reducedMotion ? 0 : 1);
   const halo = useSharedValue(0);
@@ -632,22 +668,20 @@ export function LineChart({
             <GradientArea progress={progress} d={geometry.area} fill={`url(#${ids.grad})`} />
           ) : null}
 
-          {compPaths.map((d, i) => {
-            const c = comparisons![i];
-            if (!d) return null;
-            const dash = c.dashed === false ? undefined : typeof c.dashed === 'string' ? c.dashed : DASH;
-            return (
-              <FadePath
-                key={i}
-                d={d}
-                progress={progress}
-                color={resolve(c.color ?? 'color10')}
-                width={c.strokeWidth ?? 1.5}
-                dash={dash}
-              />
-            );
-          })}
+        </Svg>
+      ) : null}
 
+      {geometry && compLines.length > 0 ? (
+        <ComparisonLayer geometry={geometry} progress={progress} width={width} height={height} lines={compLines} />
+      ) : null}
+
+      {geometry ? (
+        <Svg
+          aria-hidden
+          width={width}
+          height={height}
+          style={{ position: 'absolute', left: 0, top: 0, overflow: 'visible' }}
+        >
           {showGlow ? (
             <>
               <DrawPath geometry={geometry} progress={progress} color={stroke} width={strokeWidth * 6} opacity={0.05} />
@@ -756,37 +790,6 @@ function DrawPath({
   );
 }
 
-/** A reference line: fades in with the draw-in, since a dash pattern can't also draw in by offset. */
-function FadePath({
-  d,
-  progress,
-  color,
-  width,
-  dash,
-}: {
-  d: string;
-  progress: SharedValue<number>;
-  color: string;
-  width: number;
-  dash: string | undefined;
-}) {
-  const props = useAnimatedProps(() => ({
-    opacity: interpolate(progress.get(), [0.15, 0.7], [0, 1], 'clamp'),
-  }));
-  return (
-    <AnimatedPath
-      d={d}
-      fill="none"
-      stroke={color}
-      strokeWidth={width}
-      strokeDasharray={dash}
-      strokeLinecap="butt"
-      strokeLinejoin="round"
-      animatedProps={props}
-    />
-  );
-}
-
 /** Areas fade in over the later part of the draw-in. */
 function useAreaFade(progress: SharedValue<number>) {
   return useAnimatedProps(() => ({
@@ -818,6 +821,123 @@ function GradientArea({ progress, d, fill }: { progress: SharedValue<number>; d:
   return <AnimatedPath d={d} fill={fill} animatedProps={props} />;
 }
 
+/** Where a line drawn to `progress` (0 to 1 of its length) ends. */
+function tipAt(xs: number[], ys: number[], ls: number[], progress: number) {
+  'worklet';
+  const n = ls.length;
+  if (n < 2) return { x: xs[0], y: ys[0] };
+  const total = ls[n - 1];
+  const target = progress * total;
+  if (target >= total) return { x: xs[n - 1], y: ys[n - 1] };
+  let lo = 1;
+  let hi = n - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (ls[mid] < target) lo = mid + 1;
+    else hi = mid;
+  }
+  const a = ls[lo - 1];
+  const b = ls[lo];
+  const t = b > a ? Math.min(Math.max((target - a) / (b - a), 0), 1) : 1;
+  return { x: xs[lo - 1] + (xs[lo] - xs[lo - 1]) * t, y: ys[lo - 1] + (ys[lo] - ys[lo - 1]) * t };
+}
+
+/** Bleed around the comparison layer, so strokes at the plot edges aren't cut. */
+const REVEAL_BLEED = 6;
+
+/**
+ * Reference lines, revealed left to right in step with the main line's tip. A box that
+ * grows with the tip clips them, so dashed and dotted patterns stay intact while drawing.
+ */
+function ComparisonLayer({
+  geometry,
+  progress,
+  width,
+  height,
+  lines,
+}: {
+  geometry: Geometry;
+  progress: SharedValue<number>;
+  width: number;
+  height: number;
+  lines: { d: string; color: string; width: number; dasharray: string | undefined; cap: 'butt' | 'round' }[];
+}) {
+  const { xs, ys, ls } = geometry;
+  const style = useAnimatedStyle(() => {
+    const p = progress.get();
+    const x = p >= 1 ? width : tipAt(xs, ys, ls, p).x;
+    return { width: p <= 0 ? 0 : x + REVEAL_BLEED };
+  });
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        { position: 'absolute', left: -REVEAL_BLEED, top: -REVEAL_BLEED, height: height + REVEAL_BLEED * 2, overflow: 'hidden' },
+        style,
+      ]}
+    >
+      <Svg width={width + REVEAL_BLEED * 2} height={height + REVEAL_BLEED * 2}>
+        <G transform={`translate(${REVEAL_BLEED} ${REVEAL_BLEED})`}>
+          {lines.map((l, i) => (
+            <Path
+              key={i}
+              d={l.d}
+              fill="none"
+              stroke={l.color}
+              strokeWidth={l.width}
+              strokeDasharray={l.dasharray}
+              strokeLinecap={l.cap}
+              strokeLinejoin="round"
+            />
+          ))}
+        </G>
+      </Svg>
+    </Animated.View>
+  );
+}
+
+export type LineChartSwatchProps = {
+  /** Line color. Default `color10`. */
+  color?: Color;
+  /** Line width in px. Default `1.5`. */
+  strokeWidth?: number;
+  /** Same styles as a comparison line. Default `'dashed'`. */
+  dash?: LineChartDash;
+  /** Default 18. */
+  width?: number;
+  /** Default 8. */
+  height?: number;
+};
+
+/** A short line sample for a legend, styled like a comparison line, e.g. next to "Nifty 50". */
+export function LineChartSwatch({
+  color = 'color10',
+  strokeWidth = 1.5,
+  dash = 'dashed',
+  width = 18,
+  height = 8,
+}: LineChartSwatchProps) {
+  const resolve = useColorResolver();
+  const { dasharray, cap } = dashStyle(dash, undefined, strokeWidth);
+  const inset = cap === 'round' ? strokeWidth / 2 : 0;
+  return (
+    <View aria-hidden width={width} height={height} flexShrink={0}>
+      <Svg width={width} height={height}>
+        <Line
+          x1={inset}
+          x2={width - inset}
+          y1={height / 2}
+          y2={height / 2}
+          stroke={resolve(color)}
+          strokeWidth={strokeWidth}
+          strokeDasharray={dasharray}
+          strokeLinecap={cap}
+        />
+      </Svg>
+    </View>
+  );
+}
+
 function TipDot({
   geometry,
   progress,
@@ -836,26 +956,9 @@ function TipDot({
   haloOpacity: number;
 }) {
   const { xs, ys, ls } = geometry;
-  const total = ls[ls.length - 1];
 
   // Where the drawn line currently ends: a binary search over the length samples.
-  const tip = useDerivedValue(() => {
-    const n = ls.length;
-    if (n < 2) return { x: xs[0], y: ys[0] };
-    const target = progress.get() * total;
-    if (target >= total) return { x: xs[n - 1], y: ys[n - 1] };
-    let lo = 1;
-    let hi = n - 1;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (ls[mid] < target) lo = mid + 1;
-      else hi = mid;
-    }
-    const a = ls[lo - 1];
-    const b = ls[lo];
-    const t = b > a ? Math.min(Math.max((target - a) / (b - a), 0), 1) : 1;
-    return { x: xs[lo - 1] + (xs[lo] - xs[lo - 1]) * t, y: ys[lo - 1] + (ys[lo] - ys[lo - 1]) * t };
-  });
+  const tip = useDerivedValue(() => tipAt(xs, ys, ls, progress.get()));
 
   const dotProps = useAnimatedProps(() => ({
     cx: tip.get().x,
@@ -924,3 +1027,6 @@ function Value({ color, font, dark, children }: LabelProps) {
     </Text>
   );
 }
+
+/** `LineChart.Swatch`: the same as `LineChartSwatch`. */
+LineChart.Swatch = LineChartSwatch;

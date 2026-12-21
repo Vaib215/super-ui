@@ -551,7 +551,7 @@ import { Goal, ShieldCheck, Sparkles } from '@tamagui/lucide-icons-2';
       'react-native-worklets',
     ],
     description:
-      'Line chart that draws in on the UI thread, then settles on a glowing end dot with a soft pulse. Dotted or gradient area, ringed start marker on a dashed baseline, dashed comparison lines on the same scale, start / end / axis labels, light and dark variants.',
+      'Line chart that draws in on the UI thread, then settles on a glowing end dot with a soft pulse. Dotted or gradient area, ringed start marker on a dashed baseline, dashed, dotted or solid comparison lines on the same scale that draw in with the line (LineChart.Swatch draws a matching legend sample), start / end / axis labels, light and dark variants.',
     example: `import { LineChart } from '@/components/v2/line-chart';
 
 <LineChart data={values} height={120} />
@@ -561,7 +561,10 @@ import { Goal, ShieldCheck, Sparkles } from '@tamagui/lucide-icons-2';
   height={172}
   baseline
   startDot
-  comparisons={[{ data: nifty, color: 'color11', label: 'Nifty 50' }]}
+  comparisons={[
+    { data: nifty, color: 'color11', strokeWidth: 1.4, dash: 'dashed', label: 'Nifty 50' },
+    { data: fd, color: 'color8', dash: 'dotted', label: 'Fixed deposit' },
+  ]}
   startLabel="Started with"
   startValue="₹1,00,000"
   endAxisLabel="3 years"

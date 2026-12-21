@@ -50,6 +50,11 @@ const BASKET = noisy([100000, 126000, 119000, 158000, 184000, 226000, 280000], 3
 const NIFTY = noisy([100000, 109000, 103000, 116000, 124000, 136000], 37, 9, 2200);
 const FD = Array.from({ length: 37 }, (_, i) => 100000 * Math.pow(1.21, i / 36));
 
+const LEGEND = [
+  { name: 'Nifty 50', value: '₹1,36,000', color: '#6B6B6B', width: 1.4, dash: 'dashed' as const },
+  { name: 'Fixed Deposit', value: '₹1,21,000', color: '#A8A8A8', width: 1.5, dash: 'dotted' as const },
+];
+
 export default function LineChartShowcase() {
   const origin =
     Platform.OS === 'web' && typeof window !== 'undefined'
@@ -105,7 +110,7 @@ export default function LineChartShowcase() {
 
           <ComponentPreview
             title="Figma match"
-            description="The performance card from the basket details screen: a Metric summary, then a 172px journey chart 16px below it. The basket line is drawn to scale against two dashed reference lines (comparisons) on a dashed baseline, with a ringed start dot, a static halo, a dotted area and STARTED WITH / ₹1,00,000 / 3 YEARS under the plot. Pass your Fraunces face and body font (left out here: this site loads neither)."
+            description="The performance card from the basket details screen: a Metric summary, then a 172px journey chart 16px below it. The basket line is drawn to scale against two dashed reference lines (comparisons) on a dashed baseline, with a ringed start dot. The comparison lines (dashed Nifty, dotted fixed deposit) draw in with the basket line, a static halo, a dotted area and STARTED WITH / ₹1,00,000 / 3 YEARS under the plot. Pass your Fraunces face and body font (left out here: this site loads neither)."
             code={`<Metric
   surface="plain"
   eyebrow
@@ -128,8 +133,8 @@ export default function LineChartShowcase() {
     startDot
     insets={{ top: 26 }}
     comparisons={[
-      { data: fixedDeposit, color: 'color8', label: 'Fixed deposit' },
-      { data: nifty, color: 'color11', strokeWidth: 1.4, label: 'Nifty 50' },
+      { data: nifty, color: '#6B6B6B', strokeWidth: 1.4, dash: 'dashed', label: 'Nifty 50' },
+      { data: fixedDeposit, color: '#A8A8A8', strokeWidth: 1.5, dash: 'dotted', label: 'Fixed deposit' },
     ]}
     startLabel="Started with"
     startValue="₹1,00,000"
@@ -137,7 +142,17 @@ export default function LineChartShowcase() {
     fontFamily="figtree"
     format={inr}
   />
-</Metric>`}
+</Metric>
+
+// Legend: LineChart.Swatch draws the same line style at 18×8.
+<Text marginTop={20} marginBottom={4} {...caption}>The same ₹1,00,000 in</Text>
+{[['Nifty 50', '₹1,36,000', '#6B6B6B', 1.4, 'dashed'], ['Fixed Deposit', '₹1,21,000', '#A8A8A8', 1.5, 'dotted']].map(([name, value, color, w, dash], i) => (
+  <XStack key={name} ai="center" gap={12} paddingVertical={12} borderTopWidth={i ? 1 : 0} borderColor="color3">
+    <LineChart.Swatch color={color} strokeWidth={w} dash={dash} />
+    <Text flex={1} fontSize={15} lineHeight="22px">{name}</Text>
+    <Text fontSize={15} lineHeight="22px" fontWeight="600">{value}</Text>
+  </XStack>
+))}`}
           >
             <Phone>
               <View backgroundColor="white1" paddingHorizontal={24} paddingVertical={24}>
@@ -165,8 +180,8 @@ export default function LineChartShowcase() {
                     startDot
                     insets={{ top: 26 }}
                     comparisons={[
-                      { data: FD, color: 'color8', label: 'Fixed deposit' },
-                      { data: NIFTY, color: 'color11', strokeWidth: 1.4, label: 'Nifty 50' },
+                      { data: NIFTY, color: '#6B6B6B', strokeWidth: 1.4, dash: 'dashed', label: 'Nifty 50' },
+                      { data: FD, color: '#A8A8A8', strokeWidth: 1.5, dash: 'dotted', label: 'Fixed deposit' },
                     ]}
                     startLabel="Started with"
                     startValue="₹1,00,000"
@@ -174,6 +189,29 @@ export default function LineChartShowcase() {
                     format={inr}
                   />
                 </Metric>
+                <Text
+                  marginTop={20}
+                  marginBottom={4}
+                  fontSize={10}
+                  lineHeight="14px"
+                  fontWeight="600"
+                  letterSpacing={0.8}
+                  textTransform="uppercase"
+                  color="color10"
+                >
+                  The same ₹1,00,000 in
+                </Text>
+                {LEGEND.map((l, i) => (
+                  <XStack key={l.name} ai="center" gap={12} paddingVertical={12} borderTopWidth={i ? 1 : 0} borderColor="color3">
+                    <LineChart.Swatch color={l.color} strokeWidth={l.width} dash={l.dash} />
+                    <Text flex={1} fontSize={15} lineHeight="22px" color="color12">
+                      {l.name}
+                    </Text>
+                    <Text fontSize={15} lineHeight="22px" fontWeight="600" color="color12">
+                      {l.value}
+                    </Text>
+                  </XStack>
+                ))}
               </View>
             </Phone>
           </ComponentPreview>
