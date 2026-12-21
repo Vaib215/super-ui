@@ -27,8 +27,9 @@ export default function OtpInputShowcase() {
             Otp Input
           </Text>
           <Text fontSize={15} color="color10">
-            A row of boxes for one-time codes, with a blinking caret, paste and SMS autofill,
-            verifying, error and success states, and a resend countdown.
+            A row of boxes for one-time codes and PINs, with a blinking caret, paste and SMS
+            autofill, a masked PIN mode, verifying, error and success states, a resend countdown and
+            a link line.
           </Text>
         </YStack>
 
@@ -81,6 +82,83 @@ const numpad = useNumpad({
 </Numpad.Dock>`}
           >
             <CodeScreen />
+          </ComponentPreview>
+
+          <ComponentPreview
+            title="Masked PIN"
+            description="mask (or secureTextEntry) shows a solid dot in each filled box, or a character you pass (mask=&quot;*&quot;). Filled boxes get a dark 1.5px border, empty ones a light grey border, and the focused box turns dark with the caret. The hidden input becomes a password field, so screen readers hear bullets, never the digits, and the default label says PIN. OtpInput.Message with spinner={false} gives the plain grey status line; OtpInput.Link is the underlined link line."
+            code={`<OtpInput length={4} mask value={pin} status="verifying" cellWidth={52} cellHeight={52} cellGap={14}>
+  <OtpInput.Message spinner={false} fontSize={13}>Confirming…</OtpInput.Message>
+</OtpInput>
+
+<OtpInput length={4} mask cellWidth={52} cellHeight={52} cellGap={14}>
+  <OtpInput.Link onPress={resetPin}>Forgot PIN? reset it in the app</OtpInput.Link>
+</OtpInput>
+
+<OtpInput length={4} mask="*" defaultValue="12" cellWidth={52} cellHeight={52} cellGap={14} />`}
+          >
+            <YStack gap="6" ai="center">
+              <OtpInput
+                length={4}
+                mask
+                value="4827"
+                status="verifying"
+                cellWidth={52}
+                cellHeight={52}
+                cellGap={14}
+              >
+                <OtpInput.Message spinner={false} fontSize={13}>
+                  Confirming…
+                </OtpInput.Message>
+              </OtpInput>
+              <OtpInput length={4} mask cellWidth={52} cellHeight={52} cellGap={14}>
+                <OtpInput.Link onPress={() => {}}>Forgot PIN? reset it in the app</OtpInput.Link>
+              </OtpInput>
+              <OtpInput length={4} mask="*" defaultValue="12" cellWidth={52} cellHeight={52} cellGap={14} />
+            </YStack>
+          </ComponentPreview>
+
+          <ComponentPreview
+            title="PIN screen with the numpad"
+            description="A 4-digit masked PIN driven by the Numpad. Try 1234; anything else shakes and clears. While checking, the line under the boxes reads Confirming…; when idle it is a link."
+            code={`const [status, setStatus] = useState<OtpStatus>('idle');
+const numpad = useNumpad({
+  maxLength: 4,
+  defaultVisible: true,
+  onValueChange: () => setStatus('idle'),
+  onComplete: async (pin) => {
+    setStatus('verifying');
+    if (await checkPin(pin)) setStatus('success');
+    else {
+      setStatus('error');
+      numpad.clear();
+    }
+  },
+});
+
+<OtpInput
+  {...numpad.inputProps}
+  length={4}
+  mask
+  status={status}
+  cellWidth={52}
+  cellHeight={56}
+  cellGap={14}
+  cellRadius={8}
+>
+  {status === 'verifying' ? (
+    <OtpInput.Message spinner={false} fontSize={13}>Confirming…</OtpInput.Message>
+  ) : status === 'error' ? (
+    <OtpInput.Message>wrong PIN, try again</OtpInput.Message>
+  ) : (
+    <OtpInput.Link onPress={resetPin}>Forgot PIN? reset it in the app</OtpInput.Link>
+  )}
+</OtpInput>
+<Numpad.Dock>
+  <Numpad numpad={numpad} disabled={status === 'verifying'} />
+</Numpad.Dock>`}
+          >
+            <PinScreen />
           </ComponentPreview>
 
           <ComponentPreview
@@ -239,6 +317,101 @@ function CodeScreen() {
         <XStack jc="center" marginTop={16}>
           <Button size="small" variant="secondary" onPress={numpad.clear}>
             start over
+          </Button>
+        </XStack>
+      ) : null}
+      <View flex={1} />
+      <Numpad.Dock safeArea={false}>
+        <Numpad
+          numpad={numpad}
+          safeArea={false}
+          paddingBottom={34}
+          disabled={status === 'verifying' || status === 'success'}
+        />
+      </Numpad.Dock>
+    </Frame>
+  );
+}
+
+function PinScreen() {
+  const [status, setStatus] = useState<OtpStatus>('idle');
+  const [reset, setReset] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const numpad = useNumpad({
+    maxLength: 4,
+    defaultVisible: true,
+    hideOnBlur: false,
+    onValueChange: (v) => {
+      if (v.length > 0) setStatus('idle');
+    },
+    onComplete: (pin) => {
+      setStatus('verifying');
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => {
+        if (pin === '1234') {
+          setStatus('success');
+        } else {
+          setStatus('error');
+          numpad.clear();
+        }
+      }, 1200);
+    },
+  });
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  return (
+    <Frame>
+      <Text
+        marginTop={40}
+        fontFamily="PT Serif Bold"
+        fontSize={28}
+        lineHeight="34px"
+        letterSpacing={-0.6}
+        color="color12"
+        textAlign="center"
+      >
+        enter your PIN
+      </Text>
+      <Text marginTop={8} fontSize={15} lineHeight="20px" color="color11" textAlign="center">
+        to unlock your account
+      </Text>
+      <OtpInput
+        {...numpad.inputProps}
+        length={4}
+        mask
+        status={status}
+        cellWidth={52}
+        cellHeight={56}
+        cellGap={14}
+        cellRadius={8}
+        marginTop={28}
+        paddingHorizontal={16}
+      >
+        {status === 'verifying' ? (
+          <OtpInput.Message spinner={false} fontSize={13}>
+            Confirming…
+          </OtpInput.Message>
+        ) : status === 'error' ? (
+          <OtpInput.Message>wrong PIN, try again</OtpInput.Message>
+        ) : status === 'success' ? (
+          <OtpInput.Message>unlocked</OtpInput.Message>
+        ) : (
+          <OtpInput.Link onPress={() => setReset(true)}>
+            {reset ? 'reset link sent to your email' : 'Forgot PIN? reset it in the app'}
+          </OtpInput.Link>
+        )}
+      </OtpInput>
+      {status === 'success' ? (
+        <XStack jc="center" marginTop={16}>
+          <Button
+            size="small"
+            variant="secondary"
+            onPress={() => {
+              numpad.clear();
+              setStatus('idle');
+            }}
+          >
+            lock again
           </Button>
         </XStack>
       ) : null}

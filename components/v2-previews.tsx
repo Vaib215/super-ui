@@ -26,8 +26,54 @@ import { Spinner } from '@/components/v2/spinner';
 import { StatStrip } from '@/components/v2/stat-strip';
 import { SuccessCheck } from '@/components/v2/success-check';
 import { TextLink } from '@/components/v2/text-link';
+import { Metric } from '@/components/v2/metric';
+import { PlanCard } from '@/components/v2/plan-card';
+import { TargetProgress } from '@/components/v2/target-progress';
+import { HeroHeader } from '@/components/v2/hero-header';
+import { Sheet } from '@/components/v2/sheet';
+import { VideoSheet } from '@/components/v2/video-sheet';
+import { Play as VideoSheetPlay, Ticket as HeroTicket } from '@tamagui/lucide-icons-2';
+import { DetailList } from '@/components/v2/detail-list';
+import { IconList } from '@/components/v2/icon-list';
+import { ListGroup } from '@/components/v2/list-group';
+import { Callout } from '@/components/v2/callout';
+import { MediaCard } from '@/components/v2/media-card';
+import { ProfileHeader } from '@/components/v2/profile-header';
+import { Shake } from '@/components/v2/shake';
+import { LineChart as V2LineChart } from '@/components/v2/line-chart';
+import { ProgressRing } from '@/components/v2/progress-ring';
+import { RangeTrack } from '@/components/v2/range-track';
+import { AmountInput } from '@/components/v2/amount-input';
+import { SegmentedControl } from '@/components/v2/segmented-control';
+import { TabBar, type TabBarItem } from '@/components/v2/tab-bar';
+import { House as TabBarHouse, List as TabBarList, UserRound as TabBarUser } from '@tamagui/lucide-icons-2';
+import { Gift as ShakeGift, Pause as CalloutPause, Play as CalloutPlay } from '@tamagui/lucide-icons-2';
+import Svg, { Defs as MediaDefs, LinearGradient as MediaGradient, Path as MediaPath, Rect as MediaRect, Stop as MediaStop } from 'react-native-svg';
+import {
+  ArrowUpRight as IconListArrow,
+  Landmark as ListGroupLandmark,
+  ShieldCheck as IconListShield,
+  User as ListGroupUser,
+  Wallet as ListGroupWallet,
+  Zap as IconListZap,
+} from '@tamagui/lucide-icons-2';
 
 const noop = () => {};
+
+const TAB_BAR_ITEMS: TabBarItem[] = [
+  { value: 'home', label: 'Home', icon: TabBarHouse },
+  { value: 'orders', label: 'Orders', icon: TabBarList, badge: 2 },
+  { value: 'account', label: 'Account', icon: TabBarUser },
+];
+
+function TabBarPreview() {
+  const [tab, setTab] = useState('home');
+  return (
+    <YStack width="100%" borderRadius={10} overflow="hidden" backgroundColor="color2" paddingTop={48}>
+      <TabBar items={TAB_BAR_ITEMS} value={tab} onValueChange={setTab} safeArea={false} bottomInset={12} />
+    </YStack>
+  );
+}
 
 /** Grid items for every v2 component that has a preview, linking under `basePath`. */
 export function v2PreviewItems(basePath: '/' | '/v2/'): PreviewItem[] {
@@ -40,6 +86,10 @@ export function v2PreviewItems(basePath: '/' | '/v2/'): PreviewItem[] {
   });
 }
 const dollars = (v: number) => `$${(v / 1000).toFixed(v % 1000 ? 1 : 0)}K`;
+const LINE_PREVIEW = [
+  24, 27, 25, 30, 29, 33, 31, 36, 34, 30, 27, 29, 26, 31, 35, 39, 37, 42, 46, 44, 49, 53, 51, 56, 60, 58, 63,
+  62, 66,
+];
 
 /** Compact, live previews of every v2 component for the home grid. Keyed by registry slug. */
 /** Previews laid out at a fixed width and scaled to fit the card. */
@@ -50,10 +100,164 @@ const DESIGN_WIDTH: Partial<Record<string, number>> = {
   'scenario-chart': 300,
   'projection-chart': 300,
   'card-selector': 320,
+  'line-chart': 300,
+  'range-track': 320,
+  'detail-list': 300,
+  'icon-list': 300,
+  'list-group': 300,
+  'profile-header': 320,
+  callout: 320,
+  'media-card': 320,
+  'segmented-control': 340,
+  'amount-input': 360,
+  'tab-bar': 340,
+  'plan-card': 340,
+  'target-progress': 320,
+  metric: 320,
 };
 
 export const V2_PREVIEWS: Partial<Record<string, () => ReactElement>> = {
+  'segmented-control': () => (
+    <YStack gap="4" width="100%">
+      <SegmentedControl
+        aria-label="Period"
+        defaultValue="week"
+        options={[
+          { value: 'day', label: 'Day' },
+          { value: 'week', label: 'Week' },
+          { value: 'month', label: 'Month' },
+        ]}
+      />
+      <SegmentedControl
+        variant="pills"
+        aria-label="Documents"
+        defaultValue="terms"
+        options={[
+          { value: 'terms', label: 'Terms & MITC' },
+          { value: 'charges', label: 'Charges' },
+          { value: 'risk', label: 'Risk' },
+        ]}
+      />
+    </YStack>
+  ),
+  'amount-input': () => (
+    <AmountInput
+      defaultValue={25000}
+      presets={[10000, 25000, 50000, 100000]}
+      presetLabel={(_, formatted) => `+${formatted}`}
+      accessibilityLabel="Amount to add"
+    />
+  ),
+  'tab-bar': () => <TabBarPreview />,
   carousel: () => <CarouselPreview />,
+  sheet: () => (
+    <View width="100%" maxWidth={280} paddingTop={14} borderRadius={10} overflow="hidden" backgroundColor="rgba(0,0,0,0.35)">
+      <Sheet presentation="inline">
+        <Sheet.Header paddingTop={4} paddingBottom={10} gap={4}>
+          <Sheet.Title fontSize={19} lineHeight="24px">
+            pause everything?
+          </Sheet.Title>
+          <Sheet.Description fontSize={12} lineHeight="16px">
+            resume anytime with one tap.
+          </Sheet.Description>
+        </Sheet.Header>
+        <Sheet.Footer paddingTop={2} paddingBottom={4} gap={0}>
+          <Button size="sm" borderRadius={6} onPress={noop}>
+            Pause
+          </Button>
+          <Button size="sm" variant="ghost" onPress={noop}>
+            Keep going
+          </Button>
+        </Sheet.Footer>
+      </Sheet>
+    </View>
+  ),
+  'video-sheet': () => (
+    <View width="100%" maxWidth={260} paddingTop={10} borderRadius={10} overflow="hidden" backgroundColor="rgba(0,0,0,0.35)">
+      <VideoSheet
+        presentation="inline"
+        source={null}
+        preload={false}
+        aspectRatio={2.4}
+        hideButton
+        poster={
+          <View flex={1} backgroundColor="#1d1f24" ai="center" jc="center">
+            <VideoSheetPlay size={20} color="white" fill="white" />
+          </View>
+        }
+        title="see how your plan works"
+        titleProps={{ fontSize: 17, lineHeight: '22px' }}
+        caption="Registered research provider"
+      />
+    </View>
+  ),
+  'hero-header': () => (
+    <HeroHeader
+      width="100%"
+      maxWidth={300}
+      backgroundColor="transparent"
+      contentOffset={0}
+      illustration={
+        <View width={56} height={56} borderRadius={28} backgroundColor="yellow3" ai="center" jc="center">
+          <HeroTicket size={28} color="yellow10" strokeWidth={1.5} />
+        </View>
+      }
+      eyebrow="1 friend = 1 free month"
+      eyebrowColor="blue10"
+      title={'refer a friend, get\n1 month free'}
+      titleSize={22}
+    />
+  ),
+  'line-chart': () => (
+    <View width="100%" maxWidth={300}>
+      <V2LineChart data={LINE_PREVIEW} height={120} />
+    </View>
+  ),
+  'progress-ring': () => (
+    <XStack gap="4" ai="center">
+      <View borderRadius={14} padding={12} backgroundColor="#141D52">
+        <ProgressRing variant="dark" total={13} value={3} caption="Counted" segmentColors={{ 12: '#D9A531' }} size={92} />
+      </View>
+      <ProgressRing segmented={false} total={10} value={7} caption="complete" size={92} />
+    </XStack>
+  ),
+  'range-track': () => (
+    <RangeTrack
+      width="100%"
+      maxWidth={320}
+      start={{ label: 'Entry', value: '₹142.40', caption: 'Bought 75 · 11:42 am' }}
+      end={{ label: 'Exit', value: 'Live', caption: 'Waiting for ₹165' }}
+    />
+  ),
+  'profile-header': () => (
+    <YStack gap="5" width="100%">
+      <ProfileHeader name="Asha Mehta" verified subtitle="ID verified" subtitleIcon={ShieldCheck} onActionPress={noop} />
+      <ProfileHeader name="Rohan Iyer" size="sm" subtitle="Member since 2021" />
+    </YStack>
+  ),
+  callout: () => (
+    <YStack gap="3" width="100%">
+      <Callout layout="banner" tone="warning" icon={CalloutPause} description="Investing is paused." action={{ label: 'Resume', icon: CalloutPlay, onPress: noop }} />
+      <Callout layout="row" icon={ShieldCheck} value="₹1,305">
+        Most you can lose
+      </Callout>
+    </YStack>
+  ),
+  'media-card': () => (
+    <MediaCard
+      title="watch strategy video"
+      subtitle="How the ₹25K portfolio invests"
+      thumbnail={<MediaThumb />}
+      onPress={noop}
+    />
+  ),
+  shake: () => (
+    <Shake interval={1600} style={{ alignSelf: 'center' }}>
+      <View width={72} height={72} borderRadius={20} backgroundColor="#1b2240" ai="center" jc="center">
+        <ShakeGift size={36} color="#f6a53a" />
+      </View>
+    </Shake>
+  ),
   button: () => (
     <YStack gap="2" width="100%" maxWidth={240}>
       <Button onPress={noop}>next</Button>
@@ -67,9 +271,14 @@ export const V2_PREVIEWS: Partial<Record<string, () => ReactElement>> = {
       <Chip icon={Clock}>
         <Chip.Strong>1 min</Chip.Strong> to finish
       </Chip>
-      <Chip size="sm" variant="outline" dot>
-        your style · moderate
-      </Chip>
+      <XStack gap="2" ai="center">
+        <Chip size="sm" variant="outline" dot>
+          your style · moderate
+        </Chip>
+        <Chip size="sm" tone="positive" dot pulse>
+          Live
+        </Chip>
+      </XStack>
     </YStack>
   ),
   'nav-header': () => (
@@ -192,6 +401,78 @@ export const V2_PREVIEWS: Partial<Record<string, () => ReactElement>> = {
       ]}
     />
   ),
+  'detail-list': () => (
+    <DetailList width={300}>
+      <DetailList.Item label="Amount" value="₹1,00,000" />
+      <DetailList.Item label="Client ID" value="2468753197" />
+      <DetailList.Item
+        label="Auto-invest"
+        value={
+          <Chip size="sm" dot height={24} paddingHorizontal={10} backgroundColor="blue3" color="blue10">
+            Enabled
+          </Chip>
+        }
+      />
+    </DetailList>
+  ),
+  'icon-list': () => (
+    <IconList width={300} heading="You agree that" itemGap={14}>
+      <IconList.Item icon={IconListArrow}>Returns aren't guaranteed. you can lose money.</IconList.Item>
+      <IconList.Item icon={IconListZap}>Orders are placed in your account automatically.</IconList.Item>
+      <IconList.Item icon={IconListShield}>Your money never leaves your own account.</IconList.Item>
+    </IconList>
+  ),
+  'list-group': () => (
+    <ListGroup width={300} title="Account">
+      <ListGroup.Item leading={ListGroupUser} title="Personal details" onPress={noop} />
+      <ListGroup.Item
+        leading={ListGroupLandmark}
+        title="Bank account"
+        value="Connected"
+        valueTone="muted"
+        onPress={noop}
+      />
+      <ListGroup.Item leading={ListGroupWallet} title="Add money" onPress={noop} />
+    </ListGroup>
+  ),
+  'plan-card': () => (
+    <PlanCard
+      width={340}
+      recommended
+      title="₹10L"
+      caption="3 strategies"
+      stats={[
+        { label: 'Avg. Yearly Returns', value: '₹12,00,000', tone: 'positive' },
+        { label: 'Annual XIRR', value: '120%', tone: 'positive' },
+        { label: 'Max Drawdown', value: '-12%', tone: 'negative' },
+      ]}
+      meta="5,332 active investors"
+      onSelect={noop}
+      onDetails={noop}
+    />
+  ),
+  'target-progress': () => (
+    <TargetProgress
+      width={320}
+      target={200000}
+      current={120000}
+      targetLabel="You picked"
+      currentLabel="In your account"
+      remainingLabel="Add to continue"
+    />
+  ),
+  metric: () => (
+    <Metric
+      width={320}
+      title="NIFTY 24,500 CE"
+      subtitle="Options · NSE · 75 qty"
+      trailing={<Metric.Tag>BUY</Metric.Tag>}
+      label="Profit so far"
+      value={1240}
+      signed
+      change="+11.6%"
+    />
+  ),
 };
 
 function PhoneInputPreview() {
@@ -271,5 +552,21 @@ function CarouselPreview() {
         <Carousel.Dots />
       </XStack>
     </Carousel>
+  );
+}
+
+/** Generated video still for the media-card preview. */
+function MediaThumb() {
+  return (
+    <Svg width="100%" height="100%" viewBox="0 0 84 52" preserveAspectRatio="xMidYMid slice">
+      <MediaDefs>
+        <MediaGradient id="media-preview-bg" x1="0" y1="0" x2="1" y2="1">
+          <MediaStop offset="0" stopColor="#3a3127" />
+          <MediaStop offset="1" stopColor="#1b1d22" />
+        </MediaGradient>
+      </MediaDefs>
+      <MediaRect width="84" height="52" fill="url(#media-preview-bg)" />
+      <MediaPath d="M0 44 L14 38 L26 41 L40 30 L52 34 L66 22 L84 26" stroke="#c79a5b" strokeWidth={1.2} fill="none" />
+    </Svg>
   );
 }

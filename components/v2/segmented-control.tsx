@@ -1,0 +1,541 @@
+import * as Haptics from 'expo-haptics';
+import {
+  isValidElement,
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from 'react';
+import { Platform, ScrollView, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
+import Animated, {
+  interpolate,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
+import { Text, View, XStack, useTheme, useThemeName, type ColorTokens, type XStackProps } from 'tamagui';
+
+const isWeb = Platform.OS === 'web';
+// Native: each segment is one accessible element named by its label.
+const nativeGroup = isWeb ? null : { accessible: true };
+
+const THUMB_SPRING = { damping: 22, stiffness: 260, mass: 0.9 };
+
+export type SegmentedControlVariant = 'track' | 'pills';
+export type SegmentedControlSize = 'sm' | 'md' | 'lg';
+
+/** An icon component (e.g. from `@tamagui/lucide-icons-2`) or any element. */
+export type SegmentedControlIcon =
+  ComponentType<{ size?: number; color?: string; strokeWidth?: number }> | ReactNode;
+
+export type SegmentedControlOption<T extends string = string> = {
+  value: T;
+  /** Visible label. */
+  label: ReactNode;
+  /** Leading icon. */
+  icon?: SegmentedControlIcon;
+  disabled?: boolean;
+  /** Screen-reader name. Defaults to the label when it is a string. Required for icon-only options. */
+  accessibilityLabel?: string;
+  testID?: string;
+};
+
+const SIZES: Record<
+  SegmentedControlSize,
+  {
+    track: number;
+    pill: number;
+    pad: number;
+    fontSize: number;
+    lineHeight: string;
+    icon: number;
+    gap: number;
+    px: number;
+  }
+> = {
+  sm: {
+    track: 34,
+    pill: 28,
+    pad: 3,
+    fontSize: 13,
+    lineHeight: '18px',
+    icon: 14,
+    gap: 6,
+    px: 12,
+  },
+  md: {
+    track: 42,
+    pill: 32,
+    pad: 4,
+    fontSize: 14,
+    lineHeight: '20px',
+    icon: 16,
+    gap: 8,
+    px: 14,
+  },
+  lg: {
+    track: 50,
+    pill: 40,
+    pad: 4,
+    fontSize: 16,
+    lineHeight: '22px',
+    icon: 18,
+    gap: 8,
+    px: 18,
+  },
+};
+
+export type SegmentedControlProps<T extends string = string> = Omit<XStackProps, 'children'> & {
+  options: readonly SegmentedControlOption<T>[];
+  /** Controlled value. Pair with `onValueChange`. */
+  value?: T;
+  /** Uncontrolled starting value. Defaults to the first enabled option. */
+  defaultValue?: T;
+  onValueChange?: (value: T) => void;
+  /**
+   * `track`: segments inside a grey pill with a white thumb that slides to the selection.
+   * `pills`: separate pills; the selected one is solid. Default `track`.
+   */
+  variant?: SegmentedControlVariant;
+  size?: SegmentedControlSize;
+  /**
+   * Stretch to the container with equal-width segments, or hug the labels.
+   * Defaults to `true` for `track`, `false` for `pills`.
+   */
+  fullWidth?: boolean;
+  /** Pills only: scroll sideways when the pills overflow. Default `true`. */
+  scrollable?: boolean;
+  /** `tabs` (tablist / tab, for switching views) or `radio` (radiogroup / radio, for a setting). Default `tabs`. */
+  semantics?: 'tabs' | 'radio';
+  /** Selection tick on iOS and Android. Default `true`. */
+  haptics?: boolean;
+  /** Disable every option. */
+  disabled?: boolean;
+  /** Names the group for screen readers. */
+  'aria-label'?: string;
+  /** Track: groove color. Pills: unselected pill color. */
+  trackColor?: ColorTokens;
+  /** Track: thumb color. Pills: selected pill color. */
+  thumbColor?: ColorTokens;
+  activeTextColor?: ColorTokens;
+  inactiveTextColor?: ColorTokens;
+};
+
+type Layout = { x: number; w: number };
+
+function SegmentedControlInner<T extends string>({
+  options,
+  value,
+  defaultValue,
+  onValueChange,
+  variant = 'track',
+  size = 'md',
+  fullWidth,
+  scrollable = true,
+  semantics = 'tabs',
+  haptics = true,
+  disabled = false,
+  trackColor,
+  thumbColor,
+  activeTextColor,
+  inactiveTextColor,
+  'aria-label': ariaLabel,
+  ...rest
+}: SegmentedControlProps<T>) {
+  const dark = useThemeName().startsWith('dark');
+  const reducedMotion = useReducedMotion();
+  const pills = variant === 'pills';
+  const stretch = fullWidth ?? !pills;
+  const sizing = SIZES[size];
+
+  const firstEnabled = options.find((o) => !o.disabled)?.value;
+  const [inner, setInner] = useState<T | undefined>(defaultValue ?? firstEnabled);
+  const controlled = value !== undefined;
+  const selected = controlled ? value : inner;
+  const selectedIndex = options.findIndex((o) => o.value === selected);
+
+  const colors = useMemo<SegmentColors>(
+    () =>
+      pills
+        ? {
+            track: trackColor ?? 'color3',
+            thumb: thumbColor ?? 'color12',
+            active: activeTextColor ?? (dark ? 'color1' : 'white1'),
+            inactive: inactiveTextColor ?? 'color12',
+          }
+        : {
+            track: trackColor ?? 'color3',
+            thumb: thumbColor ?? (dark ? 'color6' : 'white1'),
+            active: activeTextColor ?? 'color12',
+            inactive: inactiveTextColor ?? 'color11',
+          },
+    [pills, dark, trackColor, thumbColor, activeTextColor, inactiveTextColor],
+  );
+
+  // Newest props for the stable handlers below, so memoized segments don't re-render.
+  const live = useRef({
+    options,
+    selected,
+    controlled,
+    onValueChange,
+    haptics,
+    disabled,
+  });
+  useEffect(() => {
+    live.current = {
+      options,
+      selected,
+      controlled,
+      onValueChange,
+      haptics,
+      disabled,
+    };
+  });
+
+  const nodes = useRef(new Map<string, any>());
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const layoutsRef = useRef<Layout[]>([]);
+
+  const select = useCallback((v: T) => {
+    const l = live.current;
+    if (l.disabled || v === l.selected) return;
+    const option = l.options.find((o) => o.value === v);
+    if (!option || option.disabled) return;
+    if (!l.controlled) setInner(v);
+    l.onValueChange?.(v);
+    if (l.haptics && !isWeb) void Haptics.selectionAsync();
+  }, []);
+
+  const move = useCallback(
+    (from: T, key: string) => {
+      const l = live.current;
+      const enabled = l.disabled ? [] : l.options.filter((o) => !o.disabled);
+      if (enabled.length === 0) return false;
+      const i = enabled.findIndex((o) => o.value === from);
+      const last = enabled.length - 1;
+      let to: number;
+      if (key === 'ArrowRight' || key === 'ArrowDown') to = i >= last ? 0 : i + 1;
+      else if (key === 'ArrowLeft' || key === 'ArrowUp') to = i <= 0 ? last : i - 1;
+      else if (key === 'Home') to = 0;
+      else if (key === 'End') to = last;
+      else return false;
+      const target = enabled[to].value;
+      nodes.current.get(target)?.focus?.();
+      // Selection follows focus, like native segmented controls.
+      select(target);
+      return true;
+    },
+    [select],
+  );
+
+  const setNode = useCallback((v: string, node: any) => {
+    if (node) nodes.current.set(v, node);
+    else nodes.current.delete(v);
+  }, []);
+
+  // ── Sliding thumb (track) ──
+  // Segment positions live in a shared value; the thumb interpolates between them on the UI thread.
+  const count = options.length;
+  const xs = useSharedValue<number[]>([]);
+  const ws = useSharedValue<number[]>([]);
+  const progress = useSharedValue(Math.max(0, selectedIndex));
+  const mounted = useRef(false);
+
+  useEffect(() => {
+    if (selectedIndex < 0) return;
+    if (!mounted.current || reducedMotion) progress.set(selectedIndex);
+    else progress.set(withSpring(selectedIndex, THUMB_SPRING));
+    mounted.current = true;
+  }, [selectedIndex, reducedMotion, progress]);
+
+  const onSegmentLayout = useCallback(
+    (index: number, e: LayoutChangeEvent) => {
+      const { x, width } = e.nativeEvent.layout;
+      layoutsRef.current[index] = { x, w: width };
+      const nextX = xs.get().slice(0, count);
+      const nextW = ws.get().slice(0, count);
+      nextX[index] = x;
+      nextW[index] = width;
+      xs.set(nextX);
+      ws.set(nextW);
+    },
+    [xs, ws, count],
+  );
+
+  const thumbStyle = useAnimatedStyle(() => {
+    const x = xs.get();
+    const w = ws.get();
+    const n = x.length;
+    // Wait until every segment has reported its layout.
+    let ready = n === count && n > 0;
+    for (let i = 0; ready && i < n; i++) if (w[i] === undefined) ready = false;
+    if (!ready) return { opacity: 0, width: 0, transform: [{ translateX: 0 }] };
+    const input = Array.from({ length: n }, (_, i) => i);
+    const p = progress.get();
+    return {
+      opacity: 1,
+      width: n === 1 ? w[0] : interpolate(p, input, w),
+      transform: [{ translateX: n === 1 ? x[0] : interpolate(p, input, x) }],
+    };
+  });
+
+  // Pills: keep the selected pill in view.
+  useEffect(() => {
+    if (!pills || !scrollable || stretch || selectedIndex < 0) return;
+    const l = layoutsRef.current[selectedIndex];
+    if (l)
+      scrollRef.current?.scrollTo({
+        x: Math.max(0, l.x - 24),
+        animated: !reducedMotion,
+      });
+  }, [pills, scrollable, stretch, selectedIndex, reducedMotion]);
+
+  const enabledValues = disabled ? [] : options.filter((o) => !o.disabled).map((o) => o.value);
+  const tabStop = selected !== undefined && enabledValues.includes(selected) ? selected : enabledValues[0];
+
+  const segments = options.map((option, index) => (
+    <Segment
+      key={option.value}
+      index={index}
+      option={option}
+      selected={option.value === selected}
+      disabled={disabled || !!option.disabled}
+      tabbable={option.value === tabStop}
+      semantics={semantics}
+      pills={pills}
+      stretch={stretch}
+      sizing={sizing}
+      colors={colors}
+      reducedMotion={reducedMotion}
+      select={select}
+      move={move}
+      setNode={setNode}
+      onSegmentLayout={onSegmentLayout}
+    />
+  ));
+
+  const groupProps = {
+    role: semantics === 'tabs' ? 'tablist' : 'radiogroup',
+    'aria-label': ariaLabel,
+    'aria-disabled': disabled || undefined,
+    'aria-orientation': semantics === 'tabs' ? 'horizontal' : undefined,
+  } as const;
+
+  if (pills) {
+    if (scrollable && !stretch) {
+      return (
+        <XStack width="100%" {...groupProps} {...rest}>
+          <ScrollView
+            ref={scrollRef}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: 8, alignItems: 'center' }}
+          >
+            {segments}
+          </ScrollView>
+        </XStack>
+      );
+    }
+    return (
+      <XStack
+        gap={8}
+        ai="center"
+        width={stretch ? '100%' : undefined}
+        flexWrap={stretch ? undefined : 'wrap'}
+        {...groupProps}
+        {...rest}
+      >
+        {segments}
+      </XStack>
+    );
+  }
+
+  return (
+    <XStack
+      {...groupProps}
+      position="relative"
+      alignSelf={stretch ? 'stretch' : 'flex-start'}
+      width={stretch ? '100%' : undefined}
+      height={sizing.track}
+      padding={sizing.pad}
+      borderRadius={999}
+      backgroundColor={colors.track as ColorTokens}
+      opacity={disabled ? 0.5 : 1}
+      {...rest}
+    >
+      <Animated.View
+        aria-hidden
+        pointerEvents="none"
+        style={[
+          {
+            position: 'absolute',
+            top: sizing.pad,
+            bottom: sizing.pad,
+            left: 0,
+            borderRadius: 999,
+          },
+          thumbStyle,
+        ]}
+      >
+        <Thumb color={colors.thumb as ColorTokens} dark={dark} />
+      </Animated.View>
+      {segments}
+    </XStack>
+  );
+}
+
+function Thumb({ color, dark }: { color: ColorTokens; dark: boolean }) {
+  return (
+    <View
+      flex={1}
+      borderRadius={999}
+      backgroundColor={color}
+      boxShadow={
+        dark ? '0 1px 2px rgba(0,0,0,0.4)' : '0 1px 3px rgba(0,0,0,0.08), 0 1px 1px rgba(0,0,0,0.04)'
+      }
+    />
+  );
+}
+
+type SegmentColors = {
+  track: string;
+  thumb: string;
+  active: string;
+  inactive: string;
+};
+
+type SegmentProps = {
+  index: number;
+  option: SegmentedControlOption<any>;
+  selected: boolean;
+  disabled: boolean;
+  tabbable: boolean;
+  semantics: 'tabs' | 'radio';
+  pills: boolean;
+  stretch: boolean;
+  sizing: (typeof SIZES)[SegmentedControlSize];
+  colors: SegmentColors;
+  reducedMotion: boolean;
+  select: (v: any) => void;
+  move: (from: any, key: string) => boolean;
+  setNode: (v: string, node: any) => void;
+  onSegmentLayout: (index: number, e: LayoutChangeEvent) => void;
+};
+
+const Segment = memo(function Segment({
+  index,
+  option,
+  selected,
+  disabled,
+  tabbable,
+  semantics,
+  pills,
+  stretch,
+  sizing,
+  colors,
+  reducedMotion,
+  select,
+  move,
+  setNode,
+  onSegmentLayout,
+}: SegmentProps) {
+  const theme = useTheme();
+  const textColor = (selected ? colors.active : colors.inactive) as ColorTokens;
+  const label = option.accessibilityLabel ?? (typeof option.label === 'string' ? option.label : undefined);
+  const iconNode = option.icon
+    ? renderIcon(option.icon, sizing.icon, resolveColor(theme, selected ? colors.active : colors.inactive))
+    : null;
+  const pillBg = (selected ? colors.thumb : colors.track) as string;
+
+  return (
+    <XStack
+      ref={(node: any) => setNode(option.value, node)}
+      role={semantics === 'tabs' ? 'tab' : 'radio'}
+      aria-selected={semantics === 'tabs' ? selected : undefined}
+      aria-checked={semantics === 'radio' ? selected : undefined}
+      aria-disabled={disabled || undefined}
+      aria-label={label}
+      tabIndex={tabbable && !disabled ? 0 : -1}
+      {...nativeGroup}
+      testID={option.testID}
+      onLayout={(e: LayoutChangeEvent) => onSegmentLayout(index, e)}
+      onPress={disabled ? undefined : () => select(option.value)}
+      onKeyDown={(e: any) => {
+        if (disabled) return;
+        if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          select(option.value);
+        } else if (move(option.value, e.key)) {
+          e.preventDefault();
+        }
+      }}
+      {...(stretch ? { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 } : { flexShrink: 0 })}
+      height={pills ? sizing.pill : '100%'}
+      ai="center"
+      jc="center"
+      gap={6}
+      paddingHorizontal={sizing.px}
+      borderRadius={999}
+      backgroundColor={
+        pills
+          ? ((disabled || selected ? pillBg : `${pillBg} hover:color4 press:color5`) as ColorTokens)
+          : undefined
+      }
+      opacity={disabled ? 0.4 : pills ? undefined : ('press:0.7' as any)}
+      transition={reducedMotion ? undefined : 'quick'}
+      cursor={disabled ? 'not-allowed' : 'pointer'}
+      userSelect="none"
+      outlineStyle="focus-visible:solid"
+      outlineWidth="focus-visible:2px"
+      outlineColor="focus-visible:blue8"
+      outlineOffset={pills ? 2 : 0}
+    >
+      {iconNode ? <View aria-hidden>{iconNode}</View> : null}
+      {option.label != null && (
+        <Text
+          fontSize={sizing.fontSize}
+          lineHeight={sizing.lineHeight}
+          fontWeight={selected && !pills ? '500' : '400'}
+          color={textColor}
+          numberOfLines={1}
+          whiteSpace="nowrap"
+        >
+          {option.label}
+        </Text>
+      )}
+    </XStack>
+  );
+});
+
+function renderIcon(icon: SegmentedControlIcon, size: number, color: string) {
+  if (icon == null || icon === false) return null;
+  if (isValidElement(icon)) return icon;
+  if (typeof icon === 'function' || (typeof icon === 'object' && '$$typeof' in (icon as object))) {
+    const Icon = icon as ComponentType<{
+      size?: number;
+      color?: string;
+      strokeWidth?: number;
+    }>;
+    return <Icon size={size} color={color} strokeWidth={1.75} />;
+  }
+  return icon as ReactNode;
+}
+
+function resolveColor(theme: ReturnType<typeof useTheme>, color: string): string {
+  const key = color.startsWith('$') ? color.slice(1) : color;
+  const value = (theme as Record<string, { val?: unknown } | undefined>)[key]?.val;
+  return typeof value === 'string' ? value : color;
+}
+
+/**
+ * A row of mutually exclusive options. `track` slides a white thumb across a grey pill;
+ * `pills` lays out separate pills and scrolls sideways when they overflow.
+ */
+export const SegmentedControl = SegmentedControlInner as <T extends string = string>(
+  props: SegmentedControlProps<T>,
+) => ReturnType<typeof SegmentedControlInner>;

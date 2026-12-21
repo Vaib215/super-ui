@@ -1,2 +1,2 @@
-// Latest version of this page. `bun run new sheet` repoints it at v2.
-export { default } from '@/app/v1/sheet';
+// Latest version of this page.
+export { default } from '@/app/v2/sheet';

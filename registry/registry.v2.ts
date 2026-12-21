@@ -57,18 +57,22 @@ import { Button } from '@/components/v2/button';
     files: [{ path: 'components/v2/chip.tsx' }],
     dependencies: [
       'tamagui',
+      'react-native-reanimated',
       '@tamagui/lucide-icons-2',
     ],
     description:
-      'Rounded pill for status and metadata. Leading icon, colored dot or check circle, mixed-weight labels, subtle / outline / solid variants and three sizes. Becomes a button when given onPress.',
-    example: `import { Clock } from '@tamagui/lucide-icons-2';
+      'Rounded pill for status and metadata. Leading icon, image, colored dot (optionally pulsing) or check circle, mixed-weight labels, tinted tones, subtle / outline / solid variants, three sizes plus a compact uppercase tag, and a round icon-only form. Becomes a button when given onPress.',
+    example: `import { Bell, Clock } from '@tamagui/lucide-icons-2';
 import { Chip } from '@/components/v2/chip';
 
 <Chip check color="color12">you're in</Chip>
 <Chip size="lg" icon={Clock}>
   <Chip.Strong>1 min</Chip.Strong> to finish
 </Chip>
-<Chip size="sm" variant="outline" dot>your style · moderate</Chip>`,
+<Chip size="sm" variant="outline" dot>your style · moderate</Chip>
+<Chip size="sm" tone="positive" dot pulse>Live · 2 open</Chip>
+<Chip size="tag" tone="positive">Buy</Chip>
+<Chip variant="outline" icon={Bell} aria-label="Notifications" onPress={openInbox} />`,
   },
   'nav-header': {
     files: [{ path: 'components/v2/nav-header.tsx' }],
@@ -90,14 +94,16 @@ import { Chip } from '@/components/v2/chip';
       'tamagui',
     ],
     description:
-      'Small muted caption for consent lines and disclaimers, with inline bold links and " · " separated items.',
-    example: `import { FinePrint } from '@/components/v2/fine-print';
+      'Small muted caption for consent lines and disclaimers, with inline bold links, an optional leading icon and " · " separated items.',
+    example: `import { Lock } from '@tamagui/lucide-icons-2';
+import { FinePrint } from '@/components/v2/fine-print';
 
 <FinePrint>
   by continuing, you agree to our <FinePrint.Link onPress={openTerms}>terms</FinePrint.Link> &{' '}
   <FinePrint.Link onPress={openPrivacy}>privacy policy</FinePrint.Link>
 </FinePrint>
-<FinePrint items={['all prices include tax', 'ID 12345']} />`,
+<FinePrint items={['all prices include tax', 'ID 12345']} />
+<FinePrint icon={Lock}>Pausing doesn't move or withdraw your money</FinePrint>`,
   },
   'spinner': {
     files: [{ path: 'components/v2/spinner.tsx' }],
@@ -135,14 +141,23 @@ import { Chip } from '@/components/v2/chip';
       '@tamagui/lucide-icons-2',
     ],
     description:
-      'Single- or multi-select list of bordered rows with a radio or checkbox, optional description and trailing slot. Controlled or uncontrolled, radiogroup semantics, arrow-key navigation on web, animated selection.',
+      'Single- or multi-select list of bordered rows with a radio or checkbox, optional description and trailing slot, and accent / destructive tones that tint the selected row. OptionList.Checkbox is a standalone consent checkbox card. Controlled or uncontrolled, radiogroup semantics, arrow-key navigation on web, animated selection.',
     example: `import { OptionList } from '@/components/v2/option-list';
 
 <OptionList defaultValue="medium" onValueChange={setSize} aria-label="Size">
   <OptionList.Item value="small" title="small" description="less risk, less return" trailing={<Text>-2% to +8%</Text>} />
   <OptionList.Item value="medium" title="medium" description="medium risk, medium return" />
   <OptionList.Item value="big" title="big" description="high risk, high return" disabled />
-</OptionList>`,
+</OptionList>
+
+<OptionList tone="destructive" defaultValue="keep" aria-label="Open positions">
+  <OptionList.Item value="keep" title="Keep positions running" />
+  <OptionList.Item value="exit" title="Close positions now" />
+</OptionList>
+
+<OptionList.Checkbox checked={agreed} onCheckedChange={setAgreed}>
+  I agree to the terms, charges and the points above
+</OptionList.Checkbox>`,
   },
   'phone-input': {
     files: [{ path: 'components/v2/phone-input.tsx' }],
@@ -162,11 +177,19 @@ import { Chip } from '@/components/v2/chip';
       'react-native-reanimated',
     ],
     description:
-      'Row of code boxes with a blinking caret, paste and SMS autofill, and idle / verifying / error / success states (error shakes and turns red). Includes a resend countdown and a status line with a spinner.',
+      'Row of code boxes with a blinking caret, paste and SMS autofill, a masked PIN mode (dots, hidden from screen readers), and idle / verifying / error / success states (error shakes and turns red). Includes a resend countdown, a status line with a spinner and an underlined link line.',
     example: `import { OtpInput } from '@/components/v2/otp-input';
 
 <OtpInput status={status} onComplete={verify}>
   <OtpInput.Resend seconds={24} onResend={sendAgain} />
+</OtpInput>
+
+<OtpInput length={4} mask status={status} onComplete={checkPin}>
+  {status === 'verifying' ? (
+    <OtpInput.Message spinner={false}>Confirming…</OtpInput.Message>
+  ) : (
+    <OtpInput.Link onPress={resetPin}>Forgot PIN? reset it in the app</OtpInput.Link>
+  )}
 </OtpInput>`,
   },
   'numpad': {
@@ -312,13 +335,18 @@ const [selected, setSelected] = useState<string | null>(null);
       'react-native-svg',
     ],
     description:
-      'Vertical list of steps that tick off one by one: done steps pop a check, the active step spins, pending steps wait in grey. Drive it with current or per-step status, or let interval auto-advance it; regular and compact densities.',
+      'Vertical list of steps that tick off one by one: done steps pop a check, the active step spins, pending steps wait in grey. Drive it with current or per-step status, or let interval auto-advance it; regular and compact densities, plus a stepper variant with numbered markers, a connector line and descriptions.',
     example: `import { ProgressChecklist } from '@/components/v2/progress-checklist';
 
 <ProgressChecklist interval={1200} onComplete={() => setDone(true)}>
   <ProgressChecklist.Item>reading your answers</ProgressChecklist.Item>
   <ProgressChecklist.Item>matching options to your style</ProgressChecklist.Item>
   <ProgressChecklist.Item>checking 3 years of history</ProgressChecklist.Item>
+</ProgressChecklist>
+
+<ProgressChecklist variant="stepper" current={1}>
+  <ProgressChecklist.Item description="Send your link or code to a friend.">Share your invite</ProgressChecklist.Item>
+  <ProgressChecklist.Item description="They sign up and start their plan.">They join</ProgressChecklist.Item>
 </ProgressChecklist>`,
   },
   'card-selector': {
@@ -359,5 +387,412 @@ import { Goal, ShieldCheck, Sparkles } from '@tamagui/lucide-icons-2';
   activeDone={checked}
   complete={complete}
 />`,
+  },
+  'plan-card': {
+    files: [
+      { path: 'components/v2/plan-card.tsx' },
+      { path: 'components/v2/button.tsx' },
+      { path: 'components/v2/stat-strip.tsx' },
+      { path: 'components/v2/text-link.tsx' },
+    ],
+    dependencies: [
+      'tamagui',
+      'react-native-reanimated',
+      'react-native-svg',
+      '@tamagui/lucide-icons-2',
+    ],
+    description:
+      'Plan or amount option card: big title with a caption, a Select button, a stats row tinted by sign and a footer with meta text and a details link. A recommended state adds an accent border and a badge on the top edge; PlanCard.Group makes a radio group with arrow keys.',
+    example: `import { PlanCard } from '@/components/v2/plan-card';
+
+<PlanCard.Group value={amount} onValueChange={setAmount} aria-label="Starting amount">
+  <PlanCard
+    value="10l"
+    recommended
+    title="₹10L"
+    caption="3 strategies"
+    stats={[
+      { label: 'Avg. Yearly Returns', value: '₹12,00,000', tone: 'positive' },
+      { label: 'Annual XIRR', value: '120%', tone: 'positive' },
+      { label: 'Max Drawdown', value: '-12%', tone: 'negative' },
+    ]}
+    meta="5,332 active investors"
+    onDetails={openDetails}
+  />
+</PlanCard.Group>`,
+  },
+  'target-progress': {
+    files: [
+      { path: 'components/v2/target-progress.tsx' },
+      { path: 'components/v2/progress-bar.tsx' },
+    ],
+    dependencies: [
+      'tamagui',
+      'react-native-reanimated',
+      'react-native-worklets',
+      '@tamagui/lucide-icons-2',
+    ],
+    description:
+      'Grey card showing how far an amount is from a target: target and current rows, an animated bar with captions under both ends, and a bold total still needed. Rupee formatting with Indian grouping by default, a check once the target is met.',
+    example: `import { TargetProgress } from '@/components/v2/target-progress';
+
+<TargetProgress
+  target={200000}
+  current={120000}
+  targetLabel="You picked"
+  currentLabel="In your account"
+  remainingLabel="Add to continue"
+/>`,
+  },
+  'hero-header': {
+    files: [{ path: 'components/v2/hero-header.tsx' }, { path: 'components/v2/nav-header.tsx' }],
+    dependencies: [
+      'tamagui',
+      'expo-image',
+      'react-native-svg',
+      'react-native-safe-area-context',
+      '@tamagui/lucide-icons-2',
+    ],
+    description:
+      'Screen hero with a small uppercase eyebrow, large serif title and muted subtitle, over full-width artwork that fades into the page or under a centered illustration. Optional back button, trailing action and top safe-area inset.',
+    example: `import { HeroHeader } from '@/components/v2/hero-header';
+
+<HeroHeader
+  backdrop={require('./arch.png')}
+  onBack={router.back}
+  eyebrow="Growth plan"
+  title="₹25K Plan"
+  subtitle="A mix of 3 strategies backtested over the last 3 years"
+/>`,
+  },
+  'metric': {
+    files: [{ path: 'components/v2/metric.tsx' }],
+    dependencies: [
+      'tamagui',
+      'react-native-reanimated',
+      'react-native-worklets',
+      '@tamagui/lucide-icons-2',
+    ],
+    description:
+      'Key number display: small label, big value colored by sign and a change pill or inline delta. Optional header with a tag, value-over-label stats underneath, serif face, dark tone for hero backgrounds and a UI-thread count-up.',
+    example: `import { Metric } from '@/components/v2/metric';
+
+<Metric
+  title="NIFTY 24,500 CE"
+  subtitle="Options · NSE · 75 qty"
+  trailing={<Metric.Tag>BUY</Metric.Tag>}
+  label="Profit so far"
+  value={1240}
+  signed
+  change="+11.6%"
+/>`,
+  },
+  'line-chart': {
+    files: [{ path: 'components/v2/line-chart.tsx' }],
+    dependencies: [
+      'tamagui',
+      'react-native-reanimated',
+      'react-native-svg',
+      'react-native-worklets',
+    ],
+    description:
+      'Single-series line chart that draws in on the UI thread, then settles on a glowing end dot with a soft pulse. Dotted or gradient area, start marker with a baseline, start / end labels, light and dark variants.',
+    example: `import { LineChart } from '@/components/v2/line-chart';
+
+<LineChart data={values} height={120} />
+
+<LineChart
+  variant="dark"
+  data={balances}
+  baseline
+  startLabel="Started · 2 sep"
+  startValue="₹1,00,000"
+  endLabel="Now"
+  endValue="+₹4,820 · 4.82%"
+/>`,
+  },
+  'media-card': {
+    files: [{ path: 'components/v2/media-card.tsx' }],
+    dependencies: ['tamagui', 'expo-image', 'react-native-reanimated', 'react-native-svg'],
+    description:
+      'Pressable grey card with a serif title and subtitle beside a small thumbnail with a solid play button. Image source or any element as the thumbnail, swappable overlay icon, duration badge, and left or right placement.',
+    example: `import { MediaCard } from '@/components/v2/media-card';
+
+<MediaCard
+  title="watch the intro video"
+  subtitle="How your portfolio invests"
+  thumbnail={require('./video-still.jpg')}
+  duration="2:14"
+  onPress={openVideo}
+/>`,
+  },
+  'video-sheet': {
+    files: [
+      { path: 'components/v2/video-sheet.tsx' },
+      { path: 'components/v2/sheet.tsx' },
+      { path: 'components/v2/button.tsx' },
+    ],
+    dependencies: [
+      'tamagui',
+      'expo-video',
+      'expo-image',
+      '@tamagui/lucide-icons-2',
+      'react-native-reanimated',
+      'react-native-worklets',
+      'react-native-gesture-handler',
+      'react-native-keyboard-controller',
+      'react-native-safe-area-context',
+      'react-native-svg',
+    ],
+    description:
+      'Bottom sheet that plays a short video: rounded 16:9 player with a thin, seekable scrub bar, serif title, verified-style caption and a play / pause button. The player loads when the sheet opens, pauses as it closes and is released after.',
+    example: `import { VideoSheet } from '@/components/v2/video-sheet';
+
+<VideoSheet
+  open={open}
+  onOpenChange={setOpen}
+  source="https://example.com/explainer.mp4"
+  title="see how your plan works for you"
+  caption="Registered research provider"
+/>`,
+  },
+  'sheet': {
+    files: [{ path: 'components/v2/sheet.tsx' }],
+    dependencies: [
+      'tamagui',
+      'expo-image',
+      'react-native-reanimated',
+      'react-native-worklets',
+      'react-native-gesture-handler',
+      'react-native-keyboard-controller',
+      'react-native-safe-area-context',
+      'react-native-svg',
+    ],
+    description:
+      'Bottom sheet with a grab handle, serif title, scrollable body and pinned footer, plus an optional full-bleed hero that fades into the surface. Animates on the UI thread, drags down to dismiss, rises with the keyboard, traps focus on web, and renders inline for previews.',
+    example: `import { Sheet } from '@/components/v2/sheet';
+
+<Sheet open={open} onOpenChange={setOpen}>
+  <Sheet.Header>
+    <Sheet.Title>pause everything?</Sheet.Title>
+    <Sheet.Description>Plans stop placing new orders.</Sheet.Description>
+  </Sheet.Header>
+  <Sheet.Footer>
+    <Button onPress={pause}>Pause</Button>
+    <Button variant="ghost" onPress={() => setOpen(false)}>Keep going</Button>
+  </Sheet.Footer>
+</Sheet>`,
+  },
+  'detail-list': {
+    files: [{ path: 'components/v2/detail-list.tsx' }],
+    dependencies: ['tamagui'],
+    description:
+      'Label and value rows for summaries, receipts and profiles. Grey card, outlined or plain; inline or stacked layout; captions, tinted highlight rows, trailing Edit actions and a compact receipt density.',
+    example: `import { DetailList } from '@/components/v2/detail-list';
+
+<DetailList>
+  <DetailList.Item label="Amount" value="₹1,00,000" />
+  <DetailList.Item label="Client ID" value="2468753197" />
+</DetailList>
+
+<DetailList variant="outline">
+  <DetailList.Item highlight="success" label="Brokerage" caption="Zero on every order" value="₹0" />
+  <DetailList.Item label="Exchange charge" caption="0.00297% of order value" value="₹8.10" />
+</DetailList>`,
+  },
+  'icon-list': {
+    files: [{ path: 'components/v2/icon-list.tsx' }],
+    dependencies: ['tamagui', '@tamagui/lucide-icons-2'],
+    description:
+      'List of points led by an icon, number, check or dot, with wrapping text or a title and description. Plain or circled icons, an uppercase heading, inset dividers and two densities.',
+    example: `import { ArrowUpRight, Zap } from '@tamagui/lucide-icons-2';
+import { IconList } from '@/components/v2/icon-list';
+
+<IconList heading="You agree that">
+  <IconList.Item icon={ArrowUpRight}>Returns aren't guaranteed. you can lose money.</IconList.Item>
+  <IconList.Item icon={Zap}>Orders are placed in your account automatically.</IconList.Item>
+</IconList>
+
+<IconList marker="number">
+  <IconList.Item>You choose whether to act on our research.</IconList.Item>
+  <IconList.Item>You can stop the service anytime.</IconList.Item>
+</IconList>`,
+  },
+  'segmented-control': {
+    files: [{ path: 'components/v2/segmented-control.tsx' }],
+    dependencies: [
+      'tamagui',
+      'react-native-reanimated',
+      'expo-haptics',
+    ],
+    description:
+      'Mutually exclusive options as a grey track with a sliding white thumb, or as separate pills that scroll sideways when they overflow. Sizes, icons, disabled options, tab or radio semantics and arrow-key navigation.',
+    example: `import { SegmentedControl } from '@/components/v2/segmented-control';
+
+<SegmentedControl
+  aria-label="Period"
+  value={period}
+  onValueChange={setPeriod}
+  options={[
+    { value: 'day', label: 'Day' },
+    { value: 'week', label: 'Week' },
+    { value: 'month', label: 'Month' },
+  ]}
+/>`,
+  },
+  'amount-input': {
+    files: [
+      { path: 'components/v2/amount-input.tsx' },
+      { path: 'components/v2/chip.tsx' },
+    ],
+    dependencies: [
+      'tamagui',
+      'react-native-reanimated',
+      'expo-haptics',
+      '@tamagui/lucide-icons-2',
+    ],
+    description:
+      'Large centred amount with an underline that formats as you type (Indian grouping by default), shrinks to fit, checks a min and max, and offers quick-pick chips that set or add. Types with the system number pad or a bound Numpad.',
+    example: `import { AmountInput } from '@/components/v2/amount-input';
+
+<AmountInput
+  value={amount}
+  onChangeValue={setAmount}
+  min={100}
+  presets={[10000, 25000, 50000, 100000]}
+/>`,
+  },
+  'list-group': {
+    files: [{ path: 'components/v2/list-group.tsx' }, { path: 'components/v2/button.tsx' }],
+    dependencies: ['tamagui', '@tamagui/lucide-icons-2', 'react-native-reanimated', 'react-native-svg'],
+    description:
+      'Grouped rows with a header, total or link. Leading icons or step markers, subtitles, colored values, small trailing buttons and chevrons; inset, outlined or plain with solid or dashed dividers. Pressable, memoised rows.',
+    example: `import { Landmark, User } from '@tamagui/lucide-icons-2';
+import { ListGroup } from '@/components/v2/list-group';
+
+<ListGroup title="Account">
+  <ListGroup.Item leading={User} title="Personal details" onPress={openDetails} />
+  <ListGroup.Item leading={Landmark} title="Bank account" value="Connected" valueTone="muted" onPress={openBank} />
+</ListGroup>
+
+<ListGroup variant="outline" emphasis="strong" title="December" titleStyle="caps" headerTrailing="+₹3,300" headerTrailingTone="positive">
+  <ListGroup.Item title="Week 2" subtitle="7–11 Dec · 5 orders" value="−₹300" valueTone="negative" />
+</ListGroup>`,
+  },
+  'profile-header': {
+    files: [{ path: 'components/v2/profile-header.tsx' }],
+    dependencies: ['tamagui', '@tamagui/lucide-icons-2', 'expo-image'],
+    description:
+      'Avatar, name and a muted status line, with a verified badge, an initials fallback in a colour picked from the name, and a round icon button at the end. A centred layout adds an "Edit photo" link.',
+    example: `import { ShieldCheck } from '@tamagui/lucide-icons-2';
+import { ProfileHeader } from '@/components/v2/profile-header';
+
+<ProfileHeader
+  name="Asha Mehta"
+  avatar={{ uri: user.photoUrl }}
+  verified
+  subtitle="ID verified"
+  subtitleIcon={ShieldCheck}
+  onActionPress={openSettings}
+  actionLabel="Settings"
+/>
+<ProfileHeader layout="centered" name="Asha Mehta" onAvatarPress={pickPhoto} />`,
+  },
+  'progress-ring': {
+    files: [{ path: 'components/v2/progress-ring.tsx' }],
+    dependencies: [
+      'tamagui',
+      'react-native-reanimated',
+      'react-native-svg',
+    ],
+    description:
+      'Ring of rounded segments (or one continuous arc) with the finished ones filled, the current one highlighted and a fraction in the middle. Fills on the UI thread when the value changes; light and dark styles.',
+    example: `import { ProgressRing } from '@/components/v2/progress-ring';
+
+<ProgressRing variant="dark" total={13} value={3} caption="Counted" />
+<ProgressRing segmented={false} total={100} value={68} caption="complete" />`,
+  },
+  'callout': {
+    files: [{ path: 'components/v2/callout.tsx' }, { path: 'components/v2/button.tsx' }],
+    dependencies: [
+      'tamagui',
+      '@tamagui/lucide-icons-2',
+      'react-native-reanimated',
+      'react-native-svg',
+    ],
+    description:
+      'Tinted box for a tip, a notice or a key fact: a card with a full-width action, a banner with a pill action at the end, or a label-and-value row. Five tones, optional dismiss, and opt-in live announcements.',
+    example: `import { ExternalLink, Gift, Pause, Play } from '@tamagui/lucide-icons-2';
+import { Callout } from '@/components/v2/callout';
+
+<Callout
+  tone="info"
+  icon={Gift}
+  title="Earn more free months"
+  description="1 month free for every friend who joins."
+  action={{ label: 'Invite friends', iconAfter: ExternalLink, onPress: invite }}
+/>
+<Callout layout="banner" tone="warning" icon={Pause} live description="Investing is paused." action={{ label: 'Resume', icon: Play, onPress: resume }} />
+<Callout layout="row" value="₹1,305">Most you can lose</Callout>`,
+  },
+  'range-track': {
+    files: [{ path: 'components/v2/range-track.tsx' }],
+    dependencies: [
+      'tamagui',
+      'react-native-reanimated',
+      'react-native-svg',
+    ],
+    description:
+      'Start → end track with a label, value and caption under each end. Live draws a dashed line to a pulsing green dot; closed turns it solid. Optional progress marker and footer.',
+    example: `import { RangeTrack } from '@/components/v2/range-track';
+
+<RangeTrack
+  state="live"
+  start={{ label: 'Entry', value: '₹142.40', caption: 'Bought 75 · 11:42 am' }}
+  end={{ label: 'Exit', value: 'Live', caption: 'Waiting for target ₹165' }}
+  footer={<Button variant="secondary" onPress={exit}>Exit manually</Button>}
+/>`,
+  },
+  'tab-bar': {
+    files: [{ path: 'components/v2/tab-bar.tsx' }],
+    dependencies: [
+      'tamagui',
+      'react-native-reanimated',
+      'react-native-safe-area-context',
+      'expo-haptics',
+    ],
+    description:
+      'Bottom tab bar with outline icons over small uppercase labels, dot or count badges and safe-area padding. Works on its own or as the tabBar of an expo-router / react-navigation Tabs navigator via TabBar.Navigation.',
+    example: `import { TabBar } from '@/components/v2/tab-bar';
+
+<TabBar
+  value={tab}
+  onValueChange={setTab}
+  items={[
+    { value: 'home', label: 'Home', icon: House },
+    { value: 'orders', label: 'Orders', icon: List, badge: 2 },
+    { value: 'account', label: 'Account', icon: UserRound },
+  ]}
+/>
+
+// expo-router
+<Tabs tabBar={(props) => <TabBar.Navigation {...props} />} />`,
+  },
+  'shake': {
+    files: [{ path: 'components/v2/shake.tsx' }],
+    dependencies: ['react-native-reanimated', 'react-native-worklets'],
+    description:
+      'Wrapper that wiggles its children to draw the eye or flag an error: rotate or side-to-side bursts on an interval or from a ref, on the UI thread, still under reduced motion.',
+    example: `import { Shake, type ShakeHandle } from '@/components/v2/shake';
+
+<Shake interval={2000}>
+  <Gift size={32} />
+</Shake>
+
+const shake = useRef<ShakeHandle>(null);
+<Shake ref={shake} axis="x" playing={false}>
+  <Input value={email} onChangeText={setEmail} />
+</Shake>
+<Button onPress={() => (valid ? submit() : shake.current?.shake())}>continue</Button>`,
   },
 };

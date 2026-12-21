@@ -32,6 +32,28 @@ import {
 
 export type ProgressChecklistStatus = 'done' | 'active' | 'pending';
 export type ProgressChecklistDensity = 'regular' | 'compact';
+/**
+ * `checklist`: small rings that tick off with a spinner on the active step.
+ * `stepper`: static numbered markers joined by a vertical line, with a title and
+ * description per step, e.g. a "how it works" list.
+ */
+export type ProgressChecklistVariant = 'checklist' | 'stepper';
+
+/** Stepper sizes from the design: 28px markers, 16px semibold titles, 14px descriptions. */
+const STEPPER = {
+  marker: 28,
+  border: 1.5,
+  line: 2,
+  /** Space between the marker and the line, top and bottom. */
+  lineGap: 4,
+  labelGap: 14,
+  /** Space under each step's text before the next marker. */
+  rowGap: 20,
+  titleSize: 16,
+  titleLine: 22,
+  descSize: 14,
+  descLine: 20,
+} as const;
 
 /** Sizes from the design: 20px icons, 14px labels, 36px (regular) or 34px (compact) row pitch. */
 const DENSITY = {
@@ -86,6 +108,8 @@ function useColor(value: string) {
 
 /** List-wide settings. Stable across steps, so ticking the list doesn't re-render every row. */
 type ChecklistContextValue = {
+  variant: ProgressChecklistVariant;
+  count: number;
   density: ProgressChecklistDensity;
   accentColor: string;
   trackColor: string;
@@ -95,6 +119,8 @@ type ChecklistContextValue = {
 const ChecklistContext = createContext<ChecklistContextValue | null>(null);
 /** Each row's status from the list's `current`. A primitive, so only rows whose status changes re-render. */
 const StatusContext = createContext<ProgressChecklistStatus>('pending');
+/** Each row's position, for stepper numbers and connector lines. */
+const IndexContext = createContext(0);
 
 function labelOf(node: ReactNode): string | undefined {
   if (typeof node === 'string' || typeof node === 'number') return String(node);
@@ -114,7 +140,9 @@ export type ProgressChecklistProps = Omit<YStackProps, 'children'> & {
   interval?: number | false;
   /** Called once when the last step is marked done. */
   onComplete?: () => void;
-  /** `regular` for short lists, `compact` for longer ones. */
+  /** `checklist` (default) or `stepper`: numbered markers, a connector line and descriptions. */
+  variant?: ProgressChecklistVariant;
+  /** `regular` for short lists, `compact` for longer ones. Checklist only. */
   density?: ProgressChecklistDensity;
   /** Fill of done steps and the spinner arc. Theme token or color. */
   accentColor?: string;
@@ -129,6 +157,7 @@ function ProgressChecklistRoot({
   onCurrentChange,
   interval = false,
   onComplete,
+  variant = 'checklist',
   density = 'regular',
   accentColor = 'blue10',
   trackColor = 'color6',
@@ -185,19 +214,20 @@ function ProgressChecklistRoot({
   }, [announcement]);
 
   const value = useMemo(
-    () => ({ density, accentColor, trackColor, reducedMotion }),
-    [density, accentColor, trackColor, reducedMotion]
+    () => ({ variant, count, density, accentColor, trackColor, reducedMotion }),
+    [variant, count, density, accentColor, trackColor, reducedMotion]
   );
 
   return (
     <ChecklistContext.Provider value={value}>
-      <YStack role="list" gap={spacing.gap} {...rest}>
+      {/* Stepper rows pad themselves so the connector line runs unbroken between markers. */}
+      <YStack role="list" gap={variant === 'stepper' ? 0 : spacing.gap} {...rest}>
         {items.map((item, i) => (
           <StatusContext.Provider
             key={item.key ?? i}
             value={i < current ? 'done' : i === current ? 'active' : 'pending'}
           >
-            {item}
+            <IndexContext.Provider value={i}>{item}</IndexContext.Provider>
           </StatusContext.Provider>
         ))}
       </YStack>
@@ -214,24 +244,46 @@ function ProgressChecklistRoot({
 // ── Item ─────────────────────────────────────────────────────────
 
 export type ProgressChecklistItemProps = Omit<XStackProps, 'children'> & {
-  /** The step label. */
+  /** The step label (the semibold title in the stepper). */
   children: ReactNode;
+  /** Muted second line under the title. Stepper only. */
+  description?: ReactNode;
   /** Overrides the status worked out from the list's `current`. */
   status?: ProgressChecklistStatus;
   /** Props for the label text. */
   labelProps?: TextProps;
+  /** Props for the description text. */
+  descriptionProps?: TextProps;
 };
 
 function ProgressChecklistItem({
   children,
+  description,
   status: statusProp,
   labelProps,
+  descriptionProps,
   ...rest
 }: ProgressChecklistItemProps) {
   const ctx = useContext(ChecklistContext);
   if (!ctx) throw new Error('ProgressChecklist.Item must be rendered inside <ProgressChecklist>.');
   const fromList = useContext(StatusContext);
+  const index = useContext(IndexContext);
   const status: ProgressChecklistStatus = statusProp ?? fromList;
+  if (ctx.variant === 'stepper') {
+    return (
+      <StepperRow
+        index={index}
+        last={index >= ctx.count - 1}
+        status={status}
+        description={description}
+        labelProps={labelProps}
+        descriptionProps={descriptionProps}
+        {...rest}
+      >
+        {children}
+      </StepperRow>
+    );
+  }
   const spacing = DENSITY[ctx.density];
   const label = labelOf(children);
   const statusText = STATUS_TEXT[status];
@@ -264,6 +316,144 @@ function ProgressChecklistItem({
         </>
       )}
     </XStack>
+  );
+}
+
+// ── Stepper ──────────────────────────────────────────────────────
+
+function StepperRow({
+  index,
+  last,
+  status,
+  children,
+  description,
+  labelProps,
+  descriptionProps,
+  ...rest
+}: Omit<ProgressChecklistItemProps, 'status'> & {
+  index: number;
+  last: boolean;
+  status: ProgressChecklistStatus;
+}) {
+  const ctx = useContext(ChecklistContext)!;
+  const accent = useColor(ctx.accentColor);
+  const track = useColor(ctx.trackColor);
+  const label = labelOf(children);
+  const desc = labelOf(description);
+  const statusText = STATUS_TEXT[status];
+  const name = label
+    ? `Step ${index + 1}, ${label}, ${statusText}${desc ? `. ${desc}` : ''}`
+    : undefined;
+
+  return (
+    <XStack role="listitem" aria-label={name} gap={STEPPER.labelGap} {...rest}>
+      <YStack
+        ai="center"
+        width={STEPPER.marker}
+        flexShrink={0}
+        aria-hidden
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <StepperMarker number={index + 1} done={status === 'done'} accent={accent} track={track} />
+        {last ? null : (
+          <View
+            flexGrow={1}
+            width={STEPPER.line}
+            minHeight={8}
+            marginVertical={STEPPER.lineGap}
+            borderRadius={STEPPER.line / 2}
+            // Blue below a finished step, grey below the rest.
+            backgroundColor={status === 'done' ? accent : track}
+          />
+        )}
+      </YStack>
+      <YStack
+        flexGrow={1}
+        flexShrink={1}
+        flexBasis={0}
+        minWidth={0}
+        gap={4}
+        // Centre the first title line on the marker.
+        paddingTop={(STEPPER.marker - STEPPER.titleLine) / 2}
+        paddingBottom={last ? 0 : STEPPER.rowGap}
+      >
+        {label !== undefined ? (
+          <Text
+            fontSize={STEPPER.titleSize}
+            lineHeight={`${STEPPER.titleLine}px`}
+            fontWeight="600"
+            color="color12"
+            {...labelProps}
+          >
+            {children}
+          </Text>
+        ) : (
+          children
+        )}
+        {description == null ? null : desc !== undefined ? (
+          <Text
+            fontSize={STEPPER.descSize}
+            lineHeight={`${STEPPER.descLine}px`}
+            color="color10"
+            {...descriptionProps}
+          >
+            {description}
+          </Text>
+        ) : (
+          description
+        )}
+        {/* Custom content can't carry the status in a label, so say it in hidden text. */}
+        {label === undefined ? <Text style={VISUALLY_HIDDEN}>{`, ${statusText}`}</Text> : null}
+      </YStack>
+    </XStack>
+  );
+}
+
+/** Done: filled circle with a check. Active and pending: white circle with a grey ring and the step number. */
+function StepperMarker({
+  number,
+  done,
+  accent,
+  track,
+}: {
+  number: number;
+  done: boolean;
+  accent: string;
+  track: string;
+}) {
+  const d = STEPPER.marker;
+  if (done) {
+    return (
+      <View width={d} height={d} borderRadius={d / 2} style={{ backgroundColor: accent }} ai="center" jc="center">
+        <Svg width={d} height={d} viewBox="0 0 20 20">
+          <Path
+            d="M6.4 10.3 L8.7 12.6 L13.6 7.6"
+            stroke="#fff"
+            strokeWidth={1.7}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            fill="none"
+          />
+        </Svg>
+      </View>
+    );
+  }
+  return (
+    <View
+      width={d}
+      height={d}
+      borderRadius={d / 2}
+      borderWidth={STEPPER.border}
+      style={{ borderColor: track }}
+      backgroundColor="color1"
+      ai="center"
+      jc="center"
+    >
+      <Text fontSize={13} lineHeight="16px" fontWeight="600" color="color12">
+        {number}
+      </Text>
+    </View>
   );
 }
 

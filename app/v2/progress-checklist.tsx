@@ -9,6 +9,15 @@ import { ProgressChecklist } from '@/components/v2/progress-checklist';
 
 const ANALYZING = ["when you'll need the money", 'how you handle dips', 'how well you know markets'];
 
+const HOW_IT_WORKS = [
+  { title: 'Share your invite', description: 'Send your link or code to a friend who invests.' },
+  {
+    title: 'They take the 12-month plan',
+    description: 'Your friend signs up and starts 12 profitable months.',
+  },
+  { title: 'You both get rewarded', description: 'A bonus lands in both accounts once they do.' },
+];
+
 const BUILDING = [
   'reading your answers',
   'matching options to your style',
@@ -33,8 +42,9 @@ export default function ProgressChecklistShowcase() {
           <Text fontSize={15} color="color10">
             A vertical list of steps that tick off one by one: done steps pop a check, the active
             step spins, pending steps wait in grey. Drive it with an index, per-step status, or
-            let it advance on a timer. Screen readers hear each row with its state, and step changes
-            are announced politely.
+            let it advance on a timer. The stepper variant shows numbered markers joined by a line,
+            with a title and description per step. Screen readers hear each row with its state, and
+            step changes are announced politely.
           </Text>
         </YStack>
 
@@ -117,6 +127,24 @@ export default function ProgressChecklistShowcase() {
           </ComponentPreview>
 
           <ComponentPreview
+            title="Stepper"
+            description="variant='stepper' is a static numbered stepper: done steps are filled circles with a check, other steps are white circles with a grey ring and their number, and a vertical line joins the markers (accent below done steps, grey otherwise). Each item takes a semibold title as children and a muted description. Screen readers hear 'Step 1, Share your invite, done' followed by the description."
+            code={`<ProgressChecklist variant="stepper" current={1}>
+  <ProgressChecklist.Item description="Send your link or code to a friend who invests.">
+    Share your invite
+  </ProgressChecklist.Item>
+  <ProgressChecklist.Item description="Your friend signs up and starts 12 profitable months.">
+    They take the 12-month plan
+  </ProgressChecklist.Item>
+  <ProgressChecklist.Item description="A bonus lands in both accounts once they do.">
+    You both get rewarded
+  </ProgressChecklist.Item>
+</ProgressChecklist>`}
+          >
+            <StepperDemo />
+          </ComponentPreview>
+
+          <ComponentPreview
             title="Colors"
             description="accentColor and trackColor take theme tokens or raw colors."
             code={`<ProgressChecklist current={2} accentColor="green10" trackColor="green6">
@@ -164,6 +192,33 @@ function AutoDemo() {
         </Button>
       </XStack>
     </Frame>
+  );
+}
+
+function StepperDemo() {
+  const [current, setCurrent] = useState(1);
+  return (
+    <View width="100%" maxWidth={361} alignSelf="center">
+      <ProgressChecklist variant="stepper" current={current}>
+        {HOW_IT_WORKS.map((s) => (
+          <ProgressChecklist.Item key={s.title} description={s.description}>
+            {s.title}
+          </ProgressChecklist.Item>
+        ))}
+      </ProgressChecklist>
+      <XStack ai="center" jc="space-between" marginTop="5">
+        <Text fontSize={13} color="color10" marginRight="4">
+          {current} / {HOW_IT_WORKS.length} done
+        </Text>
+        <Button
+          size="small"
+          variant="secondary"
+          onPress={() => setCurrent((c) => (c >= HOW_IT_WORKS.length ? 0 : c + 1))}
+        >
+          {current >= HOW_IT_WORKS.length ? 'Reset' : 'Next'}
+        </Button>
+      </XStack>
+    </View>
   );
 }
 

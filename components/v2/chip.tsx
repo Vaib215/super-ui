@@ -6,6 +6,7 @@ import {
   type ComponentType,
   type ReactNode,
 } from 'react';
+import Animated, { css, useReducedMotion } from 'react-native-reanimated';
 import {
   Text,
   View,
@@ -18,7 +19,10 @@ import {
 } from 'tamagui';
 
 export type ChipVariant = 'subtle' | 'outline' | 'solid';
-export type ChipSize = 'sm' | 'md' | 'lg';
+/** `tag` is a compact uppercase label with small corners, e.g. "BUY". */
+export type ChipSize = 'tag' | 'sm' | 'md' | 'lg';
+/** Tints a `subtle` chip: fill, text, icon and dot. */
+export type ChipTone = 'neutral' | 'accent' | 'positive' | 'negative' | 'warning';
 
 /** An icon component (e.g. from `@tamagui/lucide-icons-2`) or any element. */
 export type ChipIcon =
@@ -36,6 +40,7 @@ const SIZES: Record<
     gap: number;
   }
 > = {
+  tag: { height: 20, paddingX: 6, fontSize: 11, icon: 12, dot: 5, check: 14, gap: 4 },
   sm: { height: 28, paddingX: 12, fontSize: 13, icon: 14, dot: 6, check: 18, gap: 6 },
   md: { height: 34, paddingX: 14, fontSize: 15, icon: 16, dot: 7, check: 22, gap: 8 },
   lg: { height: 42, paddingX: 16, fontSize: 16, icon: 18, dot: 8, check: 26, gap: 10 },
@@ -72,11 +77,30 @@ const VARIANTS: Record<
   },
 };
 
-type ChipContextValue = { size: ChipSize; variant: ChipVariant; strong: string };
+/** Tinted fills for `tone`. `dot` is also the default dot color. */
+const TONES: Record<
+  ChipTone,
+  { bg: string; bgHover: string; text: string; strong: string; icon: string; dot: string }
+> = {
+  neutral: { bg: 'color3', bgHover: 'color4', text: 'color11', strong: 'color12', icon: 'color11', dot: 'color9' },
+  accent: { bg: 'blue3', bgHover: 'blue4', text: 'blue11', strong: 'blue12', icon: 'blue11', dot: 'blue10' },
+  positive: { bg: 'green3', bgHover: 'green4', text: 'green11', strong: 'green12', icon: 'green11', dot: 'green10' },
+  negative: { bg: 'red3', bgHover: 'red4', text: 'red11', strong: 'red12', icon: 'red11', dot: 'red10' },
+  warning: { bg: 'orange3', bgHover: 'orange4', text: 'orange11', strong: 'orange12', icon: 'orange11', dot: 'orange10' },
+};
+
+type ChipContextValue = {
+  size: ChipSize;
+  variant: ChipVariant;
+  strong: string;
+  /** Default dot color. */
+  dot: ColorTokens;
+};
 const ChipContext = createContext<ChipContextValue>({
   size: 'md',
   variant: 'subtle',
   strong: 'color12',
+  dot: 'blue10',
 });
 
 export type ChipProps = Omit<XStackProps, 'children'> & {
@@ -85,14 +109,31 @@ export type ChipProps = Omit<XStackProps, 'children'> & {
    * tinted backgrounds), `solid` an inverted fill.
    */
   variant?: ChipVariant;
+  /** `sm`, `md` and `lg` are pills; `tag` is a small uppercase label with 4px corners. */
   size?: ChipSize;
-  /** Leading icon. */
+  /**
+   * Tints the fill, label, icon and dot, e.g. `positive` for a green "Live" pill.
+   * Applies to the `subtle` variant (other variants only take the dot color).
+   */
+  tone?: ChipTone;
+  /**
+   * Leading icon. With no label the chip becomes a round icon-only button:
+   * give it an `aria-label`.
+   */
   icon?: ChipIcon;
-  /** Leading colored dot. `true` uses the accent blue, or pass a color. */
+  /** Leading colored dot. `true` uses the tone's color (accent blue by default), or pass a color. */
   dot?: boolean | ColorTokens;
+  /**
+   * Softly pulse a halo around the dot, e.g. for "Live". Runs on the UI thread,
+   * stops on unmount and is off under reduced motion.
+   */
+  pulse?: boolean;
   /** Leading filled circle with a check mark. `true` uses the accent blue, or pass a color. */
   check?: boolean | ColorTokens;
-  /** Anything else to put before the label. Overrides icon, dot and check. */
+  /**
+   * Anything else to put before the label, e.g. an emoji or an expo-image `<Image>`.
+   * Overrides icon, dot and check. Mark decorative content `aria-hidden`.
+   */
   leading?: ReactNode;
   /** Something to put after the label. */
   trailing?: ReactNode;
@@ -110,8 +151,10 @@ export type ChipProps = Omit<XStackProps, 'children'> & {
 function ChipRoot({
   variant = 'subtle',
   size = 'md',
+  tone,
   icon,
   dot,
+  pulse = false,
   check,
   leading,
   trailing,
@@ -125,13 +168,22 @@ function ChipRoot({
 }: ChipProps) {
   const theme = useTheme();
   const sizing = SIZES[size];
-  const tokens = VARIANTS[variant];
+  const toneTokens = tone ? TONES[tone] : null;
+  const tokens =
+    toneTokens && variant === 'subtle' ? { ...toneTokens, border: 'transparent' } : VARIANTS[variant];
+  const dotColor = (toneTokens?.dot ?? 'blue10') as ColorTokens;
   const pressable = !!onPress && !disabled;
+  const isTag = size === 'tag';
+  // A lone icon (no label, no trailing) makes a round button the height of the chip.
+  const iconOnly = children == null && trailing == null && leading == null && !dot && !check && !!icon;
+  if (__DEV__ && iconOnly && onPress && !rest['aria-label'] && !rest.accessibilityLabel) {
+    console.warn('Chip: an icon-only chip needs an aria-label so screen readers can name it.');
+  }
 
   let lead: ReactNode = leading;
   if (lead == null) {
     if (check) lead = <ChipCheck color={check === true ? undefined : check} />;
-    else if (dot) lead = <ChipDot color={dot === true ? undefined : dot} />;
+    else if (dot) lead = <ChipDot color={dot === true ? undefined : dot} pulse={pulse} />;
     else if (icon) {
       const node = renderIcon(icon, sizing.icon, resolveColor(theme, iconColor ?? tokens.icon));
       // Decorative: the label carries the meaning.
@@ -142,7 +194,7 @@ function ChipRoot({
   const hugsStart = leading == null && !!check;
 
   return (
-    <ChipContext.Provider value={{ size, variant, strong: tokens.strong }}>
+    <ChipContext.Provider value={{ size, variant, strong: tokens.strong, dot: dotColor }}>
       <XStack
         // Static text unless it does something.
         role={onPress ? 'button' : undefined}
@@ -160,11 +212,13 @@ function ChipRoot({
         }
         alignSelf="flex-start"
         ai="center"
+        jc={iconOnly ? 'center' : undefined}
         gap={sizing.gap}
         height={sizing.height}
-        paddingLeft={hugsStart ? (sizing.height - sizing.check) / 2 : sizing.paddingX}
-        paddingRight={sizing.paddingX + (hugsStart ? 2 : 0)}
-        borderRadius={999}
+        width={iconOnly ? sizing.height : undefined}
+        paddingLeft={iconOnly ? 0 : hugsStart ? (sizing.height - sizing.check) / 2 : sizing.paddingX}
+        paddingRight={iconOnly ? 0 : sizing.paddingX + (hugsStart ? 2 : 0)}
+        borderRadius={isTag ? 4 : 999}
         borderWidth={1}
         borderColor={tokens.border as ColorTokens}
         backgroundColor={
@@ -189,6 +243,12 @@ function ChipRoot({
             fontSize={sizing.fontSize}
             color={color ?? (tokens.text as ColorTokens)}
             numberOfLines={1}
+            {...(isTag && {
+              fontWeight: '600',
+              letterSpacing: 0.4,
+              textTransform: 'uppercase',
+              lineHeight: '14px',
+            })}
             {...textProps}
           >
             {children}
@@ -223,17 +283,58 @@ function ChipStrong({ children, ...rest }: ChipStrongProps) {
 }
 
 export type ChipDotProps = Omit<ViewProps, 'children'> & {
+  /** Defaults to the chip's tone (accent blue without one). */
   color?: ColorTokens;
   /** Diameter in px. Defaults to the chip size. */
   size?: number;
+  /** Softly pulse a halo around the dot. UI thread; off under reduced motion. */
+  pulse?: boolean;
 };
 
+/** A soft ring that grows out of the dot and fades. */
+const HALO = css.keyframes({
+  '0%': { opacity: 0.55, transform: [{ scale: 1 }] },
+  '70%': { opacity: 0, transform: [{ scale: 2.6 }] },
+  '100%': { opacity: 0, transform: [{ scale: 2.6 }] },
+});
+
 /** Small colored dot for status. */
-function ChipDot({ color = 'blue10', size, ...rest }: ChipDotProps) {
+function ChipDot({ color, size, pulse = false, ...rest }: ChipDotProps) {
   const ctx = useContext(ChipContext);
   const d = size ?? SIZES[ctx.size].dot;
+  const fill = color ?? ctx.dot;
+  if (!pulse) {
+    return (
+      <View width={d} height={d} borderRadius={d / 2} backgroundColor={fill} aria-hidden {...rest} />
+    );
+  }
+  return <PulseDot d={d} color={fill} {...rest} />;
+}
+
+function PulseDot({ d, color, ...rest }: Omit<ViewProps, 'children'> & { d: number; color: ColorTokens }) {
+  const theme = useTheme();
+  const reducedMotion = useReducedMotion();
   return (
-    <View width={d} height={d} borderRadius={d / 2} backgroundColor={color} aria-hidden {...rest} />
+    <View width={d} height={d} aria-hidden {...rest}>
+      {reducedMotion ? null : (
+        // A CSS animation: real CSS on web, UI thread natively, removed with the dot.
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            width: d,
+            height: d,
+            borderRadius: d / 2,
+            backgroundColor: resolveColor(theme, color),
+            animationName: HALO,
+            animationDuration: '1800ms',
+            animationIterationCount: 'infinite',
+            animationTimingFunction: 'ease-out',
+          }}
+        />
+      )}
+      <View width={d} height={d} borderRadius={d / 2} backgroundColor={color} />
+    </View>
   );
 }
 

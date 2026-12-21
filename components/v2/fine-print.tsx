@@ -1,9 +1,21 @@
-import { Children, Fragment, createContext, useContext, type ReactNode } from 'react';
-import { Text, type ColorTokens, type TextProps } from 'tamagui';
+import {
+  Children,
+  Fragment,
+  createContext,
+  isValidElement,
+  useContext,
+  type ComponentType,
+  type ReactNode,
+} from 'react';
+import { Text, View, XStack, useTheme, type ColorTokens, type TextProps } from 'tamagui';
 
 export type FinePrintSize = 'sm' | 'md' | 'lg';
 
 const FONT_SIZES: Record<FinePrintSize, number> = { sm: 11, md: 12, lg: 13 };
+
+/** An icon component (e.g. `Lock` from `@tamagui/lucide-icons-2`) or any element. */
+export type FinePrintIcon =
+  ComponentType<{ size?: number; color?: string; strokeWidth?: number }> | ReactNode;
 
 const FinePrintContext = createContext<{ color: ColorTokens }>({ color: 'color10' });
 
@@ -18,6 +30,15 @@ export type FinePrintProps = Omit<TextProps, 'children'> & {
   items?: ReactNode[];
   /** Placed between `items`. */
   separator?: ReactNode;
+  /**
+   * Small decorative icon before the text, e.g. a lock. Sits on the first line
+   * and is hidden from screen readers.
+   */
+  icon?: FinePrintIcon;
+  /** Icon color. Defaults to the text color. */
+  iconColor?: ColorTokens;
+  /** Icon size in px. Defaults to the font size plus 2. */
+  iconSize?: number;
   children?: ReactNode;
 };
 
@@ -31,24 +52,66 @@ function FinePrintRoot({
   items,
   separator = ' · ',
   textAlign = 'center',
+  icon,
+  iconColor,
+  iconSize,
   children,
   ...rest
 }: FinePrintProps) {
+  const theme = useTheme();
+  const fontSize = FONT_SIZES[size];
+  const lineHeight = Math.round(fontSize * 1.45);
+  const text = (
+    <Text
+      fontSize={fontSize}
+      lineHeight={`${lineHeight}px`}
+      color={color}
+      textAlign={textAlign}
+      {...(icon != null && { flexShrink: 1, minWidth: 0 })}
+      {...rest}
+    >
+      {items ? joinItems(items, separator) : null}
+      {items && children != null ? separator : null}
+      {children}
+    </Text>
+  );
+
+  if (icon == null || icon === false) {
+    return <FinePrintContext.Provider value={{ color }}>{text}</FinePrintContext.Provider>;
+  }
+
+  const d = iconSize ?? fontSize + 2;
+  const node = renderIcon(icon, d, resolveColor(theme, iconColor ?? color));
   return (
     <FinePrintContext.Provider value={{ color }}>
-      <Text
-        fontSize={FONT_SIZES[size]}
-        lineHeight={`${Math.round(FONT_SIZES[size] * 1.45)}px`}
-        color={color}
-        textAlign={textAlign}
-        {...rest}
+      <XStack
+        ai="flex-start"
+        jc={textAlign === 'left' ? 'flex-start' : textAlign === 'right' ? 'flex-end' : 'center'}
+        gap={Math.round(fontSize / 2)}
       >
-        {items ? joinItems(items, separator) : null}
-        {items && children != null ? separator : null}
-        {children}
-      </Text>
+        {/* Centred on the first line, so it stays put when the caption wraps. */}
+        <View aria-hidden flexShrink={0} marginTop={Math.max(0, (lineHeight - d) / 2)}>
+          {node}
+        </View>
+        {text}
+      </XStack>
     </FinePrintContext.Provider>
   );
+}
+
+function renderIcon(icon: FinePrintIcon, size: number, color: string) {
+  if (isValidElement(icon)) return icon;
+  if (typeof icon === 'function' || (typeof icon === 'object' && icon && '$$typeof' in icon)) {
+    const Icon = icon as ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
+    return <Icon size={size} color={color} strokeWidth={1.75} />;
+  }
+  return icon as ReactNode;
+}
+
+function resolveColor(theme: ReturnType<typeof useTheme>, color: string): string {
+  const key = color.startsWith('$') ? color.slice(1) : color;
+  const value = (theme as Record<string, { val?: unknown } | undefined>)[key]?.val;
+  return typeof value === 'string' ? value : color;
 }
 
 /** Joins nodes with a separator, skipping empty ones. Usable inside any text. */

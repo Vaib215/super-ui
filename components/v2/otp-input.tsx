@@ -90,12 +90,22 @@ export type OtpInputProps = Omit<YStackProps, 'children' | 'onFocus' | 'onBlur' 
   onBlur?: () => void;
   /** The hidden `TextInput`. Call `.focus()` on it to start typing. */
   ref?: Ref<TextInputInstance | null>;
-  /** Show dots instead of digits. */
+  /** Show dots instead of digits. Same as `mask`. */
   secure?: boolean;
+  /**
+   * PIN mode: filled boxes show a solid dot instead of the digit, or this character
+   * if you pass a string (e.g. `"*"`). The hidden input becomes a password field, so
+   * screen readers and autofill never get the digits.
+   */
+  mask?: boolean | string;
+  /** Same as `mask`, for `TextInput`-style props. */
+  secureTextEntry?: boolean;
   /** Box width in px. Boxes shrink to fit narrow containers. */
   cellWidth?: number;
   cellHeight?: number;
   cellGap?: number;
+  /** Box corner radius in px. */
+  cellRadius?: number;
   fontSize?: number;
   /** Rendered below the boxes, e.g. `<OtpInput.Resend>` or `<OtpInput.Message>`. */
   children?: ReactNode;
@@ -117,9 +127,12 @@ function OtpInputRoot({
   onBlur,
   ref,
   secure = false,
+  mask,
+  secureTextEntry = false,
   cellWidth = 46,
   cellHeight = 55,
   cellGap = 10,
+  cellRadius = 4,
   fontSize = 22,
   children,
   accessibilityLabel,
@@ -167,8 +180,11 @@ function OtpInputRoot({
   }, [status, reducedMotion, shake]);
   const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.get() }] }));
 
+  const masked = secure || secureTextEntry || (mask !== undefined && mask !== false && mask !== '');
+  const maskChar = typeof mask === 'string' && mask !== '' ? mask : undefined;
   const showCaret = focused && !locked && code.length < length;
-  const label = accessibilityLabel ?? `Verification code, ${length} digits`;
+  const label =
+    accessibilityLabel ?? (masked ? `PIN, ${length} digits` : `Verification code, ${length} digits`);
   // `background` is an off-white in this theme; cells are paper white like the design.
   const surface: ColorTokens = useThemeName().startsWith('dark') ? 'color1' : 'white1';
 
@@ -185,9 +201,11 @@ function OtpInputRoot({
                   caret={showCaret && i === code.length}
                   active={focused && !locked && i === Math.min(code.length, length - 1)}
                   status={status}
-                  secure={secure}
+                  secure={masked}
+                  maskChar={maskChar}
                   width={cellWidth}
                   height={cellHeight}
+                  radius={cellRadius}
                   fontSize={fontSize}
                   surface={surface}
                   reducedMotion={reducedMotion}
@@ -211,8 +229,10 @@ function OtpInputRoot({
               showSoftInputOnFocus={showSoftInputOnFocus}
               keyboardType="number-pad"
               inputMode={isWeb && !showSoftInputOnFocus ? 'none' : 'numeric'}
-              textContentType="oneTimeCode"
-              autoComplete={Platform.OS === 'android' ? 'sms-otp' : 'one-time-code'}
+              // Masked: a password field, so assistive tech reads bullets, never the digits.
+              secureTextEntry={masked}
+              textContentType={masked ? 'none' : 'oneTimeCode'}
+              autoComplete={masked ? 'off' : Platform.OS === 'android' ? 'sms-otp' : 'one-time-code'}
               autoCorrect={false}
               spellCheck={false}
               caretHidden
@@ -252,8 +272,10 @@ const Cell = memo(function Cell({
   active,
   status,
   secure,
+  maskChar,
   width,
   height,
+  radius,
   fontSize,
   surface,
   reducedMotion,
@@ -263,8 +285,10 @@ const Cell = memo(function Cell({
   active: boolean;
   status: OtpStatus;
   secure: boolean;
+  maskChar: string | undefined;
   width: number;
   height: number;
+  radius: number;
   fontSize: number;
   surface: ColorTokens;
   reducedMotion: boolean;
@@ -286,7 +310,7 @@ const Cell = memo(function Cell({
       height={height}
       flexShrink={1}
       minWidth={24}
-      borderRadius={4}
+      borderRadius={radius}
       borderWidth={strong || status !== 'idle' ? 1.5 : 1}
       borderColor={borderColor}
       backgroundColor={surface}
@@ -294,11 +318,11 @@ const Cell = memo(function Cell({
       jc="center"
     >
       {filled ? (
-        secure ? (
+        secure && maskChar === undefined ? (
           <View width={10} height={10} borderRadius={5} backgroundColor={status === 'error' ? 'red10' : 'color12'} />
         ) : (
           <Text fontSize={fontSize} lineHeight={`${Math.round(fontSize * 1.25)}px`} fontWeight="400" color={status === 'error' ? 'red10' : 'color12'}>
-            {char}
+            {secure ? maskChar : char}
           </Text>
         )
       ) : caret ? (
@@ -440,6 +464,49 @@ function OtpResend({
   );
 }
 
+// ── Link ─────────────────────────────────────────────────────────
+
+export type OtpLinkProps = Omit<TextProps, 'children'> & {
+  /** E.g. "Forgot PIN? reset it in the app". */
+  children: ReactNode;
+  disabled?: boolean;
+};
+
+/**
+ * An underlined link line under the boxes, e.g. "Forgot PIN? reset it". A link to
+ * screen readers, focusable on web (Tab, then Enter).
+ */
+function OtpLink({ children, disabled = false, onPress, ...rest }: OtpLinkProps) {
+  return (
+    <Text
+      role="link"
+      aria-disabled={disabled || undefined}
+      tabIndex={disabled ? -1 : 0}
+      fontSize={13}
+      lineHeight="18px"
+      textAlign="center"
+      color="color12"
+      textDecorationLine="underline"
+      cursor={disabled ? 'default' : 'pointer'}
+      opacity={disabled ? 0.5 : 'hover:0.7 press:0.5'}
+      borderRadius={4}
+      outlineStyle="focus-visible:solid"
+      outlineWidth="focus-visible:2px"
+      outlineColor="focus-visible:blue8"
+      outlineOffset={2}
+      onPress={disabled ? undefined : onPress}
+      onKeyDown={(e: any) => {
+        if (disabled || e.key !== 'Enter') return;
+        e.preventDefault();
+        onPress?.(e);
+      }}
+      {...rest}
+    >
+      {children}
+    </Text>
+  );
+}
+
 // ── Message ──────────────────────────────────────────────────────
 
 export type OtpMessageProps = Omit<TextProps, 'children'> & {
@@ -526,4 +593,5 @@ function Ring({ size = 16 }: { size?: number }) {
 export const OtpInput = Object.assign(OtpInputRoot, {
   Resend: OtpResend,
   Message: OtpMessage,
+  Link: OtpLink,
 });

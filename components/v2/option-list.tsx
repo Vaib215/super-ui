@@ -24,9 +24,27 @@ import {
   YStack,
   useThemeName,
   type ColorTokens,
+  type TextProps,
   type XStackProps,
   type YStackProps,
 } from 'tamagui';
+
+/**
+ * Color scheme of selected rows. `default` is a dark border on white; `accent`
+ * (blue) and `destructive` (red) also tint the row and thicken its border.
+ */
+export type OptionListTone = 'default' | 'accent' | 'destructive';
+
+const TONES: Record<
+  Exclude<OptionListTone, 'default'>,
+  { color: ColorTokens; fill: ColorTokens; fillHover: ColorTokens; fillPress: ColorTokens }
+> = {
+  accent: { color: 'blue10', fill: 'blue3', fillHover: 'blue4', fillPress: 'blue5' },
+  destructive: { color: 'red10', fill: 'red3', fillHover: 'red4', fillPress: 'red5' },
+};
+
+/** Border width of selected rows in a tinted tone. */
+const TONE_BORDER = 1.5;
 
 // Native: one focusable element per row, read as its title and description.
 const nativeGroup = Platform.OS === 'web' ? null : { accessible: true };
@@ -36,7 +54,9 @@ const INDICATOR_SPRING = { damping: 16, stiffness: 320, mass: 0.8 };
 type OptionListContextValue = {
   multiple: boolean;
   disabled: boolean;
-  selectedColor: ColorTokens;
+  /** Set only when the caller passed one; otherwise the tone decides. */
+  selectedColor: ColorTokens | undefined;
+  tone: OptionListTone;
   isSelected: (value: string) => boolean;
   toggle: (value: string) => void;
   /** Values the list knows about, in order. Items rendered through wrappers are not listed. */
@@ -83,8 +103,13 @@ export type OptionListProps = Omit<YStackProps, 'children' | keyof SingleProps> 
     children: ReactNode;
     /** Disable every option. */
     disabled?: boolean;
-    /** Border, radio and checkbox color of selected rows. */
+    /** Border, radio and checkbox color of selected rows. Overrides the tone's color. */
     selectedColor?: ColorTokens;
+    /**
+     * `accent` (blue) or `destructive` (red) tints selected rows and gives them a
+     * 1.5px border, e.g. for a consent box or a risky choice. Items can override it.
+     */
+    tone?: OptionListTone;
   };
 
 function OptionListRoot(props: OptionListProps) {
@@ -94,7 +119,8 @@ function OptionListRoot(props: OptionListProps) {
     defaultValue,
     onValueChange,
     disabled = false,
-    selectedColor = 'color12',
+    selectedColor,
+    tone = 'default',
     children,
     ...rest
   } = props;
@@ -150,6 +176,7 @@ function OptionListRoot(props: OptionListProps) {
     multiple,
     disabled,
     selectedColor,
+    tone,
     isSelected: (v) => selected.includes(v),
     toggle,
     known: (v) => items.some((i) => i.value === v),
@@ -188,6 +215,12 @@ export type OptionListItemProps = Omit<XStackProps, 'children' | 'title'> & {
   disabled?: boolean;
   /** Hide the radio or checkbox. The border still shows the selection. */
   hideIndicator?: boolean;
+  /** Put the radio or checkbox before the text (`start`) or at the end (default). */
+  indicatorPosition?: 'start' | 'end';
+  /** Overrides the list's `tone` for this row, e.g. one destructive choice among neutral ones. */
+  tone?: OptionListTone;
+  /** Props for the title text, e.g. a smaller size for long consent copy. */
+  titleProps?: TextProps;
 };
 
 function OptionListItem({
@@ -197,11 +230,30 @@ function OptionListItem({
   trailing,
   disabled: disabledProp,
   hideIndicator = false,
+  indicatorPosition = 'end',
+  tone: toneProp,
+  titleProps,
   ...rest
 }: OptionListItemProps) {
-  const { multiple, disabled: groupDisabled, selectedColor, isSelected, toggle, known, tabStop, setNode, move } =
-    useOptionListContext();
+  const {
+    multiple,
+    disabled: groupDisabled,
+    selectedColor: selectedColorProp,
+    tone: groupTone,
+    isSelected,
+    toggle,
+    known,
+    tabStop,
+    setNode,
+    move,
+  } = useOptionListContext();
   const selected = isSelected(value);
+  const tone = toneProp ?? groupTone;
+  const toneTokens = tone === 'default' ? null : TONES[tone];
+  const selectedColor: ColorTokens = selectedColorProp ?? toneTokens?.color ?? 'color12';
+  // Tinted tones thicken the selected border; padding gives back the difference so nothing shifts.
+  const borderWidth = selected && toneTokens ? TONE_BORDER : 1;
+  const inset = borderWidth - 1;
   const disabled = groupDisabled || !!disabledProp;
   const tabbable = !disabled && (multiple || tabStop === value || !known(value));
   const reducedMotion = useReducedMotion();
@@ -223,12 +275,20 @@ function OptionListItem({
       minHeight={58}
       ai="center"
       gap={12}
-      paddingHorizontal={20}
-      paddingVertical={10}
+      paddingHorizontal={20 - inset}
+      paddingVertical={10 - inset}
       borderRadius={4}
-      borderWidth={1}
+      borderWidth={borderWidth}
       borderColor={selected ? selectedColor : 'color5'}
-      backgroundColor={disabled ? surface : (`${surface} hover:color2 press:color3` as ColorTokens)}
+      backgroundColor={
+        selected && toneTokens
+          ? disabled
+            ? toneTokens.fill
+            : (`${toneTokens.fill} hover:${toneTokens.fillHover} press:${toneTokens.fillPress}` as ColorTokens)
+          : disabled
+            ? surface
+            : (`${surface} hover:color2 press:color3` as ColorTokens)
+      }
       opacity={disabled ? 0.5 : 1}
       cursor={disabled ? 'not-allowed' : 'pointer'}
       userSelect="none"
@@ -249,9 +309,12 @@ function OptionListItem({
       }}
       {...rest}
     >
+      {!hideIndicator && indicatorPosition === 'start' && (
+        <Indicator selected={selected} multiple={multiple} color={selectedColor} reducedMotion={reducedMotion} />
+      )}
       {/* Shrinks and wraps first, so the trailing slot keeps its single line. */}
       <YStack flexGrow={1} flexShrink={1} flexBasis={0} minWidth={0} gap={2}>
-        <Text fontSize={16} lineHeight="21px" fontWeight="400" color="color12">
+        <Text fontSize={16} lineHeight="21px" fontWeight="400" color="color12" {...titleProps}>
           {title}
         </Text>
         {description != null && (
@@ -271,7 +334,7 @@ function OptionListItem({
           )}
         </View>
       )}
-      {!hideIndicator && (
+      {!hideIndicator && indicatorPosition === 'end' && (
         <Indicator selected={selected} multiple={multiple} color={selectedColor} reducedMotion={reducedMotion} />
       )}
     </XStack>
@@ -344,6 +407,73 @@ function Indicator({
   );
 }
 
+// ── Checkbox ─────────────────────────────────────────────────────
+
+export type OptionListCheckboxProps = Omit<
+  OptionListItemProps,
+  'value' | 'title' | 'children' | 'tone'
+> & {
+  /** The label, e.g. "I agree to the terms and the points above". Wraps freely. */
+  children: ReactNode;
+  /** Controlled state. Pair with `onCheckedChange`. */
+  checked?: boolean;
+  defaultChecked?: boolean;
+  onCheckedChange?: (checked: boolean) => void;
+  /** Defaults to `accent`: blue tint, blue border and a blue filled box when checked. */
+  tone?: OptionListTone;
+  /** Overrides the tone's color. */
+  selectedColor?: ColorTokens;
+};
+
+/**
+ * A single bordered checkbox card, e.g. a consent or agreement line. The box sits
+ * before the text; the card tints when checked. Standalone: no `<OptionList>` needed.
+ */
+function OptionListCheckbox({
+  children,
+  checked,
+  defaultChecked = false,
+  onCheckedChange,
+  tone = 'accent',
+  selectedColor,
+  disabled,
+  ...rest
+}: OptionListCheckboxProps) {
+  const [inner, setInner] = useState(defaultChecked);
+  const on = checked ?? inner;
+  return (
+    <OptionListRoot
+      multiple
+      // A lone checkbox needs no group around it.
+      role={undefined}
+      tone={tone}
+      selectedColor={selectedColor}
+      value={on ? [CHECKBOX_VALUE] : []}
+      onValueChange={(v) => {
+        const next = v.length > 0;
+        if (checked === undefined) setInner(next);
+        onCheckedChange?.(next);
+      }}
+    >
+      <OptionListItem
+        value={CHECKBOX_VALUE}
+        title={children}
+        disabled={disabled}
+        indicatorPosition="start"
+        minHeight={0}
+        paddingHorizontal={on && tone !== 'default' ? 16 - (TONE_BORDER - 1) : 16}
+        paddingVertical={on && tone !== 'default' ? 14 - (TONE_BORDER - 1) : 14}
+        borderRadius={8}
+        titleProps={{ fontSize: 14, lineHeight: '20px' }}
+        {...rest}
+      />
+    </OptionListRoot>
+  );
+}
+
+const CHECKBOX_VALUE = 'checked';
+
 export const OptionList = Object.assign(OptionListRoot, {
   Item: OptionListItem,
+  Checkbox: OptionListCheckbox,
 });

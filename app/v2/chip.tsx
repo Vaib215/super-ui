@@ -1,4 +1,4 @@
-import { Clock, ShieldCheck, Sparkles, X, Zap } from '@tamagui/lucide-icons-2';
+import { Bell, Clock, ShieldCheck, Sparkles, X, Zap } from '@tamagui/lucide-icons-2';
 import { useState } from 'react';
 import { Platform, ScrollView } from 'react-native';
 import { Text, View, XStack, YStack } from 'tamagui';
@@ -21,8 +21,9 @@ export default function ChipShowcase() {
             Chip
           </Text>
           <Text fontSize={15} color="color10">
-            Rounded pill for status, metadata and badges. Leading icon, dot or check, mixed-weight
-            labels, three variants and three sizes.
+            Rounded pill for status, metadata and badges. Leading icon, image, dot (optionally
+            pulsing) or check, mixed-weight labels, tinted tones, three variants, three sizes plus a
+            compact tag, and a round icon-only form.
           </Text>
         </YStack>
 
@@ -33,7 +34,8 @@ export default function ChipShowcase() {
           <InstallCommand command={`curl -fsSL ${origin}/v2/add | sh -s chip`} />
           <Text fontSize={12} color="color10">
             Writes <Text fontFamily="mono">components/v2/chip.tsx</Text> into your project. Requires{' '}
-            <Text fontFamily="mono">tamagui</Text> and{' '}
+            <Text fontFamily="mono">tamagui</Text>,{' '}
+            <Text fontFamily="mono">react-native-reanimated</Text> and{' '}
             <Text fontFamily="mono">@tamagui/lucide-icons-2</Text>.
           </Text>
         </YStack>
@@ -150,6 +152,118 @@ export default function ChipShowcase() {
 <Chip trailing={<X size={14} />} onPress={remove}>low risk</Chip>`}
           >
             <PressableDemo />
+          </ComponentPreview>
+
+          <ComponentPreview
+            title="Live status"
+            description="tone tints the pill, label and dot. pulse grows a soft halo out of the dot on the UI thread (a CSS animation, removed on unmount); under reduced motion the dot stays still. Screen readers hear only the label."
+            code={`<Chip size="sm" tone="positive" dot pulse>Live</Chip>
+<Chip size="sm" tone="positive" dot pulse>Live · 2 open</Chip>
+<Chip size="sm" tone="neutral" dot>Closed</Chip>`}
+          >
+            <XStack gap="3" flexWrap="wrap" jc="center" ai="center">
+              <Chip size="sm" tone="positive" dot pulse>
+                Live
+              </Chip>
+              <Chip size="sm" tone="positive" dot pulse>
+                Live · 2 open
+              </Chip>
+              <Chip size="sm" tone="neutral" dot>
+                Closed
+              </Chip>
+            </XStack>
+          </ComponentPreview>
+
+          <ComponentPreview
+            title="Tag"
+            description="size='tag' is a 20px uppercase label with 4px corners for order sides, badges and table cells. Combine it with a tone."
+            code={`<Chip size="tag" tone="positive">Buy</Chip>
+<Chip size="tag" tone="negative">Sell</Chip>
+<Chip size="tag" tone="accent">New</Chip>
+<Chip size="tag" tone="neutral">Draft</Chip>`}
+          >
+            <XStack gap="3" flexWrap="wrap" jc="center" ai="center">
+              <Chip size="tag" tone="positive">
+                Buy
+              </Chip>
+              <Chip size="tag" tone="negative">
+                Sell
+              </Chip>
+              <Chip size="tag" tone="accent">
+                New
+              </Chip>
+              <Chip size="tag" tone="neutral">
+                Draft
+              </Chip>
+              <Chip size="tag" tone="warning">
+                Pending
+              </Chip>
+            </XStack>
+          </ComponentPreview>
+
+          <ComponentPreview
+            title="Top bar actions"
+            description="leading takes any node, such as an emoji or an expo-image Image. A chip with only an icon becomes a round button the chip's height; give it an aria-label (a dev warning reminds you)."
+            code={`<XStack gap="2" ai="center">
+  <Chip
+    variant="outline"
+    color="color12"
+    leading={<Text fontSize={15} aria-hidden>🎁</Text>}
+    onPress={openReferrals}
+  >
+    Refer & Earn
+  </Chip>
+  <Chip variant="outline" icon={Bell} aria-label="Notifications" onPress={openInbox} />
+</XStack>`}
+          >
+            <XStack gap="2" ai="center" jc="center">
+              <Chip
+                variant="outline"
+                color="color12"
+                textProps={{ fontWeight: '500' }}
+                leading={
+                  <Text fontSize={15} aria-hidden>
+                    🎁
+                  </Text>
+                }
+                onPress={() => {}}
+              >
+                Refer & Earn
+              </Chip>
+              <Chip variant="outline" icon={Bell} iconColor="color12" aria-label="Notifications" onPress={() => {}} />
+            </XStack>
+          </ComponentPreview>
+
+          <ComponentPreview
+            title="Tones"
+            description="neutral, accent, positive, negative and warning. Tones color the subtle variant; on outline and solid they only set the dot color."
+            code={`<Chip tone="neutral" dot>neutral</Chip>
+<Chip tone="accent" dot>accent</Chip>
+<Chip tone="positive" icon={ShieldCheck}>positive</Chip>
+<Chip tone="negative" dot>negative</Chip>
+<Chip tone="warning" dot>warning</Chip>
+<Chip variant="outline" tone="positive" dot pulse>outline</Chip>`}
+          >
+            <XStack gap="2" flexWrap="wrap" jc="center">
+              <Chip tone="neutral" dot>
+                neutral
+              </Chip>
+              <Chip tone="accent" dot>
+                accent
+              </Chip>
+              <Chip tone="positive" icon={ShieldCheck}>
+                positive
+              </Chip>
+              <Chip tone="negative" dot>
+                negative
+              </Chip>
+              <Chip tone="warning" dot>
+                warning
+              </Chip>
+              <Chip variant="outline" tone="positive" dot pulse>
+                outline
+              </Chip>
+            </XStack>
           </ComponentPreview>
 
           <ComponentPreview

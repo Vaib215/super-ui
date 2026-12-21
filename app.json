@@ -17,7 +17,12 @@
     "plugins": [
       "expo-font",
       "expo-image",
-      ["expo-router", { "apiRoutes": true }],
+      [
+        "expo-router",
+        {
+          "apiRoutes": true
+        }
+      ],
       "expo-web-browser",
       [
         "expo-build-properties",
@@ -33,7 +38,8 @@
         }
       ],
       "expo-splash-screen",
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-video"
     ],
     "name": "Super UI",
     "owner": "vaib215",

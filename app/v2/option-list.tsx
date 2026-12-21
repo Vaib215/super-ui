@@ -30,7 +30,8 @@ export default function OptionListShowcase() {
           </Text>
           <Text fontSize={15} color="color10">
             A list of bordered rows to pick one answer from, or several. Rows can carry a
-            description and a trailing slot. Arrow keys move between rows on the web.
+            description and a trailing slot, and tinted accent or destructive tones. A standalone
+            checkbox card covers consent lines. Arrow keys move between rows on the web.
           </Text>
         </YStack>
 
@@ -139,6 +140,38 @@ export default function OptionListShowcase() {
           </ComponentPreview>
 
           <ComponentPreview
+            title="Destructive"
+            description="tone='destructive' turns the selected row red: a 1.5px red border, a light red fill and a red radio. Unselected rows stay neutral. Set it on the list, or on single items to flag only the risky choice."
+            code={`<OptionList tone="destructive" defaultValue="keep" aria-label="Open positions">
+  <OptionList.Item
+    value="keep"
+    title="Keep open positions running"
+    description="2 open positions close at their own target or stop-loss"
+  />
+  <OptionList.Item
+    value="exit"
+    title="Close open positions now"
+    description="Closes 2 positions at market price · now +₹930"
+  />
+</OptionList>`}
+          >
+            <DestructiveDemo />
+          </ComponentPreview>
+
+          <ComponentPreview
+            title="Consent checkbox"
+            description="OptionList.Checkbox is one bordered checkbox card for agreements: the box sits before the text, and checking it tints the card blue with a 1.5px border (tone='accent' by default). It is a checkbox to screen readers, toggles with Space or Enter, and is controlled with checked / onCheckedChange or uncontrolled with defaultChecked."
+            code={`const [agreed, setAgreed] = useState(true);
+
+<OptionList.Checkbox checked={agreed} onCheckedChange={setAgreed}>
+  I agree to the addendum, terms, fees and charges and the points above
+</OptionList.Checkbox>
+<Button disabled={!agreed}>Continue</Button>`}
+          >
+            <ConsentDemo />
+          </ComponentPreview>
+
+          <ComponentPreview
             title="Disabled and custom color"
             description="Disable single rows or the whole list. selectedColor recolors the border and radio."
             code={`<OptionList defaultValue="monthly" selectedColor="blue9">
@@ -166,6 +199,40 @@ export default function OptionListShowcase() {
         </YStack>
       </ScrollView>
     </View>
+  );
+}
+
+function DestructiveDemo() {
+  const [value, setValue] = useState('keep');
+  return (
+    <Frame>
+      <OptionList tone="destructive" value={value} onValueChange={setValue} aria-label="Open positions">
+        <OptionList.Item
+          value="keep"
+          title="Keep open positions running"
+          description="2 open positions close at their own target or stop-loss"
+        />
+        <OptionList.Item
+          value="exit"
+          title="Close open positions now"
+          description="Closes 2 positions at market price · now +₹930"
+        />
+      </OptionList>
+    </Frame>
+  );
+}
+
+function ConsentDemo() {
+  const [agreed, setAgreed] = useState(true);
+  return (
+    <Frame>
+      <OptionList.Checkbox checked={agreed} onCheckedChange={setAgreed}>
+        I agree to the addendum, terms, fees and charges and the points above
+      </OptionList.Checkbox>
+      <YStack marginTop="4">
+        <Button disabled={!agreed}>Continue</Button>
+      </YStack>
+    </Frame>
   );
 }
 

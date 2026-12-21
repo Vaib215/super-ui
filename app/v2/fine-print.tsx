@@ -1,3 +1,4 @@
+import { Lock, ShieldCheck } from '@tamagui/lucide-icons-2';
 import { useState } from 'react';
 import { Platform, ScrollView } from 'react-native';
 import { Text, View, YStack } from 'tamagui';
@@ -20,8 +21,8 @@ export default function FinePrintShowcase() {
             Fine Print
           </Text>
           <Text fontSize={15} color="color10">
-            Small muted captions for consent lines, disclaimers and footers, with inline bold links
-            and a helper for " · " separated items.
+            Small muted captions for consent lines, disclaimers and footers, with inline bold links,
+            an optional leading icon and a helper for " · " separated items.
           </Text>
         </YStack>
 
@@ -32,7 +33,8 @@ export default function FinePrintShowcase() {
           <InstallCommand command={`curl -fsSL ${origin}/v2/add | sh -s fine-print`} />
           <Text fontSize={12} color="color10">
             Writes <Text fontFamily="mono">components/v2/fine-print.tsx</Text> into your project.
-            Requires <Text fontFamily="mono">tamagui</Text>.
+            Requires <Text fontFamily="mono">tamagui</Text> (and an icon set such as{' '}
+            <Text fontFamily="mono">@tamagui/lucide-icons-2</Text> if you use icon).
           </Text>
         </YStack>
 
@@ -108,6 +110,31 @@ export default function FinePrintShowcase() {
                 <FinePrint.Link color="blue10" onPress={() => {}}>
                   learn more
                 </FinePrint.Link>
+              </FinePrint>
+            </YStack>
+          </ComponentPreview>
+
+          <ComponentPreview
+            title="Leading icon"
+            description="icon puts a small icon before the caption: a component (sized to the text and tinted with its color) or any element. It sits on the first line when the text wraps, follows textAlign, and is hidden from screen readers."
+            code={`import { Lock, ShieldCheck } from '@tamagui/lucide-icons-2';
+
+<FinePrint size="lg" icon={Lock}>
+  Pausing doesn't move or withdraw your money
+</FinePrint>
+
+<FinePrint icon={ShieldCheck} iconColor="green10" textAlign="left">
+  Your money stays in your own account. We never hold it, and you can withdraw
+  any time.
+</FinePrint>`}
+          >
+            <YStack gap="4" maxWidth={361} width="100%" alignSelf="center">
+              <FinePrint size="lg" icon={Lock}>
+                Pausing doesn't move or withdraw your money
+              </FinePrint>
+              <FinePrint icon={ShieldCheck} iconColor="green10" textAlign="left">
+                Your money stays in your own account. We never hold it, and you can withdraw any
+                time.
               </FinePrint>
             </YStack>
           </ComponentPreview>
