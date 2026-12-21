@@ -11,7 +11,7 @@ import Animated, {
   withDelay,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Circle, ClipPath, Defs, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, G, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Text, View, XStack, YStack, useTheme, type ViewProps, type YStackProps } from 'tamagui';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -25,6 +25,12 @@ const INSET = 8;
 const LABEL_HEIGHT = 15;
 /** Room for clip rectangles to reach past the plot (round caps, the end dot). */
 const BLEED = 1000;
+/**
+ * The line is drawn on an SVG this much larger than the plot on every side. react-native-svg
+ * on iOS clips to the view's frame even with overflow visible, which would cut the end dot,
+ * round caps and anything at the plot's edges in half.
+ */
+const PAD = 12;
 /** Area fill opacity at the line's edge and at the baseline, per side. */
 const AREA_UP = [0.25, 0.04] as const;
 const AREA_DOWN = [0.28, 0.04] as const;
@@ -382,68 +388,84 @@ export function ScenarioChart({
               </Animated.View>
             ) : null}
             {width > 0 ? (
-              <Svg width={width} height={height} style={{ overflow: 'visible' }}>
+              <Svg
+                width={width + PAD * 2}
+                height={height + PAD * 2}
+                style={{ position: 'absolute', left: -PAD, top: -PAD }}
+              >
                 {split ? (
+                  // Clip rectangles in the SVG's own coordinates (the plot sits PAD in), referenced
+                  // from untransformed groups so every renderer reads them the same way.
                   <Defs>
                     <ClipPath id={`${ids}-lu`}>
-                      <Rect x={-BLEED} y={-BLEED} width={width + BLEED * 2} height={fromY + BLEED} />
+                      <Rect x={0} y={0} width={width + PAD * 2} height={fromY + PAD} />
                     </ClipPath>
                     <ClipPath id={`${ids}-ld`}>
-                      <Rect x={-BLEED} y={fromY} width={width + BLEED * 2} height={BLEED} />
+                      <Rect x={0} y={fromY + PAD} width={width + PAD * 2} height={height + PAD * 2} />
                     </ClipPath>
                   </Defs>
                 ) : null}
-                <Line
-                  x1={0}
-                  x2={width}
-                  y1={fromY}
-                  y2={fromY}
-                  stroke={resolve(baselineColor)}
-                  strokeWidth={1}
-                  strokeDasharray="3 3"
-                />
+                <G transform={`translate(${PAD} ${PAD})`}>
+                  <Line
+                    x1={0}
+                    x2={width}
+                    y1={fromY}
+                    y2={fromY}
+                    stroke={resolve(baselineColor)}
+                    strokeWidth={1}
+                    strokeDasharray="3 3"
+                  />
+                </G>
                 {split ? (
                   // One path drawn twice and clipped at the baseline: the gain part and the loss part.
                   <>
-                    <AnimatedPath
-                      d={d}
-                      fill="none"
-                      stroke={resolve(upColor)}
-                      strokeWidth={strokeWidth}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeDasharray={`${length} ${length}`}
-                      clipPath={`url(#${ids}-lu)`}
-                      animatedProps={lineProps}
-                    />
-                    <AnimatedPath
-                      d={d}
-                      fill="none"
-                      stroke={resolve(downColor)}
-                      strokeWidth={strokeWidth}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeDasharray={`${length} ${length}`}
-                      clipPath={`url(#${ids}-ld)`}
-                      animatedProps={lineProps}
-                    />
+                    <G clipPath={`url(#${ids}-lu)`}>
+                      <G transform={`translate(${PAD} ${PAD})`}>
+                        <AnimatedPath
+                          d={d}
+                          fill="none"
+                          stroke={resolve(upColor)}
+                          strokeWidth={strokeWidth}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeDasharray={`${length} ${length}`}
+                          animatedProps={lineProps}
+                        />
+                      </G>
+                    </G>
+                    <G clipPath={`url(#${ids}-ld)`}>
+                      <G transform={`translate(${PAD} ${PAD})`}>
+                        <AnimatedPath
+                          d={d}
+                          fill="none"
+                          stroke={resolve(downColor)}
+                          strokeWidth={strokeWidth}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeDasharray={`${length} ${length}`}
+                          animatedProps={lineProps}
+                        />
+                      </G>
+                    </G>
                   </>
                 ) : (
-                  <AnimatedPath
-                    d={d}
-                    fill="none"
-                    stroke={resolve(lineColor)}
-                    strokeWidth={strokeWidth}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeDasharray={`${length} ${length}`}
-                    animatedProps={lineProps}
-                  />
+                  <G transform={`translate(${PAD} ${PAD})`}>
+                    <AnimatedPath
+                      d={d}
+                      fill="none"
+                      stroke={resolve(lineColor)}
+                      strokeWidth={strokeWidth}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeDasharray={`${length} ${length}`}
+                      animatedProps={lineProps}
+                    />
+                  </G>
                 )}
                 {showEndDot && end ? (
                   <AnimatedCircle
-                    cx={end.x}
-                    cy={end.y}
+                    cx={end.x + PAD}
+                    cy={end.y + PAD}
                     r={endDotRing ? dotRadius - 1 : dotRadius}
                     fill={resolve(endColor)}
                     stroke={endDotRing ? resolve(surfaceColor) : undefined}
