@@ -5,6 +5,7 @@ import { Text, View, XStack, YStack } from 'tamagui';
 import { Button } from '@/components/ui/button';
 import { ComponentPreview } from '@/components/ui/component-preview';
 import { InstallCommand } from '@/components/ui/install-command';
+import { OptionList } from '@/components/v2/option-list';
 import { ProjectionChart, type ProjectionSeries } from '@/components/v2/projection-chart';
 
 /** ₹1,28,000 → ₹1.28L, ₹88,000 → ₹88K. */
@@ -48,6 +49,31 @@ const SWINGS: (ProjectionSeries & { title: string; body: string; low: string; hi
 ];
 
 const SERIES: ProjectionSeries[] = SWINGS.map(({ id, label, values }) => ({ id, label, values }));
+
+// The curves from the Figma "Answers · Q6 (graph reacts)" frames.
+const Q6: (ProjectionSeries & { title: string; body: string })[] = [
+  {
+    id: 'small',
+    label: 'small swing',
+    title: 'small',
+    body: 'less risk, less return',
+    values: k([100, 99.53, 99, 98, 99.42, 101, 102.18, 103, 102, 103.96, 106, 107.14, 108]),
+  },
+  {
+    id: 'medium',
+    label: 'medium swing',
+    title: 'medium',
+    body: 'medium risk, medium return',
+    values: k([100, 98.3, 96.5, 94, 96.21, 99, 101.82, 104, 101, 105.26, 110, 113.21, 116]),
+  },
+  {
+    id: 'big',
+    label: 'big swing',
+    title: 'big',
+    body: 'high risk, high return',
+    values: k([100, 95, 90.36, 88, 91.94, 97, 93, 100.36, 108, 112.47, 115, 111, 128]),
+  },
+];
 
 const QUARTERS: ProjectionSeries[] = [
   { id: 'low', values: [500, 470, 520, 560, 610] },
@@ -113,6 +139,60 @@ export default function ProjectionChartShowcase() {
 ))}`}
           >
             <SelectionDemo />
+          </ComponentPreview>
+
+          <ComponentPreview
+            title="Focus mode"
+            description="Focus mode draws only the picked path. With nothing picked you see the scale, the dashed base and the hint. Picking a row fades in the gain and loss bands, then draws the line in green above the base and red below it, with a shaded area, a low marker and an end marker. Their pills fade in as the line reaches them and move aside when they would leave the plot. The rows use the filled radio from OptionList."
+            code={`const [selected, setSelected] = useState<string | null>(null);
+
+<ProjectionChart
+  mode="focus"
+  series={series}
+  selectedId={selected}
+  base={100000}
+  min={88000}
+  max={128000}
+  format={inr}
+  hint="pick a swing below to see it here"
+  startLabel="Today"
+  endLabel="1 year"
+  footnote="these are example ranges, not promises."
+  fontFamily="Figtree"
+  upColor="#12B76A"
+  downColor="#F04438"
+  gainLabelColor="#067647"
+  lossLabelColor="#B42318"
+  upTint="#E7F8EF"
+  upTextColor="#067647"
+  downTint="#FEECEB"
+  downTextColor="#B42318"
+/>
+
+<OptionList
+  value={selected}
+  onValueChange={setSelected}
+  radioStyle="filled"
+  indicatorColor="#0164FD"
+  selectedColor="#1F1F1F"
+  selectedBorderWidth={1.5}
+  gap={12}
+>
+  {series.map((s) => (
+    <OptionList.Item
+      key={s.id}
+      value={s.id}
+      title={s.title}
+      description={s.body}
+      minHeight={58}
+      paddingVertical={0}
+      titleProps={{ fontWeight: '500', lineHeight: '20px', letterSpacing: 0.16 }}
+      descriptionProps={{ color: '#8A8F9C' }}
+    />
+  ))}
+</OptionList>`}
+          >
+            <FocusDemo />
           </ComponentPreview>
 
           <ComponentPreview
@@ -320,6 +400,59 @@ function OptionRow({
         borderColor={selected ? 'color12' : 'color7'}
       />
     </XStack>
+  );
+}
+
+function FocusDemo() {
+  const [selected, setSelected] = useState<string | null>(null);
+  return (
+    <Frame>
+      <ProjectionChart
+        mode="focus"
+        series={Q6}
+        selectedId={selected}
+        base={100000}
+        min={88000}
+        max={128000}
+        format={inr}
+        hint="pick a swing below to see it here"
+        startLabel="Today"
+        endLabel="1 year"
+        footnote="these are example ranges, not promises."
+        upColor="#12B76A"
+        downColor="#F04438"
+        gainLabelColor="#067647"
+        lossLabelColor="#B42318"
+        upTint="#E7F8EF"
+        upTextColor="#067647"
+        downTint="#FEECEB"
+        downTextColor="#B42318"
+      />
+      <OptionList
+        value={selected}
+        onValueChange={setSelected}
+        radioStyle="filled"
+        indicatorColor="#0164FD"
+        selectedColor="#1F1F1F"
+        selectedBorderWidth={1.5}
+        gap={12}
+        marginTop={20}
+        aria-label="Yearly swing"
+      >
+        {Q6.map((s) => (
+          <OptionList.Item
+            key={s.id}
+            value={s.id}
+            title={s.title}
+            description={s.body}
+            minHeight={58}
+            paddingVertical={0}
+            titleProps={{ fontWeight: '500', lineHeight: '20px', letterSpacing: 0.16 }}
+            descriptionProps={{ color: '#8A8F9C' }}
+          />
+        ))}
+      </OptionList>
+    </Frame>
   );
 }
 

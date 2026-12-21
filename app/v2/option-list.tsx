@@ -172,6 +172,59 @@ export default function OptionListShowcase() {
           </ComponentPreview>
 
           <ComponentPreview
+            title="Filled radio"
+            description="The filled radio style draws the picked radio as a solid disc with a white dot. indicatorColor colors it apart from the border, and selectedBorderWidth thickens the picked row's border."
+            code={`<OptionList
+  defaultValue="medium"
+  radioStyle="filled"
+  indicatorColor="#0164FD"
+  selectedColor="#1F1F1F"
+  selectedBorderWidth={1.5}
+  gap={12}
+>
+  <OptionList.Item
+    value="small"
+    title="small"
+    description="less risk, less return"
+    minHeight={58}
+    paddingVertical={0}
+    titleProps={{ fontWeight: '500', lineHeight: '20px', letterSpacing: 0.16 }}
+    descriptionProps={{ color: '#8A8F9C' }}
+  />
+  {/* … */}
+</OptionList>`}
+          >
+            <Frame>
+              <OptionList
+                defaultValue="medium"
+                radioStyle="filled"
+                indicatorColor="#0164FD"
+                selectedColor="#1F1F1F"
+                selectedBorderWidth={1.5}
+                gap={12}
+                aria-label="Yearly swing"
+              >
+                {[
+                  ['small', 'less risk, less return'],
+                  ['medium', 'medium risk, medium return'],
+                  ['big', 'high risk, high return'],
+                ].map(([v, d]) => (
+                  <OptionList.Item
+                    key={v}
+                    value={v}
+                    title={v}
+                    description={d}
+                    minHeight={58}
+                    paddingVertical={0}
+                    titleProps={{ fontWeight: '500', lineHeight: '20px', letterSpacing: 0.16 }}
+                    descriptionProps={{ color: '#8A8F9C' }}
+                  />
+                ))}
+              </OptionList>
+            </Frame>
+          </ComponentPreview>
+
+          <ComponentPreview
             title="Disabled and custom color"
             description="Disable single rows or the whole list. selectedColor recolors the border and radio."
             code={`<OptionList defaultValue="monthly" selectedColor="blue9">

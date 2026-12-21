@@ -35,6 +35,9 @@ import {
  */
 export type OptionListTone = 'default' | 'accent' | 'destructive';
 
+/** `ring`: a ring with a dot inside. `filled`: a solid disc with a white dot. */
+export type OptionListRadioStyle = 'ring' | 'filled';
+
 const TONES: Record<
   Exclude<OptionListTone, 'default'>,
   { color: ColorTokens; fill: ColorTokens; fillHover: ColorTokens; fillPress: ColorTokens }
@@ -57,6 +60,9 @@ type OptionListContextValue = {
   /** Set only when the caller passed one; otherwise the tone decides. */
   selectedColor: ColorTokens | undefined;
   tone: OptionListTone;
+  indicatorColor: ColorTokens | undefined;
+  radioStyle: OptionListRadioStyle;
+  selectedBorderWidth: number | undefined;
   isSelected: (value: string) => boolean;
   toggle: (value: string) => void;
   /** Values the list knows about, in order. Items rendered through wrappers are not listed. */
@@ -110,6 +116,12 @@ export type OptionListProps = Omit<YStackProps, 'children' | keyof SingleProps> 
      * 1.5px border, e.g. for a consent box or a risky choice. Items can override it.
      */
     tone?: OptionListTone;
+    /** Radio and checkbox color of selected rows, when it should differ from the border. */
+    indicatorColor?: ColorTokens;
+    /** `filled` draws the selected radio as a solid disc with a white center dot. Default `ring`. */
+    radioStyle?: OptionListRadioStyle;
+    /** Border width of selected rows. Default 1, or 1.5 in a tinted tone. */
+    selectedBorderWidth?: number;
   };
 
 function OptionListRoot(props: OptionListProps) {
@@ -121,6 +133,9 @@ function OptionListRoot(props: OptionListProps) {
     disabled = false,
     selectedColor,
     tone = 'default',
+    indicatorColor,
+    radioStyle = 'ring',
+    selectedBorderWidth,
     children,
     ...rest
   } = props;
@@ -177,6 +192,9 @@ function OptionListRoot(props: OptionListProps) {
     disabled,
     selectedColor,
     tone,
+    indicatorColor,
+    radioStyle,
+    selectedBorderWidth,
     isSelected: (v) => selected.includes(v),
     toggle,
     known: (v) => items.some((i) => i.value === v),
@@ -221,6 +239,8 @@ export type OptionListItemProps = Omit<XStackProps, 'children' | 'title'> & {
   tone?: OptionListTone;
   /** Props for the title text, e.g. a smaller size for long consent copy. */
   titleProps?: TextProps;
+  /** Props for the description text, e.g. its color. */
+  descriptionProps?: TextProps;
 };
 
 function OptionListItem({
@@ -233,6 +253,7 @@ function OptionListItem({
   indicatorPosition = 'end',
   tone: toneProp,
   titleProps,
+  descriptionProps,
   ...rest
 }: OptionListItemProps) {
   const {
@@ -240,6 +261,9 @@ function OptionListItem({
     disabled: groupDisabled,
     selectedColor: selectedColorProp,
     tone: groupTone,
+    indicatorColor: indicatorColorProp,
+    radioStyle,
+    selectedBorderWidth,
     isSelected,
     toggle,
     known,
@@ -251,8 +275,9 @@ function OptionListItem({
   const tone = toneProp ?? groupTone;
   const toneTokens = tone === 'default' ? null : TONES[tone];
   const selectedColor: ColorTokens = selectedColorProp ?? toneTokens?.color ?? 'color12';
+  const indicatorColor: ColorTokens = indicatorColorProp ?? selectedColor;
   // Tinted tones thicken the selected border; padding gives back the difference so nothing shifts.
-  const borderWidth = selected && toneTokens ? TONE_BORDER : 1;
+  const borderWidth = selected ? (selectedBorderWidth ?? (toneTokens ? TONE_BORDER : 1)) : 1;
   const inset = borderWidth - 1;
   const disabled = groupDisabled || !!disabledProp;
   const tabbable = !disabled && (multiple || tabStop === value || !known(value));
@@ -310,7 +335,13 @@ function OptionListItem({
       {...rest}
     >
       {!hideIndicator && indicatorPosition === 'start' && (
-        <Indicator selected={selected} multiple={multiple} color={selectedColor} reducedMotion={reducedMotion} />
+        <Indicator
+          selected={selected}
+          multiple={multiple}
+          filled={radioStyle === 'filled'}
+          color={indicatorColor}
+          reducedMotion={reducedMotion}
+        />
       )}
       {/* Shrinks and wraps first, so the trailing slot keeps its single line. */}
       <YStack flexGrow={1} flexShrink={1} flexBasis={0} minWidth={0} gap={2}>
@@ -318,7 +349,7 @@ function OptionListItem({
           {title}
         </Text>
         {description != null && (
-          <Text fontSize={12} lineHeight="16px" color="color10">
+          <Text fontSize={12} lineHeight="16px" color="color10" {...descriptionProps}>
             {description}
           </Text>
         )}
@@ -335,7 +366,13 @@ function OptionListItem({
         </View>
       )}
       {!hideIndicator && indicatorPosition === 'end' && (
-        <Indicator selected={selected} multiple={multiple} color={selectedColor} reducedMotion={reducedMotion} />
+        <Indicator
+          selected={selected}
+          multiple={multiple}
+          filled={radioStyle === 'filled'}
+          color={indicatorColor}
+          reducedMotion={reducedMotion}
+        />
       )}
     </XStack>
   );
@@ -344,11 +381,13 @@ function OptionListItem({
 function Indicator({
   selected,
   multiple,
+  filled,
   color,
   reducedMotion,
 }: {
   selected: boolean;
   multiple: boolean;
+  filled: boolean;
   color: ColorTokens;
   reducedMotion: boolean;
 }) {
@@ -381,6 +420,29 @@ function Indicator({
         <Animated.View style={[StyleSheet.absoluteFill, fill]}>
           <View flex={1} backgroundColor={color} ai="center" jc="center">
             <Check size={14} color="color1" strokeWidth={3} />
+          </View>
+        </Animated.View>
+      </View>
+    );
+  }
+
+  if (filled) {
+    // The disc grows over a light ring; the white dot sits on top.
+    return (
+      <View
+        aria-hidden
+        width={20}
+        height={20}
+        borderRadius={10}
+        borderWidth={1.5}
+        borderColor="color7"
+        ai="center"
+        jc="center"
+        flexShrink={0}
+      >
+        <Animated.View style={[{ position: 'absolute', top: -1.5, left: -1.5, width: 20, height: 20 }, fill]}>
+          <View flex={1} borderRadius={10} backgroundColor={color} ai="center" jc="center">
+            <View width={8} height={8} borderRadius={4} backgroundColor="white1" />
           </View>
         </Animated.View>
       </View>

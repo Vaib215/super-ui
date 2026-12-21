@@ -141,13 +141,25 @@ import { FinePrint } from '@/components/v2/fine-print';
       '@tamagui/lucide-icons-2',
     ],
     description:
-      'Single- or multi-select list of bordered rows with a radio or checkbox, optional description and trailing slot, and accent / destructive tones that tint the selected row. OptionList.Checkbox is a standalone consent checkbox card. Controlled or uncontrolled, radiogroup semantics, arrow-key navigation on web, animated selection.',
+      'Single- or multi-select list of bordered rows with a radio or checkbox, optional description and trailing slot, and accent / destructive tones that tint the selected row. OptionList.Checkbox is a standalone consent checkbox card. Controlled or uncontrolled, radiogroup semantics, arrow-key navigation on web, animated selection. radioStyle="filled" gives a solid disc with a white dot, indicatorColor colors it apart from the border, and selectedBorderWidth thickens the picked row.',
     example: `import { OptionList } from '@/components/v2/option-list';
 
 <OptionList defaultValue="medium" onValueChange={setSize} aria-label="Size">
   <OptionList.Item value="small" title="small" description="less risk, less return" trailing={<Text>-2% to +8%</Text>} />
   <OptionList.Item value="medium" title="medium" description="medium risk, medium return" />
   <OptionList.Item value="big" title="big" description="high risk, high return" disabled />
+</OptionList>
+
+<OptionList
+  value={swing}
+  onValueChange={setSwing}
+  radioStyle="filled"
+  indicatorColor="#0164FD"
+  selectedColor="#1F1F1F"
+  selectedBorderWidth={1.5}
+  gap={12}
+>
+  <OptionList.Item value="small" title="small" description="less risk, less return" minHeight={58} paddingVertical={0} />
 </OptionList>
 
 <OptionList tone="destructive" defaultValue="keep" aria-label="Open positions">
@@ -316,7 +328,7 @@ const periods = Array.from({ length: 16 }, (_, i) =>
       'react-native-svg',
     ],
     description:
-      'Several possible paths of a value over time against a dashed baseline, with max / base / min labels. Lines draw in on mount, and selectedId highlights one while the rest fade, so a list of options can drive it.',
+      'Several possible paths of a value over time against a dashed baseline, with max / base / min labels. Lines draw in on mount, and selectedId highlights one while the rest fade, so a list of options can drive it. mode="focus" instead draws only the picked path: gain / loss bands, a line and area split green / red at the base, a low marker and an end marker with % · value pills that move aside near the edges.',
     example: `import { ProjectionChart } from '@/components/v2/projection-chart';
 
 const [selected, setSelected] = useState<string | null>(null);
@@ -331,6 +343,26 @@ const [selected, setSelected] = useState<string | null>(null);
   startLabel="today"
   endLabel="1 year"
   footnote="these are example ranges, not promises."
+/>
+
+// Focus mode: nothing until a series is picked, then bands, split line, low and end pills.
+<ProjectionChart
+  mode="focus"
+  series={series}
+  selectedId={selected}
+  base={100000}
+  min={88000}
+  max={128000}
+  format={inr}
+  hint="pick a swing below to see it here"
+  startLabel="Today"
+  endLabel="1 year"
+  upColor="#12B76A"
+  downColor="#F04438"
+  upTint="#E7F8EF"
+  upTextColor="#067647"
+  downTint="#FEECEB"
+  downTextColor="#B42318"
 />`,
   },
   'dot-matrix-loader': {
