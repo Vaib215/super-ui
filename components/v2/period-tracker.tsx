@@ -16,9 +16,9 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
-  withSequence,
   withSpring,
   withTiming,
+  Easing,
   Extrapolation,
 } from 'react-native-reanimated';
 import { Text, View, XStack, YStack, type ColorTokens, type TextProps, type YStackProps } from 'tamagui';
@@ -200,14 +200,17 @@ export function PeriodTracker({
   const instant = !animated || reducedMotion;
   const font = fontFamily as FontFamily;
 
-  const positive = (positiveColor ?? (solid ? 'blue9' : 'blue10')) as ColorTokens;
-  const colors: Palette = {
-    positive,
-    positiveTint: positiveTint as ColorTokens,
-    // Card variant: the negative note shares the accent unless told otherwise.
-    negative: (negativeColor ?? (solid ? 'red10' : positive)) as ColorTokens,
-    negativeTint: (negativeTint ?? (solid ? 'red2' : 'color2')) as ColorTokens,
-  };
+  // Memoised so the memoised cells keep their props between ticks.
+  const colors = useMemo<Palette>(() => {
+    const positive = (positiveColor ?? (solid ? 'blue9' : 'blue10')) as ColorTokens;
+    return {
+      positive,
+      positiveTint: positiveTint as ColorTokens,
+      // Card variant: the negative note shares the accent unless told otherwise.
+      negative: (negativeColor ?? (solid ? 'red10' : positive)) as ColorTokens,
+      negativeTint: (negativeTint ?? (solid ? 'red2' : 'color2')) as ColorTokens,
+    };
+  }, [solid, positiveColor, positiveTint, negativeColor, negativeTint]);
 
   // The only state the timer touches. Cells and tallies are memoised, so a tick
   // re-renders the cell that lands and the tally it bumps, not the whole grid.
@@ -702,40 +705,10 @@ const TallyRow = memo(function TallyRow({
   instant: boolean;
   font: FontFamily;
 }) {
-  const bump = useSharedValue(1);
-  const previous = useRef(count);
-
-  useEffect(() => {
-    const grew = count > previous.current;
-    previous.current = count;
-    if (!grew || instant) {
-      bump.set(1);
-      return;
-    }
-    bump.set(withSequence(withTiming(0, { duration: 0 }), withTiming(1, { duration: 220 })));
-  }, [count, instant, bump]);
-  useEffect(() => () => cancelAnimation(bump), [bump]);
-
-  const numberStyle = useAnimatedStyle(() => ({
-    opacity: 0.35 + 0.65 * bump.get(),
-    transform: [{ translateY: (1 - bump.get()) * 8 }],
-  }));
-
   return (
     <XStack paddingVertical={11} paddingHorizontal={16} ai="center" jc="space-between" gap={12}>
       <XStack ai="center" gap={4} flexShrink={1}>
-        <Animated.View style={numberStyle}>
-          <Text
-            fontFamily={font}
-            fontSize={14}
-            lineHeight="20px"
-            fontWeight="500"
-            color="color12"
-            fontVariant={['tabular-nums']}
-          >
-            {count}
-          </Text>
-        </Animated.View>
+        <RollingNumber value={count} instant={instant} font={font} />
         <Text fontFamily={font} fontSize={14} lineHeight="20px" fontWeight="500" color="color12" numberOfLines={1}>
           {label}
         </Text>
@@ -761,3 +734,81 @@ const TallyRow = memo(function TallyRow({
     </XStack>
   );
 });
+
+// ── Rolling number ───────────────────────────────────────────────
+
+const ROW = 20;
+const ROLL_MS = 150;
+
+/**
+ * The tally count. When it goes up, the old number rolls out the top and the new one
+ * rolls in from below, inside a clipped 20px row. Each
+ * number is its own keyed element that mounts at its start position, so nothing
+ * flashes before the roll, and a change that lands mid-roll simply starts a new one.
+ */
+function RollingNumber({ value, instant, font }: { value: number; instant: boolean; font: FontFamily }) {
+  // Remember the number being replaced, the React way: update state during render.
+  const [current, setCurrent] = useState(value);
+  const [previous, setPrevious] = useState<number | null>(null);
+  if (value !== current) {
+    setPrevious(current);
+    setCurrent(value);
+  }
+  // Only counting up rolls; a reset (replay) snaps back.
+  const rolling = previous != null && !instant && current > previous;
+
+  return (
+    <View height={ROW} overflow="hidden">
+      {rolling ? (
+        <RollingDigit key={`out-${previous}-${current}`} from={0} to={-1} font={font} absolute>
+          {previous}
+        </RollingDigit>
+      ) : null}
+      <RollingDigit key={`in-${current}`} from={rolling ? 1 : 0} to={0} font={font}>
+        {current}
+      </RollingDigit>
+    </View>
+  );
+}
+
+function RollingDigit({
+  from,
+  to,
+  absolute,
+  font,
+  children,
+}: {
+  /** Offset in rows: 1 is one row below, -1 one row above. */
+  from: number;
+  to: number;
+  absolute?: boolean;
+  font: FontFamily;
+  children: ReactNode;
+}) {
+  const offset = useSharedValue(from);
+  useEffect(() => {
+    if (from !== to) offset.set(withTiming(to, { duration: ROLL_MS, easing: Easing.out(Easing.cubic) }));
+    return () => cancelAnimation(offset);
+  }, [from, to, offset]);
+  const style = useAnimatedStyle(() => ({
+    opacity: 1 - Math.min(1, Math.abs(offset.get())),
+    transform: [{ translateY: offset.get() * ROW }],
+  }));
+
+  return (
+    <Animated.View style={[absolute ? ROLL_ABSOLUTE : null, style]}>
+      <Text
+        fontFamily={font}
+        fontSize={14}
+        lineHeight="20px"
+        fontWeight="500"
+        color="color12"
+        fontVariant={['tabular-nums']}
+      >
+        {children}
+      </Text>
+    </Animated.View>
+  );
+}
+
+const ROLL_ABSOLUTE = { position: 'absolute', top: 0, left: 0 } as const;
