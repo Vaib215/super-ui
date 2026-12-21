@@ -21,7 +21,7 @@ import Animated, {
   withTiming,
   Extrapolation,
 } from 'react-native-reanimated';
-import { Text, View, XStack, YStack, type ColorTokens, type YStackProps } from 'tamagui';
+import { Text, View, XStack, YStack, type ColorTokens, type TextProps, type YStackProps } from 'tamagui';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const CELL_SPRING = { damping: 13, stiffness: 210, mass: 0.8 };
@@ -32,9 +32,11 @@ const NATIVE_GROUP = IS_WEB ? {} : { accessible: true };
 export type PeriodOutcome = 'positive' | 'negative' | 'empty';
 
 export type Period = {
-  /** Defaults to a month name by position: Jan, Feb, … */
+  /** Defaults to `monthLabels[(startMonth + index) % 12]`. */
   label?: string;
   outcome: PeriodOutcome;
+  /** Replaces the bottom row of this cell (card variant). */
+  caption?: ReactNode;
 };
 
 export type PeriodTrackerHandle = {
@@ -45,14 +47,30 @@ export type PeriodTrackerHandle = {
 };
 
 type TallyLabel = string | ((count: number) => string);
+/** A string or node, or a function of the final count. Shown once every cell has landed. */
+type TallyNote = ReactNode | ((count: number) => ReactNode);
+/** Theme token or any CSS colour, e.g. `"blue10"` or `"#0164FD"`. */
+type Color = ColorTokens | (string & {});
 
 export type PeriodTrackerProps = Omit<YStackProps, 'children'> & {
   /** One entry per cell. A bare outcome uses the default month label. */
   periods: (Period | PeriodOutcome)[];
+  /**
+   * `card` (default): white cards with the month on top and, at the bottom, a coin with a
+   * running count on positive cells or a caption on negative ones.
+   * `solid`: filled cells with a check or a cross and the month underneath.
+   */
+  variant?: 'card' | 'solid';
   /** Cells per row. */
   columns?: number;
-  /** Cell width divided by height. */
+  /** Cell width divided by height. Overrides `cellHeight`. Solid cells default to 0.9. */
   cellAspectRatio?: number;
+  /** Fixed cell height for the card variant. */
+  cellHeight?: number;
+  /** Twelve labels used when a period has none. */
+  monthLabels?: string[];
+  /** Index into `monthLabels` for the first cell (0 = the first label). */
+  startMonth?: number;
   /** Start revealing on mount. When false, cells wait for `ref.current.replay()`. */
   autoPlay?: boolean;
   /** Milliseconds between two cells. */
@@ -63,65 +81,133 @@ export type PeriodTrackerProps = Omit<YStackProps, 'children'> & {
   animated?: boolean;
   /** Called once every cell has been revealed. */
   onComplete?: () => void;
+
+  /** Card variant: the coin before the running count on positive cells. Pass null to hide it. */
+  coin?: ReactNode;
+  /** Card variant: show the running count of positive cells. */
+  showCount?: boolean;
+  /** Card variant: formats the running count. */
+  formatCount?: (count: number) => string;
+  /** Card variant: bottom row of negative cells, e.g. "Free". */
+  negativeCaption?: ReactNode;
+  /** Card variant: bottom row of empty cells. */
+  emptyCaption?: ReactNode;
+
+  /** Legend labels. Omit to hide the legend. */
+  legend?: { positive?: ReactNode; negative?: ReactNode; empty?: ReactNode };
+  /** Legend above or below the grid, inside the card. */
+  legendPosition?: 'top' | 'bottom';
+
   /** Text after the positive count. A function gets the count, for plurals. */
   positiveLabel?: TallyLabel;
   negativeLabel?: TallyLabel;
-  /** Show the tally rows under the card. */
+  /** Right-hand note on the positive tally row, e.g. "Done in 16 months". */
+  positiveNote?: TallyNote;
+  /** Right-hand note on the negative tally row, e.g. "On us · free". */
+  negativeNote?: TallyNote;
+  /** Show the tally card under the grid card. */
   showTally?: boolean;
+
   /** Spoken outcome of each cell. */
   outcomeLabels?: Record<PeriodOutcome, string>;
   /** Word for the cells in the generated screen reader label, e.g. "months". */
   unitLabel?: string;
+  /** Font for every label, count and note, e.g. "Figtree" or a font token. */
+  fontFamily?: string;
+
   /** Background of the grid card. */
-  surfaceColor?: ColorTokens;
-  /** Background of the tally box. */
-  tallyColor?: ColorTokens;
-  /** Fill of positive cells. */
-  positiveColor?: ColorTokens;
-  /** Icon, label and border of negative cells. */
-  negativeColor?: ColorTokens;
-  /** Background of negative cells. */
-  negativeTint?: ColorTokens;
+  surfaceColor?: Color;
+  /** Background of the tally card. */
+  tallyColor?: Color;
+  /** Card variant: coin symbol and legend swatch. Solid variant: cell fill. */
+  positiveColor?: Color;
+  /** Card variant: coin background. */
+  positiveTint?: Color;
+  /** Solid variant: icon, label and border of negative cells. Card variant: negative note (defaults to positiveColor). */
+  negativeColor?: Color;
+  /** Solid variant: background of negative cells. Card variant: negative legend swatch. */
+  negativeTint?: Color;
   /** Content above the grid, inside the card. */
   header?: ReactNode;
   ref?: Ref<PeriodTrackerHandle>;
 };
 
-const normalize = (p: Period | PeriodOutcome, i: number): Required<Period> =>
-  typeof p === 'string'
-    ? { label: MONTHS[i % 12], outcome: p }
-    : { label: p.label ?? MONTHS[i % 12], outcome: p.outcome };
+type Normalized = { label: string; outcome: PeriodOutcome; caption?: ReactNode };
+
+const normalize = (
+  p: Period | PeriodOutcome,
+  i: number,
+  labels: string[],
+  start: number,
+): Normalized => {
+  const fallback = labels[(start + i) % labels.length];
+  return typeof p === 'string'
+    ? { label: fallback, outcome: p }
+    : { label: p.label ?? fallback, outcome: p.outcome, caption: p.caption };
+};
 
 const tallyText = (label: TallyLabel, count: number) =>
   typeof label === 'function' ? label(count) : label;
 
+const noteContent = (note: TallyNote, count: number): ReactNode =>
+  typeof note === 'function' ? note(count) : note;
+
 export function PeriodTracker({
   periods: periodsProp,
+  variant = 'card',
   columns = 4,
-  cellAspectRatio = 0.9,
+  cellAspectRatio,
+  cellHeight = 54,
+  monthLabels = MONTHS,
+  startMonth = 0,
   autoPlay = true,
   interval = 160,
   delay = 300,
   animated = true,
   onComplete,
+  coin = '₹',
+  showCount = true,
+  formatCount = String,
+  negativeCaption,
+  emptyCaption,
+  legend,
+  legendPosition = 'bottom',
   positiveLabel = 'positive',
   negativeLabel = 'negative',
+  positiveNote,
+  negativeNote,
   showTally = true,
   outcomeLabels = DEFAULT_OUTCOME_LABELS,
   unitLabel = 'periods',
+  fontFamily,
   surfaceColor = 'color1',
   tallyColor = 'color2',
-  positiveColor = 'blue9',
-  negativeColor = 'red10',
-  negativeTint = 'red2',
+  positiveColor,
+  positiveTint = 'blue3',
+  negativeColor,
+  negativeTint,
   header,
   ref,
   ...rest
 }: PeriodTrackerProps) {
-  const periods = useMemo(() => periodsProp.map(normalize), [periodsProp]);
+  const solid = variant === 'solid';
+  const periods = useMemo(
+    () => periodsProp.map((p, i) => normalize(p, i, monthLabels, startMonth)),
+    [periodsProp, monthLabels, startMonth],
+  );
   const count = periods.length;
   const reducedMotion = useReducedMotion();
   const instant = !animated || reducedMotion;
+  const font = fontFamily as FontFamily;
+
+  const positive = (positiveColor ?? (solid ? 'blue9' : 'blue10')) as ColorTokens;
+  const colors: Palette = {
+    positive,
+    positiveTint: positiveTint as ColorTokens,
+    // Card variant: the negative note shares the accent unless told otherwise.
+    negative: (negativeColor ?? (solid ? 'red10' : positive)) as ColorTokens,
+    negativeTint: (negativeTint ?? (solid ? 'red2' : 'color2')) as ColorTokens,
+  };
 
   // The only state the timer touches. Cells and tallies are memoised, so a tick
   // re-renders the cell that lands and the tally it bumps, not the whole grid.
@@ -170,7 +256,7 @@ export function PeriodTracker({
   const done = revealed >= count;
   const summary = `${positives} ${positiveText}, ${negatives} ${negativeText}`;
 
-  // Screen readers get one generated description instead of 12 separate cells.
+  // Screen readers get one generated description instead of a cell each.
   const gridLabel = useMemo(() => {
     const head = done
       ? `${count} ${unitLabel}: ${summary}`
@@ -202,40 +288,73 @@ export function PeriodTracker({
     if (revealed < count) setAnnouncement('');
   }, [revealed, count]);
 
+  // Rows, plus the running count each positive cell shows (1, 2, 3 … skipping losses).
   const rows = useMemo(() => {
-    const out: { period: Required<Period>; index: number }[][] = [];
+    const out: { period: Normalized; index: number; tally: number }[][] = [];
+    let tally = 0;
     periods.forEach((period, index) => {
-      (out[Math.floor(index / columns)] ??= []).push({ period, index });
+      if (period.outcome === 'positive') tally++;
+      (out[Math.floor(index / columns)] ??= []).push({ period, index, tally });
     });
     return out;
   }, [periods, columns]);
 
+  const totals = useMemo(() => {
+    let p = 0;
+    let n = 0;
+    for (const period of periods) {
+      if (period.outcome === 'positive') p++;
+      else if (period.outcome === 'negative') n++;
+    }
+    return { p, n };
+  }, [periods]);
+
+  const ratio = cellAspectRatio ?? (solid ? 0.9 : undefined);
+  const legendNode = legend ? (
+    <Fade visible={revealed > 0} instant={instant}>
+      <Legend legend={legend} colors={colors} solid={solid} font={font} />
+    </Fade>
+  ) : null;
+
   return (
     <YStack width="100%" gap={12} {...rest}>
       <YStack
-        borderRadius={20}
+        borderRadius={18}
         borderWidth={1}
         borderColor="color4"
-        backgroundColor={surfaceColor}
-        padding={16}
+        backgroundColor={surfaceColor as ColorTokens}
+        padding={14}
         gap={12}
       >
         {header}
+        {legendPosition === 'top' ? legendNode : null}
         <YStack role="img" aria-label={gridLabel} {...NATIVE_GROUP}>
           <YStack aria-hidden gap={8}>
             {rows.map((row, r) => (
               <XStack key={r} gap={8}>
-                {row.map(({ period, index }) => (
+                {row.map(({ period, index, tally }) => (
                   <Cell
                     key={index}
+                    solid={solid}
                     label={period.label}
                     outcome={period.outcome}
+                    caption={
+                      period.caption !== undefined
+                        ? period.caption
+                        : period.outcome === 'negative'
+                          ? negativeCaption
+                          : period.outcome === 'empty'
+                            ? emptyCaption
+                            : undefined
+                    }
+                    countText={showCount && period.outcome === 'positive' ? formatCount(tally) : null}
+                    coin={coin}
                     revealed={index < revealed}
                     instant={instant}
-                    aspectRatio={cellAspectRatio}
-                    positiveColor={positiveColor}
-                    negativeColor={negativeColor}
-                    negativeTint={negativeTint}
+                    aspectRatio={ratio}
+                    height={cellHeight}
+                    colors={colors}
+                    font={font}
                   />
                 ))}
                 {/* Keep cells in a short last row the same width. */}
@@ -246,21 +365,39 @@ export function PeriodTracker({
             ))}
           </YStack>
         </YStack>
+        {legendPosition === 'bottom' ? legendNode : null}
       </YStack>
 
       {showTally && (
-        // The grid label already carries these counts, so the box is visual only.
+        // The grid label already carries these counts, so the card is visual only.
         <YStack
           aria-hidden
           borderRadius={16}
           borderWidth={1}
           borderColor="color4"
-          backgroundColor={tallyColor}
-          paddingHorizontal={16}
+          backgroundColor={tallyColor as ColorTokens}
         >
-          <TallyRow count={positives} label={positiveText} instant={instant} />
-          <View height={1} backgroundColor="color4" />
-          <TallyRow count={negatives} label={negativeText} instant={instant} />
+          <TallyRow
+            count={positives}
+            label={positiveText}
+            note={positiveNote == null ? null : noteContent(positiveNote, totals.p)}
+            noteColor="color9"
+            noteWeight="400"
+            done={done}
+            instant={instant}
+            font={font}
+          />
+          <View height={1} marginHorizontal={16} backgroundColor="color4" />
+          <TallyRow
+            count={negatives}
+            label={negativeText}
+            note={negativeNote == null ? null : noteContent(negativeNote, totals.n)}
+            noteColor={colors.negative}
+            noteWeight="600"
+            done={done}
+            instant={instant}
+            font={font}
+          />
         </YStack>
       )}
 
@@ -272,6 +409,15 @@ export function PeriodTracker({
     </YStack>
   );
 }
+
+type FontFamily = TextProps['fontFamily'];
+
+type Palette = {
+  positive: ColorTokens;
+  positiveTint: ColorTokens;
+  negative: ColorTokens;
+  negativeTint: ColorTokens;
+};
 
 const DEFAULT_OUTCOME_LABELS: Record<PeriodOutcome, string> = {
   positive: 'positive',
@@ -290,26 +436,107 @@ const VISUALLY_HIDDEN = {
   borderWidth: 0,
 } as const;
 
+// ── Fade ─────────────────────────────────────────────────────────
+
+/** Fades its children in on the UI thread once `visible` turns true. */
+function Fade({
+  visible,
+  instant,
+  duration = 280,
+  children,
+}: {
+  visible: boolean;
+  instant: boolean;
+  duration?: number;
+  children: ReactNode;
+}) {
+  const opacity = useSharedValue(visible ? 1 : 0);
+  useEffect(() => {
+    const to = visible ? 1 : 0;
+    opacity.set(instant || !visible ? to : withTiming(to, { duration }));
+  }, [visible, instant, duration, opacity]);
+  useEffect(() => () => cancelAnimation(opacity), [opacity]);
+  const style = useAnimatedStyle(() => ({ opacity: opacity.get() }));
+  return <Animated.View style={style}>{children}</Animated.View>;
+}
+
+// ── Legend ───────────────────────────────────────────────────────
+
+function Legend({
+  legend,
+  colors,
+  solid,
+  font,
+}: {
+  legend: NonNullable<PeriodTrackerProps['legend']>;
+  colors: Palette;
+  solid: boolean;
+  font: FontFamily;
+}) {
+  const items = (
+    [
+      ['positive', legend.positive],
+      ['negative', legend.negative],
+      ['empty', legend.empty],
+    ] as const
+  ).filter(([, label]) => label != null);
+
+  return (
+    <XStack aria-hidden flexWrap="wrap" ai="center" columnGap={14} rowGap={6}>
+      {items.map(([outcome, label]) => (
+        <XStack key={outcome} ai="center" gap={6}>
+          <View
+            width={9}
+            height={9}
+            borderRadius={3}
+            borderWidth={1}
+            borderStyle={outcome === 'positive' ? 'solid' : 'dashed'}
+            borderColor={outcome === 'negative' && solid ? colors.negative : 'color5'}
+            backgroundColor={
+              outcome === 'positive' ? colors.positive : outcome === 'negative' ? colors.negativeTint : 'color1'
+            }
+          />
+          {typeof label === 'string' ? (
+            <Text fontFamily={font} fontSize={11} lineHeight="14px" color="color11">
+              {label}
+            </Text>
+          ) : (
+            label
+          )}
+        </XStack>
+      ))}
+    </XStack>
+  );
+}
+
 // ── Cell ─────────────────────────────────────────────────────────
 
 const Cell = memo(function Cell({
+  solid,
   label,
   outcome,
+  caption,
+  countText,
+  coin,
   revealed,
   instant,
   aspectRatio,
-  positiveColor,
-  negativeColor,
-  negativeTint,
+  height,
+  colors,
+  font,
 }: {
+  solid: boolean;
   label: string;
   outcome: PeriodOutcome;
+  caption: ReactNode;
+  countText: string | null;
+  coin: ReactNode;
   revealed: boolean;
   instant: boolean;
-  aspectRatio: number;
-  positiveColor: ColorTokens;
-  negativeColor: ColorTokens;
-  negativeTint: ColorTokens;
+  aspectRatio: number | undefined;
+  height: number;
+  colors: Palette;
+  font: FontFamily;
 }) {
   const progress = useSharedValue(revealed ? 1 : 0);
 
@@ -319,9 +546,18 @@ const Cell = memo(function Cell({
   }, [revealed, instant, progress]);
   useEffect(() => () => cancelAnimation(progress), [progress]);
 
-  const layerStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.get(), [0, 0.5], [0, 1], Extrapolation.CLAMP),
-    transform: [{ scale: 0.72 + 0.28 * progress.get() }],
+  // Card cells grow out of a smaller card sitting a little low, as in the design.
+  const layerStyle = useAnimatedStyle(() => {
+    const p = progress.get();
+    return {
+      opacity: interpolate(p, [0, 0.5], [0, 1], Extrapolation.CLAMP),
+      transform: solid
+        ? [{ scale: 0.72 + 0.28 * p }]
+        : [{ translateY: (1 - p) * 10 }, { scale: 0.55 + 0.45 * p }],
+    };
+  });
+  const contentStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(progress.get(), [0.55, 1], [0, 1], Extrapolation.CLAMP),
   }));
   const iconStyle = useAnimatedStyle(() => ({
     transform: [
@@ -330,48 +566,115 @@ const Cell = memo(function Cell({
     ],
   }));
 
-  const look = {
-    positive: {
-      bg: positiveColor,
-      border: positiveColor,
-      fg: 'white',
-      icon: <Check size={20} color="white" strokeWidth={3} />,
-    },
-    negative: {
-      bg: negativeTint,
-      border: negativeColor,
-      fg: negativeColor,
-      icon: <X size={18} color={negativeColor} strokeWidth={2.5} />,
-    },
-    empty: {
-      bg: 'color1',
-      border: 'color6',
-      fg: 'color9',
-      icon: <Minus size={16} color="color8" strokeWidth={2.5} />,
-    },
-  }[outcome];
+  const size = aspectRatio ? { aspectRatio } : { height };
 
-  // Unrevealed cells are blank, so the card starts empty like the design.
+  if (solid) {
+    const look = {
+      positive: {
+        bg: colors.positive,
+        border: colors.positive,
+        fg: 'white',
+        icon: <Check size={20} color="white" strokeWidth={3} />,
+      },
+      negative: {
+        bg: colors.negativeTint,
+        border: colors.negative,
+        fg: colors.negative,
+        icon: <X size={18} color={colors.negative} strokeWidth={2.5} />,
+      },
+      empty: {
+        bg: 'color1',
+        border: 'color6',
+        fg: 'color9',
+        icon: <Minus size={16} color="color8" strokeWidth={2.5} />,
+      },
+    }[outcome];
+
+    // Unrevealed cells are blank, so the card starts empty.
+    return (
+      <View flexGrow={1} flexShrink={1} flexBasis={0} minWidth={0} {...size}>
+        <Animated.View style={[StyleSheet.absoluteFill, layerStyle]}>
+          <YStack
+            flex={1}
+            borderRadius={12}
+            borderWidth={1}
+            borderStyle={outcome === 'empty' ? 'dashed' : 'solid'}
+            borderColor={look.border as ColorTokens}
+            backgroundColor={look.bg as ColorTokens}
+            ai="center"
+            jc="center"
+            gap={6}
+          >
+            <Animated.View style={[{ height: 20, justifyContent: 'center' }, iconStyle]}>
+              {look.icon}
+            </Animated.View>
+            <Text fontFamily={font} fontSize={12} fontWeight="500" color={look.fg as ColorTokens} opacity={0.9}>
+              {label}
+            </Text>
+          </YStack>
+        </Animated.View>
+      </View>
+    );
+  }
+
   return (
-    <View flexGrow={1} flexShrink={1} flexBasis={0} minWidth={0} aspectRatio={aspectRatio}>
+    <View flexGrow={1} flexShrink={1} flexBasis={0} minWidth={0} {...size}>
       <Animated.View style={[StyleSheet.absoluteFill, layerStyle]}>
         <YStack
           flex={1}
-          borderRadius={12}
+          borderRadius={11}
           borderWidth={1}
           borderStyle={outcome === 'empty' ? 'dashed' : 'solid'}
-          borderColor={look.border as ColorTokens}
-          backgroundColor={look.bg as ColorTokens}
-          ai="center"
-          jc="center"
-          gap={6}
+          borderColor="color5"
+          backgroundColor="color1"
+          paddingTop={7}
+          paddingHorizontal={9}
+          paddingBottom={9}
+          jc="space-between"
         >
-          <Animated.View style={[{ height: 20, justifyContent: 'center' }, iconStyle]}>
-            {look.icon}
-          </Animated.View>
-          <Text fontSize={12} fontWeight="500" color={look.fg as ColorTokens} opacity={0.9}>
+          <Text fontFamily={font} fontSize={11} lineHeight="14px" fontWeight="500" color="color11" numberOfLines={1}>
             {label}
           </Text>
+          <Animated.View style={contentStyle}>
+            {countText != null ? (
+              <XStack ai="center" jc="space-between" gap={4}>
+                {coin == null ? (
+                  <View />
+                ) : typeof coin === 'string' ? (
+                  <View
+                    width={16}
+                    height={16}
+                    borderRadius={99}
+                    backgroundColor={colors.positiveTint}
+                    ai="center"
+                    jc="center"
+                  >
+                    <Text fontFamily={font} fontSize={10} lineHeight="12px" fontWeight="600" color={colors.positive}>
+                      {coin}
+                    </Text>
+                  </View>
+                ) : (
+                  coin
+                )}
+                <Text
+                  fontFamily={font}
+                  fontSize={12}
+                  lineHeight="14px"
+                  fontWeight="600"
+                  color="color12"
+                  fontVariant={['tabular-nums']}
+                >
+                  {countText}
+                </Text>
+              </XStack>
+            ) : typeof caption === 'string' ? (
+              <Text fontFamily={font} fontSize={10} lineHeight="12px" fontWeight="500" color="color9" numberOfLines={1}>
+                {caption}
+              </Text>
+            ) : (
+              caption ?? null
+            )}
+          </Animated.View>
         </YStack>
       </Animated.View>
     </View>
@@ -383,11 +686,21 @@ const Cell = memo(function Cell({
 const TallyRow = memo(function TallyRow({
   count,
   label,
+  note,
+  noteColor,
+  noteWeight,
+  done,
   instant,
+  font,
 }: {
   count: number;
   label: string;
+  note: ReactNode;
+  noteColor: ColorTokens;
+  noteWeight: '400' | '600';
+  done: boolean;
   instant: boolean;
+  font: FontFamily;
 }) {
   const bump = useSharedValue(1);
   const previous = useRef(count);
@@ -409,15 +722,42 @@ const TallyRow = memo(function TallyRow({
   }));
 
   return (
-    <XStack paddingVertical={12} ai="center" gap={4}>
-      <Animated.View style={numberStyle}>
-        <Text fontSize={14} lineHeight="19px" color="color12" fontVariant={['tabular-nums']}>
-          {count}
+    <XStack paddingVertical={11} paddingHorizontal={16} ai="center" jc="space-between" gap={12}>
+      <XStack ai="center" gap={4} flexShrink={1}>
+        <Animated.View style={numberStyle}>
+          <Text
+            fontFamily={font}
+            fontSize={14}
+            lineHeight="20px"
+            fontWeight="500"
+            color="color12"
+            fontVariant={['tabular-nums']}
+          >
+            {count}
+          </Text>
+        </Animated.View>
+        <Text fontFamily={font} fontSize={14} lineHeight="20px" fontWeight="500" color="color12" numberOfLines={1}>
+          {label}
         </Text>
-      </Animated.View>
-      <Text fontSize={14} lineHeight="19px" color="color12">
-        {label}
-      </Text>
+      </XStack>
+      {note != null ? (
+        <Fade visible={done} instant={instant}>
+          {typeof note === 'string' ? (
+            <Text
+              fontFamily={font}
+              fontSize={14}
+              lineHeight="20px"
+              fontWeight={noteWeight}
+              color={noteColor}
+              numberOfLines={1}
+            >
+              {note}
+            </Text>
+          ) : (
+            note
+          )}
+        </Fade>
+      ) : null}
     </XStack>
   );
 });

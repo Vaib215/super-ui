@@ -26,6 +26,11 @@ const YEAR: PeriodOutcome[] = [
   'positive',
 ];
 
+// 16 months, losses in months 2, 6, 10 and 13: twelve profitable months in all.
+const SIXTEEN: PeriodOutcome[] = Array.from({ length: 16 }, (_, i) =>
+  [1, 5, 9, 12].includes(i) ? 'negative' : 'positive',
+);
+
 const plural = (word: string) => (n: number) => `${word} month${n === 1 ? '' : 's'}`;
 
 export default function PeriodTrackerShowcase() {
@@ -42,8 +47,9 @@ export default function PeriodTrackerShowcase() {
             Period Tracker
           </Text>
           <Text fontSize={15} color="color10">
-            A grid of periods that reveal one after another as positive, negative or empty,
-            with tallies underneath that count up as the cells land.
+            A grid of periods that reveal one after another as positive, negative or empty. Positive
+            cells show a running count, negative ones a caption, and the tallies underneath count up
+            as the cells land, with optional notes and a legend.
           </Text>
         </YStack>
 
@@ -62,16 +68,22 @@ export default function PeriodTrackerShowcase() {
 
         <YStack gap="7">
           <ComponentPreview
-            title="Twelve months"
-            description="Plays on mount on a white card that starts empty. Bare outcomes get Jan…Dec labels. Tally labels can be functions, for plurals. Screen readers get one generated summary (e.g. “12 months: 8 profitable months, 4 loss months”), and the result is announced once the reveal finishes."
+            title="Counting months"
+            description="Plays on mount on a card that starts empty. Positive cells get a coin and a running count (1, 2, 3 … skipping losses); negative cells get negativeCaption. Bare outcomes are labelled Jan, Feb … and wrap after December. The legend sits under the grid, and the tally notes fade in once every cell has landed. Screen readers get one generated summary, announced when the reveal finishes."
             code={`const ref = useRef<PeriodTrackerHandle>(null);
 
 <PeriodTracker
   ref={ref}
-  periods={['positive', 'positive', 'negative', /* … 12 in all */]}
+  periods={periods} // 16 outcomes: 12 'positive', 4 'negative'
   unitLabel="months"
+  negativeCaption="Free"
+  legend={{ positive: 'Profitable · counts', negative: 'Loss · no platform fee' }}
   positiveLabel={(n) => \`profitable month\${n === 1 ? '' : 's'}\`}
   negativeLabel={(n) => \`loss month\${n === 1 ? '' : 's'}\`}
+  positiveNote="Done in 16 months"
+  negativeNote="On us · free"
+  positiveColor="#0164FD"
+  positiveTint="#E6F0FF"
   onComplete={() => setDone(true)}
 />
 <Button onPress={() => ref.current?.replay()}>replay</Button>`}
@@ -96,6 +108,7 @@ export default function PeriodTrackerShowcase() {
             code={`<PeriodTracker
   animated={false}
   periods={periods}
+  negativeCaption="Free"
   positiveLabel="up months"
   negativeLabel="down months"
 />`}
@@ -104,6 +117,7 @@ export default function PeriodTrackerShowcase() {
               <PeriodTracker
                 animated={false}
                 periods={YEAR}
+                negativeCaption="Free"
                 positiveLabel="up months"
                 negativeLabel="down months"
               />
@@ -112,12 +126,14 @@ export default function PeriodTrackerShowcase() {
 
           <ComponentPreview
             title="Custom labels, empty periods and colors"
-            description="Any number of cells and columns. Empty periods are outlined and not counted."
+            description="Any number of cells and columns. Empty periods get a dashed border, emptyCaption, and are not counted."
             code={`<PeriodTracker
   columns={5}
-  cellAspectRatio={1}
   interval={120}
-  positiveColor="green9"
+  positiveColor="green10"
+  positiveTint="green3"
+  negativeCaption="red"
+  emptyCaption="no data"
   header={<Text fontWeight="600">last 10 weeks</Text>}
   unitLabel="weeks"
   periods={[
@@ -131,6 +147,60 @@ export default function PeriodTrackerShowcase() {
 />`}
           >
             <WeeksDemo />
+          </ComponentPreview>
+
+          <ComponentPreview
+            title="Solid cells"
+            description="variant=&quot;solid&quot; fills positive cells with a check and outlines negative ones with a cross, the month under the icon. positiveColor, negativeColor and negativeTint recolor it."
+            code={`<PeriodTracker
+  variant="solid"
+  periods={periods}
+  legend={{ positive: 'up', negative: 'down' }}
+  legendPosition="top"
+  positiveLabel="up months"
+  negativeLabel="down months"
+/>`}
+          >
+            <Frame>
+              <PeriodTracker
+                variant="solid"
+                animated={false}
+                periods={YEAR}
+                legend={{ positive: 'up', negative: 'down' }}
+                legendPosition="top"
+                positiveLabel="up months"
+                negativeLabel="down months"
+              />
+            </Frame>
+          </ComponentPreview>
+
+          <ComponentPreview
+            title="Fonts and labels"
+            description="fontFamily sets every label, count and note (a font token or a loaded family such as Figtree). monthLabels and startMonth change the generated labels; coin takes a symbol or any node, formatCount formats the count, and a period's caption replaces its bottom row."
+            code={`<PeriodTracker
+  fontFamily="mono"
+  startMonth={3}
+  monthLabels={['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']}
+  coin="$"
+  formatCount={(n) => \`#\${n}\`}
+  negativeCaption="skipped"
+  periods={periods}
+  showTally={false}
+/>`}
+          >
+            <Frame>
+              <PeriodTracker
+                animated={false}
+                fontFamily="mono"
+                startMonth={3}
+                monthLabels={['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']}
+                coin="$"
+                formatCount={(n) => `#${n}`}
+                negativeCaption="skipped"
+                periods={YEAR.slice(0, 8)}
+                showTally={false}
+              />
+            </Frame>
           </ComponentPreview>
         </YStack>
       </ScrollView>
@@ -146,21 +216,27 @@ function YearDemo() {
       <YStack ai="center" marginBottom="5" gap="3">
         <Text fontFamily="PT Serif Bold" fontSize={30} lineHeight="34px" color="color12" ta="center">
           we only earn{'\n'}
-          <Text fontFamily="PT Serif Bold" fontSize={30} lineHeight="34px" color="blue9">
+          <Text fontFamily="PT Serif Bold" fontSize={30} lineHeight="34px" color="#0164FD">
             when you earn
           </Text>
         </Text>
         <Text fontSize={15} lineHeight="21px" color="color10" ta="center">
-          your membership counts only the months you finish up. in a down month, you pay
-          nothing.
+          your membership counts only the months you make a profit. in a loss month, you pay
+          no platform fee.
         </Text>
       </YStack>
       <PeriodTracker
         ref={ref}
-        periods={YEAR}
+        periods={SIXTEEN}
         unitLabel="months"
+        negativeCaption="Free"
+        legend={{ positive: 'Profitable · counts', negative: 'Loss · no platform fee' }}
         positiveLabel={plural('profitable')}
         negativeLabel={plural('loss')}
+        positiveNote="Done in 16 months"
+        negativeNote="On us · free"
+        positiveColor="#0164FD"
+        positiveTint="#E6F0FF"
         onComplete={() => setDone(true)}
       />
       <XStack ai="center" jc="space-between" marginTop="4">
@@ -191,6 +267,7 @@ function ManualDemo() {
         autoPlay={false}
         interval={260}
         periods={YEAR}
+        negativeCaption="Free"
         unitLabel="months"
         positiveLabel={plural('profitable')}
         negativeLabel={plural('loss')}
@@ -227,9 +304,11 @@ function WeeksDemo() {
       <PeriodTracker
         ref={ref}
         columns={5}
-        cellAspectRatio={1}
         interval={120}
-        positiveColor="green9"
+        positiveColor="green10"
+        positiveTint="green3"
+        negativeCaption="red"
+        emptyCaption="no data"
         header={
           <Text fontSize={15} fontWeight="600" color="color12">
             last 10 weeks

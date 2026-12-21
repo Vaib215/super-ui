@@ -333,12 +333,13 @@ export const V2_PREVIEWS: Partial<Record<string, () => ReactElement>> = {
       width="100%"
       maxWidth={300}
       columns={4}
-      cellAspectRatio={1.1}
       showTally={false}
       unitLabel="months"
+      negativeCaption="Free"
+      legend={{ positive: 'Profitable', negative: 'Loss' }}
       periods={[
-        'positive', 'positive', 'negative', 'positive',
-        'positive', 'negative', 'positive', 'empty',
+        'positive', 'negative', 'positive', 'positive',
+        'positive', 'negative', 'positive', 'positive',
       ]}
     />
   ),

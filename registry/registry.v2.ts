@@ -256,16 +256,28 @@ const numpad = useNumpad({ maxLength: 10, defaultVisible: true });
       '@tamagui/lucide-icons-2',
     ],
     description:
-      'Animated grid of periods that reveal one by one as positive, negative or empty, with tally rows that count up as cells land. Autoplay, replay, onComplete, static and reduced-motion support.',
+      'Animated grid of periods (e.g. months) that reveal one by one. Card cells show the label plus a coin and running count on positive periods or a caption ("Free") on negative ones; a legend sits above or below the grid; tally rows count up and take right-hand notes. A solid variant draws filled cells with a check or cross. Autoplay, replay, onComplete, static, reduced motion, fontFamily.',
     example: `import { PeriodTracker, type PeriodTrackerHandle } from '@/components/v2/period-tracker';
 
 const ref = useRef<PeriodTrackerHandle>(null);
+// 16 months, losses in months 2, 6, 10 and 13
+const periods = Array.from({ length: 16 }, (_, i) =>
+  [1, 5, 9, 12].includes(i) ? 'negative' : 'positive',
+);
 
 <PeriodTracker
   ref={ref}
-  periods={['positive', 'positive', 'negative', 'positive']}
-  positiveLabel={(n) => \`good month\${n === 1 ? '' : 's'}\`}
-  negativeLabel={(n) => \`bad month\${n === 1 ? '' : 's'}\`}
+  periods={periods}
+  unitLabel="months"
+  fontFamily="Figtree"
+  negativeCaption="Free"
+  legend={{ positive: 'Profitable · counts', negative: 'Loss · no platform fee' }}
+  positiveLabel={(n) => \`profitable month\${n === 1 ? '' : 's'}\`}
+  negativeLabel={(n) => \`loss month\${n === 1 ? '' : 's'}\`}
+  positiveNote="Done in 16 months"
+  negativeNote="On us · free"
+  positiveColor="#0164FD"
+  positiveTint="#E6F0FF"
   onComplete={() => setDone(true)}
 />
 <Button onPress={() => ref.current?.replay()}>replay</Button>`,
