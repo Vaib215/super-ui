@@ -66,11 +66,13 @@ const VARIANTS: Record<
 type ListGroupContextValue = {
   variant: ListGroupVariant;
   emphasis: ListGroupEmphasis;
+  font: TextProps['fontFamily'];
 };
 
 const ListGroupContext = createContext<ListGroupContextValue>({
   variant: 'plain',
   emphasis: 'regular',
+  font: undefined,
 });
 
 // ── Root ─────────────────────────────────────────────────────────
@@ -84,6 +86,12 @@ export type ListGroupProps = Omit<YStackProps, 'children' | 'title'> & {
   titleStyle?: ListGroupTitleStyle;
   /** Font for `titleStyle="display"`. Defaults to a system serif. */
   titleFontFamily?: string;
+  /**
+   * Font for every other text: item titles, subtitles, values and action labels, the header
+   * (unless `titleStyle="display"`), the footer, notes and markers, e.g. "figtree" (a config
+   * font key). An item's `titleProps` / `subtitleProps` font wins. Defaults to the body font.
+   */
+  fontFamily?: string;
   /** Header text at the right, e.g. a total ("+₹3,300") or a link ("1 earned"). */
   headerTrailing?: ReactNode;
   /** Color of a string `headerTrailing`. Defaults to accent when it is pressable. */
@@ -115,13 +123,15 @@ function ListGroupRoot({
   dividerColor,
   emphasis = 'regular',
   footer,
+  fontFamily,
   'aria-label': ariaLabel,
   children,
   ...rest
 }: ListGroupProps) {
+  const font = fontFamily as TextProps['fontFamily'];
   const v = VARIANTS[variant];
   const dividerStyle = divider ?? (variant === 'outline' ? 'solid' : 'none');
-  const ctx = useMemo(() => ({ variant, emphasis }), [variant, emphasis]);
+  const ctx = useMemo(() => ({ variant, emphasis, font }), [variant, emphasis, font]);
   const items = Children.toArray(children).filter(isValidElement);
   const lineColor = dividerColor ?? (dividerStyle === 'dashed' ? 'color7' : 'color4');
 
@@ -133,7 +143,7 @@ function ListGroupRoot({
             role="heading"
             flexShrink={1}
             {...TITLE_STYLES[titleStyle]}
-            fontFamily={titleStyle === 'display' ? titleFontFamily : undefined}
+            fontFamily={titleStyle === 'display' ? titleFontFamily : font}
           >
             {title}
           </Text>
@@ -144,6 +154,7 @@ function ListGroupRoot({
               tone={headerTrailingTone ?? (onHeaderTrailingPress ? 'accent' : 'muted')}
               onPress={onHeaderTrailingPress}
               display={titleStyle === 'display'}
+              font={font}
             >
               {headerTrailing}
             </HeaderTrailing>
@@ -179,6 +190,7 @@ function ListGroupRoot({
           {footer != null &&
             (typeof footer === 'string' ? (
               <Text
+                fontFamily={font}
                 fontSize={13}
                 lineHeight="18px"
                 color="color10"
@@ -207,11 +219,13 @@ function HeaderTrailing({
   tone,
   onPress,
   display,
+  font,
   children,
 }: {
   tone: ListGroupTone;
   onPress?: () => void;
   display: boolean;
+  font: TextProps['fontFamily'];
   children: ReactNode;
 }) {
   const pressable = !!onPress;
@@ -230,6 +244,7 @@ function HeaderTrailing({
           : undefined
       }
       flexShrink={0}
+      fontFamily={font}
       fontSize={13}
       lineHeight="18px"
       fontWeight={tone === 'positive' || tone === 'negative' ? '500' : '400'}
@@ -286,6 +301,8 @@ export type ListGroupItemProps = Omit<XStackProps, 'children' | 'title' | 'role'
   disabled?: boolean;
   /** Props for the title text. */
   titleProps?: TextProps;
+  /** Props for a text subtitle, e.g. its color or size. */
+  subtitleProps?: TextProps;
 };
 
 function ListGroupItemImpl({
@@ -303,9 +320,10 @@ function ListGroupItemImpl({
   role = 'button',
   disabled = false,
   titleProps,
+  subtitleProps,
   ...rest
 }: ListGroupItemProps) {
-  const { variant, emphasis } = useContext(ListGroupContext);
+  const { variant, emphasis, font } = useContext(ListGroupContext);
   const theme = useTheme();
   const v = VARIANTS[variant];
   const strong = emphasis === 'strong';
@@ -345,6 +363,7 @@ function ListGroupItemImpl({
     value == null ? null : typeof value === 'string' || typeof value === 'number' ? (
       <Text
         flexShrink={0}
+        fontFamily={font}
         fontSize={strong ? 16 : valueTone === 'muted' ? 13 : 15}
         lineHeight={strong ? '22px' : '20px'}
         fontWeight={valueTone === 'muted' ? '400' : strong || valueTone === 'accent' ? '500' : '400'}
@@ -399,6 +418,7 @@ function ListGroupItemImpl({
       {lead}
       <YStack flexGrow={1} flexShrink={1} flexBasis={0} minWidth={0} gap={strong ? 4 : 2}>
         <Text
+          fontFamily={font}
           fontSize={strong ? 16 : 15}
           lineHeight={strong ? '22px' : '21px'}
           fontWeight={strong ? '600' : '400'}
@@ -409,7 +429,7 @@ function ListGroupItemImpl({
         </Text>
         {hasSubtitle &&
           (isTextLike(subtitle) ? (
-            <Text fontSize={13} lineHeight="18px" color="color10">
+            <Text fontFamily={font} fontSize={13} lineHeight="18px" color="color10" {...subtitleProps}>
               {subtitle}
             </Text>
           ) : (
@@ -424,7 +444,7 @@ function ListGroupItemImpl({
           fullWidth={false}
           height={34}
           paddingHorizontal={14}
-          textProps={{ fontSize: 13, fontWeight: '500' }}
+          textProps={{ fontFamily: font, fontSize: 13, fontWeight: '500' }}
           aria-label={titleStr ? `${actionLabel}: ${titleStr}` : undefined}
           onPress={onAction}
           disabled={disabled}
@@ -454,8 +474,9 @@ export type ListGroupNoteProps = TextProps;
 
 /** An accent run inside a subtitle, e.g. "No subscription fee taken this month". */
 function ListGroupNote({ children, ...rest }: ListGroupNoteProps) {
+  const { font } = useContext(ListGroupContext);
   return (
-    <Text color="blue10" {...rest}>
+    <Text fontFamily={font} color="blue10" {...rest}>
       {children}
     </Text>
   );
@@ -484,6 +505,7 @@ function ListGroupMarker({
   ...rest
 }: ListGroupMarkerProps) {
   const theme = useTheme();
+  const { font } = useContext(ListGroupContext);
   const bg = variant === 'solid' ? color : variant === 'soft' ? 'blue3' : 'color3';
   const fg = variant === 'solid' ? 'white1' : variant === 'soft' ? color : 'color11';
   return (
@@ -501,7 +523,7 @@ function ListGroupMarker({
       {check ? (
         <Check size={Math.round(size * 0.5)} color={resolveColor(theme, fg)} strokeWidth={2} />
       ) : (
-        <Text fontSize={Math.round(size * 0.46)} fontWeight="600" color={fg as ColorTokens}>
+        <Text fontFamily={font} fontSize={Math.round(size * 0.46)} fontWeight="600" color={fg as ColorTokens}>
           {children}
         </Text>
       )}

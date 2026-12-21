@@ -20,6 +20,12 @@ import { ListGroup } from '@/components/v2/list-group';
 
 const noop = () => {};
 
+const STRATEGIES = [
+  ['Iron Condor', 'Earns while the index stays within a range'],
+  ['Range Breakout', 'Trades strong moves beyond the usual range'],
+  ['Trend Follower', 'Follows trends using moving averages'],
+];
+
 export default function ListGroupShowcase() {
   const origin =
     Platform.OS === 'web' && typeof window !== 'undefined'
@@ -56,6 +62,34 @@ export default function ListGroupShowcase() {
         </YStack>
 
         <YStack gap="7">
+          <ComponentPreview
+            title="Fonts and subtitle styling"
+            description="fontFamily sets one font for every text in the group (titles, subtitles, values, action labels, header, footer and notes; a display header keeps titleFontFamily). subtitleProps styles a text subtitle. This is the strategies list from a review screen: an outline card with 13/18 grey subtitles. In the app also pass fontFamily (e.g. figtree); this site doesn't load it."
+            code={`<ListGroup variant="outline" title="Strategies in annexure A" titleStyle="caps" fontFamily="figtree">
+  <ListGroup.Item
+    title="Iron Condor"
+    subtitle="Earns while the index stays within a range"
+    titleProps={{ lineHeight: '20px', color: '#1F1F1F' }}
+    subtitleProps={{ color: '#8A8A8A' }}
+  />
+  {/* … */}
+</ListGroup>`}
+          >
+            <Frame>
+              <ListGroup variant="outline" title="Strategies in annexure A" titleStyle="caps" aria-label="Strategies">
+                {STRATEGIES.map(([t, d]) => (
+                  <ListGroup.Item
+                    key={t}
+                    title={t}
+                    subtitle={d}
+                    titleProps={{ lineHeight: '20px', color: '#1F1F1F' }}
+                    subtitleProps={{ color: '#8A8A8A' }}
+                  />
+                ))}
+              </ListGroup>
+            </Frame>
+          </ComponentPreview>
+
           <ComponentPreview
             title="Default"
             description='An account screen: an inset grey group, then plain sections with small grey headers. Pressable rows get a chevron, hover and press fills and a focus ring. A muted value sits before the chevron.'
