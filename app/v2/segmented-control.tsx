@@ -73,8 +73,8 @@ export default function SegmentedControlShowcase() {
           </ComponentPreview>
 
           <ComponentPreview
-            title="Pills"
-            description='variant="pills": separate pills that hug their labels. The selected pill is solid; the rest are light grey.'
+            title="Pills (Figma match)"
+            description={`variant="pills": separate pills that hug their labels, here the tabs of the "C2 · fine print" sheet at the defaults (30pt pills, 14pt side padding, 13/16 medium labels, 8pt apart). The selected pill is solid; the rest are light grey.`}
             code={`<SegmentedControl
   variant="pills"
   aria-label="Documents"

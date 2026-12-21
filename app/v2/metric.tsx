@@ -125,6 +125,39 @@ export default function MetricShowcase() {
           </ComponentPreview>
 
           <ComponentPreview
+            title="Figma match"
+            description='The performance summary from the basket details screen: a 10/14 uppercase eyebrow, a 34/42 Fraunces SemiBold value and a 14/20 plain-text change on the same baseline, 10px apart, in the brand link blue (changeColor). Pass your loaded Fraunces face as valueFontFamily and the body font as fontFamily (left out here: this site loads neither, so it uses serif).'
+            code={`<Metric
+  surface="plain"
+  eyebrow
+  label="Value after 3 years"
+  value={280000}
+  valueFontFamily="Fraunces_600SemiBold"
+  fontFamily="figtree"
+  change="+₹1,80,000"
+  changeVariant="text"
+  changePlacement="inline"
+  changeColor="#0150CA"
+/>`}
+          >
+            <Frame>
+              <View backgroundColor="white1" padding={24} borderRadius={16}>
+                <Metric
+                  surface="plain"
+                  eyebrow
+                  label="Value after 3 years"
+                  value={280000}
+                  serif
+                  change="+₹1,80,000"
+                  changeVariant="text"
+                  changePlacement="inline"
+                  changeColor="#0150CA"
+                />
+              </View>
+            </Frame>
+          </ComponentPreview>
+
+          <ComponentPreview
             title="Dark hero"
             description='tone="dark" for dark or image backgrounds: white text and a translucent pill with an arrow. align="center" stacks the change under the value.'
             code={`<Metric

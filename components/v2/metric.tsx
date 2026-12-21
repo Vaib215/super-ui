@@ -43,11 +43,18 @@ export type MetricSize = 'sm' | 'md' | 'lg' | 'xl';
 export type MetricTone = 'positive' | 'negative' | 'neutral' | 'accent';
 export type MetricChangeVariant = 'pill' | 'text' | 'glass';
 
-const SIZES: Record<MetricSize, { value: number; label: number; gap: number; change: number }> = {
-  sm: { value: 26, label: 13, gap: 2, change: 12 },
-  md: { value: 34, label: 14, gap: 4, change: 12 },
-  lg: { value: 40, label: 14, gap: 6, change: 13 },
-  xl: { value: 56, label: 16, gap: 6, change: 14 },
+/**
+ * `valueLine` is the value's line height, `change` the pill text size and `changeText` the size of
+ * the plain-text change (`changeVariant="text"`).
+ */
+const SIZES: Record<
+  MetricSize,
+  { value: number; valueLine: number; label: number; gap: number; change: number; changeText: number }
+> = {
+  sm: { value: 26, valueLine: 30, label: 13, gap: 2, change: 12, changeText: 13 },
+  md: { value: 34, valueLine: 42, label: 14, gap: 2, change: 12, changeText: 14 },
+  lg: { value: 40, valueLine: 46, label: 14, gap: 6, change: 13, changeText: 15 },
+  xl: { value: 56, valueLine: 64, label: 16, gap: 6, change: 14, changeText: 16 },
 };
 
 const CARD_PAD = 20;
@@ -152,6 +159,8 @@ export type MetricProps = Omit<YStackProps, 'children' | 'title'> & {
   signed?: boolean;
   /** Overrides the value color. */
   color?: ColorTokens;
+  /** Overrides the label color (default `color11`, or `color10` for an eyebrow). */
+  labelColor?: ColorTokens;
   size?: MetricSize;
   /** Serif display face for the value (and title). */
   serif?: boolean;
@@ -169,6 +178,10 @@ export type MetricProps = Omit<YStackProps, 'children' | 'title'> & {
   change?: ReactNode;
   /** Change color. `auto` reads the leading "+" or "−". */
   changeTone?: MetricTone | 'auto';
+  /** Overrides the change's text (and arrow) color, e.g. a brand link blue. Wins over `changeTone`. */
+  changeColor?: ColorTokens;
+  /** Overrides the pill's fill for `changeVariant="pill"`. */
+  changeBackgroundColor?: ColorTokens;
   /** `pill` is a tinted capsule, `text` plain colored text, `glass` a translucent capsule with an arrow. */
   changeVariant?: MetricChangeVariant;
   /** `inline` after the value, `end` at the row's far end, `below` under the value. */
@@ -214,6 +227,7 @@ function MetricRoot({
   grouping = 'indian',
   signed = false,
   color,
+  labelColor,
   size = 'md',
   serif = false,
   valueFontFamily,
@@ -221,6 +235,8 @@ function MetricRoot({
   fontFamily,
   change,
   changeTone = 'auto',
+  changeColor,
+  changeBackgroundColor,
   changeVariant,
   changePlacement,
   changeArrow,
@@ -263,9 +279,9 @@ function MetricRoot({
 
   const valueTextProps: TextProps = {
     fontSize: s.value,
-    lineHeight: `${Math.round(s.value * 1.15)}px` as any,
-    fontWeight: serif && !valueFontFamily ? '500' : '600',
-    letterSpacing: serif ? 0 : -s.value * 0.02,
+    lineHeight: `${s.valueLine}px` as any,
+    fontWeight: '600',
+    letterSpacing: -Math.round(s.value * 2) / 100,
     color: valueColor,
     fontFamily: valueFont as any,
     fontVariant: ['tabular-nums'],
@@ -299,9 +315,11 @@ function MetricRoot({
         tone={resolvedTone}
         variant={variant}
         arrow={changeArrow ?? variant === 'glass'}
-        fontSize={s.change}
+        fontSize={variant === 'text' ? s.changeText : s.change}
         palette={palette}
         font={font}
+        color={changeColor}
+        backgroundColor={changeBackgroundColor}
       >
         {change}
       </Change>
@@ -311,12 +329,12 @@ function MetricRoot({
     label == null ? null : plain(label) ? (
       <Text
         fontFamily={font}
-        fontSize={eyebrow ? 11 : s.label}
+        fontSize={eyebrow ? 10 : s.label}
         lineHeight={eyebrow ? '14px' : `${Math.round(s.label * 1.4)}px`}
         letterSpacing={eyebrow ? 0.8 : 0}
         textTransform={eyebrow ? 'uppercase' : 'none'}
-        fontWeight={eyebrow ? '500' : '400'}
-        color={(eyebrow ? palette.muted : palette.label) as ColorTokens}
+        fontWeight={eyebrow ? '600' : '400'}
+        color={(labelColor ?? (eyebrow ? palette.muted : palette.label)) as ColorTokens}
         textAlign={centered ? 'center' : 'left'}
       >
         {label}
@@ -388,7 +406,8 @@ function MetricRoot({
         <YStack {...nativeGroup} gap={s.gap} ai={centered ? 'center' : 'stretch'}>
           {labelNode}
           <XStack
-            ai="center"
+            // Plain-text changes share the value's baseline; capsules center on it.
+            ai={variant === 'text' ? 'baseline' : 'center'}
             jc={centered ? 'center' : placement === 'end' ? 'space-between' : 'flex-start'}
             gap={placement === 'inline' ? 10 : 12}
             flexWrap="wrap"
@@ -418,6 +437,8 @@ function Change({
   fontSize,
   palette,
   font,
+  color,
+  backgroundColor,
   children,
 }: {
   tone: MetricTone;
@@ -426,11 +447,13 @@ function Change({
   fontSize: number;
   palette: Palette;
   font: TextProps['fontFamily'];
+  color?: string;
+  backgroundColor?: string;
   children: ReactNode;
 }) {
   const theme = useTheme();
   const glass = variant === 'glass';
-  const fg = glass ? palette.value : palette.tones[tone];
+  const fg = color ?? (glass ? palette.value : palette.tones[tone]);
   const fgRaw = resolveColor(theme, fg);
   const Arrow = tone === 'negative' ? ArrowDown : ArrowUp;
   const content = (
@@ -444,7 +467,7 @@ function Change({
         <Text
           fontFamily={font}
           fontSize={fontSize}
-          lineHeight={`${Math.round(fontSize * 1.35)}px`}
+          lineHeight={`${Math.round(fontSize * (variant === 'text' ? 1.43 : 1.35))}px`}
           fontWeight={variant === 'text' ? '500' : glass ? '400' : '600'}
           color={fg as ColorTokens}
           fontVariant={['tabular-nums']}
@@ -472,7 +495,7 @@ function Change({
       height={glass ? fontSize * 2.5 : fontSize * 2.1}
       paddingHorizontal={glass ? fontSize * 1.15 : fontSize * 0.8}
       borderRadius={999}
-      backgroundColor={(glass ? 'rgba(255,255,255,0.08)' : palette.tints[tone]) as ColorTokens}
+      backgroundColor={(backgroundColor ?? (glass ? 'rgba(255,255,255,0.08)' : palette.tints[tone])) as ColorTokens}
       borderWidth={glass ? 1 : 0}
       borderColor={(glass ? 'rgba(255,255,255,0.22)' : 'transparent') as ColorTokens}
     >
@@ -486,11 +509,13 @@ function Change({
 export type MetricTagProps = Omit<XStackProps, 'children'> & {
   /** Green, red, grey or blue tint. */
   tone?: MetricTone;
+  /** Overrides the text color. Set the fill with `backgroundColor`. */
+  color?: ColorTokens;
   children: ReactNode;
 };
 
 /** Small tinted tag for the header, e.g. "BUY". */
-function MetricTag({ tone = 'positive', children, ...rest }: MetricTagProps) {
+function MetricTag({ tone = 'positive', color, children, ...rest }: MetricTagProps) {
   const { palette, font } = useContext(MetricContext);
   return (
     <XStack
@@ -510,7 +535,7 @@ function MetricTag({ tone = 'positive', children, ...rest }: MetricTagProps) {
           fontWeight="600"
           letterSpacing={0.4}
           textTransform="uppercase"
-          color={palette.tones[tone] as ColorTokens}
+          color={(color ?? palette.tones[tone]) as ColorTokens}
         >
           {children}
         </Text>
@@ -564,13 +589,15 @@ export type MetricStatProps = Omit<YStackProps, 'children'> & {
   label: ReactNode;
   /** Value color. `auto` reads a leading "+" (green) or "−" (red). */
   tone?: MetricTone | 'auto';
+  /** Overrides the value color, e.g. a brand green. Wins over `tone`. */
+  color?: ColorTokens;
 };
 
 /** One column of `Metric.Stats`: value on top, muted label under it. */
-function MetricStat({ value, label, tone = 'auto', ...rest }: MetricStatProps) {
+function MetricStat({ value, label, tone = 'auto', color, ...rest }: MetricStatProps) {
   const { palette, font } = useContext(MetricContext);
   const t = tone === 'auto' ? toneOf(value) : tone;
-  const fg = t === 'neutral' ? palette.value : palette.tones[t];
+  const fg = color ?? (t === 'neutral' ? palette.value : palette.tones[t]);
   return (
     <YStack
       role="listitem"

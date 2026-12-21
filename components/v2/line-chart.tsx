@@ -26,7 +26,7 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
-import { Text, View, YStack, useTheme, type ColorTokens, type ViewProps } from 'tamagui';
+import { Text, View, YStack, useTheme, type ColorTokens, type TextProps, type ViewProps } from 'tamagui';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -41,16 +41,42 @@ export type LineChartVariant = 'light' | 'dark';
 
 export type LineChartInsets = { top?: number; right?: number; bottom?: number; left?: number };
 
+/** A reference line drawn on the same scale as the main series, e.g. an index to compare against. */
+export type LineChartSeries = {
+  /** Same shape as the chart's `data`. Plain numbers span the full width. */
+  data: LineChartPoint[];
+  /** Line color. Theme token or CSS color. Default `color10`. */
+  color?: Color;
+  /** Line width in px. Default `1.5`. */
+  strokeWidth?: number;
+  /** `true` (default) for a dashed line, a dash pattern such as `"6 3"`, or `false` for solid. */
+  dashed?: boolean | string;
+  /** Name for the screen-reader summary, e.g. "Nifty 50". */
+  label?: string;
+};
+
 /** Native screen readers only treat a View as one element when it is `accessible`. */
 const NATIVE_GROUP = Platform.OS === 'web' ? {} : { accessible: true };
 
 /** Colors per variant, matched to the design: blue on white, green on navy. */
-const PALETTE = {
+const PALETTE: Record<
+  LineChartVariant,
+  {
+    stroke: string;
+    dots: string;
+    baseline: string;
+    startDot: string;
+    startDotStroke: string | undefined;
+    label: string;
+    value: string;
+  }
+> = {
   light: {
     stroke: '#2459E0',
     dots: '#2459E0',
-    baseline: 'rgba(15, 23, 42, 0.12)',
-    startDot: '#2459E0',
+    baseline: 'color7',
+    startDot: 'white1',
+    startDotStroke: 'color10',
     label: 'color10',
     value: 'color12',
   },
@@ -59,10 +85,17 @@ const PALETTE = {
     dots: '#A8B8FF',
     baseline: 'rgba(255, 255, 255, 0.22)',
     startDot: '#FFFFFF',
+    startDotStroke: undefined,
     label: 'rgba(255, 255, 255, 0.62)',
     value: '#FFFFFF',
   },
-} as const;
+};
+
+const DASH = '4 3';
+/** Gap between the baseline (or the bottom of the plot) and the start / axis labels. */
+const LABEL_GAP = 14;
+/** Area dots stop this far above the bottom of the plot. */
+const DOTS_LIFT = 8;
 
 const PULSE_MS = 1500;
 const PULSE_REST_MS = 700;
@@ -170,6 +203,9 @@ function useColorResolver() {
   );
 }
 
+const seriesKey = (data: LineChartPoint[]) =>
+  data.map((p) => (typeof p === 'number' ? p : `${p.x}:${p.y}`)).join(',');
+
 const defaultFormat = (value: number) =>
   value.toLocaleString(undefined, { maximumFractionDigits: 2 });
 
@@ -195,8 +231,15 @@ export type LineChartProps = Omit<ViewProps, 'children'> & {
   area?: 'dots' | 'gradient' | 'none';
   /** Color of the area dots or gradient. Defaults to the variant's. */
   areaColor?: Color;
-  /** Distance between area dots in px. */
+  /** Distance between area dots in px. Default 11 (light), 9 (dark). */
   dotSpacing?: number;
+  /** Area dot radius in px. Default 1.3 (light), 1 (dark). */
+  dotRadius?: number;
+  /**
+   * How the dotted area fades: `vertical` is strongest under the line and fades toward the
+   * bottom (light default), `horizontal` fades in toward the end (dark default).
+   */
+  areaFade?: 'vertical' | 'horizontal';
   /** Soft glow under the line. Defaults to on for `dark`. */
   glow?: boolean;
   /** Dot at the end of the line. It follows the tip while the line draws in. */
@@ -207,11 +250,21 @@ export type LineChartProps = Omit<ViewProps, 'children'> & {
   pulse?: boolean;
   /** Dot where the line starts. Defaults to on for `dark`. */
   startDot?: boolean;
-  /** Start dot color. */
+  /** Start dot fill. Default white. */
   startDotColor?: Color;
+  /** Ring around the start dot. Default `color10` on `light`, none on `dark`. */
+  startDotStrokeColor?: Color;
   /** Faint horizontal line across the chart: `true` at the first value, or at a given value. */
   baseline?: boolean | number;
+  /** Baseline color. Default `color7` on `light`. */
   baselineColor?: Color;
+  /** Baseline dash pattern, e.g. `"4 3"`, or `false` for solid. Dashed on `light`, solid on `dark`. */
+  baselineDash?: string | false;
+  /**
+   * Reference lines on the same scale, drawn under the main line, e.g. an index and a fixed
+   * deposit to compare against. They fade in with the draw-in.
+   */
+  comparisons?: LineChartSeries[];
   /** Bottom of the scale. Defaults to the lowest value. */
   min?: number;
   /** Top of the scale. Defaults to the highest value. */
@@ -222,6 +275,8 @@ export type LineChartProps = Omit<ViewProps, 'children'> & {
   startLabel?: ReactNode;
   /** Value under `startLabel`, e.g. "₹1,00,000". */
   startValue?: ReactNode;
+  /** Small caption at the bottom right, level with `startLabel`, e.g. "3 YEARS". */
+  endAxisLabel?: ReactNode;
   /** Small caption above the end dot, e.g. "NOW". */
   endLabel?: ReactNode;
   /** Value under `endLabel`, e.g. "+₹4,820 · 4.82%". */
@@ -232,8 +287,10 @@ export type LineChartProps = Omit<ViewProps, 'children'> & {
   labelColor?: Color;
   /** Color of `startValue`. */
   valueColor?: Color;
-  /** Horizontal inset of the start label, in px. */
+  /** Horizontal inset of the start and axis labels, in px. Default 0 (light), 16 (dark). */
   labelInset?: number;
+  /** Font for the labels and values, e.g. "figtree" (a config font key). Defaults to the body font. */
+  fontFamily?: string;
   /** Draw the line in on mount and whenever `data` changes. Reduced motion always shows it at once. */
   animate?: boolean;
   /** Draw-in duration in ms. */
@@ -257,30 +314,37 @@ export function LineChart({
   height = 160,
   variant = 'light',
   color,
-  strokeWidth = 1.75,
+  strokeWidth = 1.8,
   smoothing = 0,
   area = 'dots',
   areaColor,
-  dotSpacing = 9,
+  dotSpacing: dotSpacingProp,
+  dotRadius: dotRadiusProp,
+  areaFade: areaFadeProp,
   glow,
   endDot = true,
   endDotRadius,
   pulse = true,
   startDot,
   startDotColor,
+  startDotStrokeColor,
   baseline,
   baselineColor,
+  baselineDash: baselineDashProp,
+  comparisons,
   min: minProp,
   max: maxProp,
   insets,
   startLabel,
   startValue,
+  endAxisLabel,
   endLabel,
   endValue,
   endValueColor,
   labelColor,
   valueColor,
-  labelInset = 16,
+  labelInset: labelInsetProp,
+  fontFamily,
   animate = true,
   duration = 1600,
   delay = 120,
@@ -298,15 +362,22 @@ export function LineChart({
   const showGlow = glow ?? dark;
   const showStart = startDot ?? dark;
   const dotR = endDotRadius ?? (dark ? 6 : 5);
-  const haloR = dotR * 2.1;
+  const haloR = dotR * (dark ? 2.1 : 2.2);
+  const dotSpacing = dotSpacingProp ?? (dark ? 9 : 11);
+  const dotRadius = dotRadiusProp ?? (dark ? 1 : 1.3);
+  const areaFade = areaFadeProp ?? (dark ? 'horizontal' : 'vertical');
+  const baselineDash = baselineDashProp ?? (dark ? false : DASH);
+  const labelInset = labelInsetProp ?? (dark ? 16 : 0);
+  const font = fontFamily as TextProps['fontFamily'];
   const hasStartLabel = startLabel != null || startValue != null;
+  const hasBottomLabels = hasStartLabel || endAxisLabel != null;
   const hasEndLabel = endLabel != null || endValue != null;
 
   const pad = {
     top: insets?.top ?? (hasEndLabel ? 56 : endDot ? haloR + 2 : 4),
-    right: insets?.right ?? (endDot ? haloR + 2 : strokeWidth),
-    bottom: insets?.bottom ?? (hasStartLabel ? 52 : 4),
-    left: insets?.left ?? (showStart ? dotR : strokeWidth),
+    right: insets?.right ?? (endDot ? (dark ? haloR + 2 : haloR + 6) : strokeWidth),
+    bottom: insets?.bottom ?? (hasBottomLabels ? (dark ? 52 : 54) : 4),
+    left: insets?.left ?? (showStart ? dotR + 1 : strokeWidth),
   };
 
   // ── Data → points ──
@@ -315,17 +386,25 @@ export function LineChart({
     () => data.map((p, i) => (typeof p === 'number' ? i : p.x)),
     [data]
   );
-  const dataKey = useMemo(
-    () => data.map((p) => (typeof p === 'number' ? p : `${p.x}:${p.y}`)).join(','),
-    [data]
+  const dataKey = useMemo(() => seriesKey(data), [data]);
+  const compKey = (comparisons ?? []).map((c) => seriesKey(c.data)).join('|');
+  const compValues = useMemo(
+    () => (comparisons ?? []).flatMap((c) => c.data.map((p) => (typeof p === 'number' ? p : p.y))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [compKey]
   );
   const baseValue =
     typeof baseline === 'number' ? baseline : baseline ? values[0] : undefined;
-  const lo = minProp ?? Math.min(...values, ...(baseValue != null ? [baseValue] : []));
-  const hi = maxProp ?? Math.max(...values, ...(baseValue != null ? [baseValue] : []));
+  const extra = [...compValues, ...(baseValue != null ? [baseValue] : [])];
+  const lo = minProp ?? Math.min(...values, ...extra);
+  const hi = maxProp ?? Math.max(...values, ...extra);
 
   const plotW = Math.max(width - pad.left - pad.right, 1);
   const plotH = Math.max(height - pad.top - pad.bottom, 1);
+  const plotBottom = pad.top + plotH;
+  // Light closes the area at the bottom of the plot so it stays clear of the labels under it;
+  // dark keeps its dotted field running to the bottom edge.
+  const areaBottom = dark ? height : plotBottom;
   const toY = useCallback(
     (v: number) => (hi === lo ? pad.top + plotH / 2 : pad.top + ((hi - v) / (hi - lo)) * plotH),
     [hi, lo, pad.top, plotH]
@@ -345,10 +424,30 @@ export function LineChart({
             x: pad.left + (x1 === x0 ? 0 : ((xsRaw[i] - x0) / (x1 - x0)) * plotW),
             y: toY(v),
           }));
-    return buildGeometry(pts, smoothing, height);
+    return buildGeometry(pts, smoothing, areaBottom);
     // dataKey stands in for values/xsRaw so a new array with the same numbers doesn't rebuild.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dataKey, width, height, smoothing, toY, pad.left, plotW]);
+  }, [dataKey, width, areaBottom, smoothing, toY, pad.left, plotW]);
+
+  // Reference lines share the scale. `{ x, y }` pairs use the main series' x range.
+  const compPaths = useMemo<string[]>(() => {
+    if (width === 0 || !comparisons?.length) return [];
+    const x0 = Math.min(...xsRaw);
+    const x1 = Math.max(...xsRaw);
+    return comparisons.map((c) => {
+      const n = c.data.length;
+      if (n === 0) return '';
+      const pts = c.data.map((p, i) => {
+        const t =
+          typeof p === 'number' ? (n === 1 ? 0 : i / (n - 1)) : x1 === x0 ? 0 : (p.x - x0) / (x1 - x0);
+        return { x: pad.left + t * plotW, y: toY(typeof p === 'number' ? p : p.y) };
+      });
+      if (pts.length === 1) pts.push({ x: pad.left + plotW, y: pts[0].y });
+      return buildGeometry(pts, smoothing, plotBottom).d;
+    });
+    // compKey stands in for comparisons, dataKey for xsRaw.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [compKey, dataKey, width, plotBottom, smoothing, toY, pad.left, plotW]);
 
   // ── Animation ──
   const progress = useSharedValue(animate && !reducedMotion ? 0 : 1);
@@ -412,6 +511,8 @@ export function LineChart({
   const dotsColor = resolve(areaColor ?? (area === 'gradient' ? (color ?? palette.stroke) : palette.dots));
   const baseStroke = resolve(baselineColor ?? palette.baseline);
   const startFill = resolve(startDotColor ?? palette.startDot);
+  const startRingColor = startDotStrokeColor ?? palette.startDotStroke;
+  const startRing = startRingColor != null ? resolve(startRingColor) : undefined;
 
   // SVG ids must be unique per chart and safe inside url(#…).
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
@@ -430,13 +531,18 @@ export function LineChart({
       `to ${format(last)}${endText ? ` (${endText})` : ''}` +
       (change ? `, ${change > 0 ? 'up' : 'down'} ${Math.abs(change)}%` : '') +
       `. Low ${format(Math.min(...values))}, high ${format(Math.max(...values))}.`;
+    for (const c of comparisons ?? []) {
+      const lastPoint = c.data[c.data.length - 1];
+      if (!c.label || lastPoint == null) continue;
+      summary += ` ${c.label} ends at ${format(typeof lastPoint === 'number' ? lastPoint : lastPoint.y)}.`;
+    }
   }
 
   const labelTint = (labelColor ?? palette.label) as Color;
   const valueTint = (valueColor ?? palette.value) as Color;
   const endTint = (endValueColor ?? color ?? palette.stroke) as Color;
   const baseY = baseValue != null ? toY(baseValue) : null;
-  const startLabelTop = (baseY ?? geometry?.start.y ?? height - pad.bottom) + 10;
+  const startLabelTop = (baseY ?? geometry?.start.y ?? plotBottom) + (dark ? 10 : LABEL_GAP);
 
   return (
     <View
@@ -459,21 +565,37 @@ export function LineChart({
           <Defs>
             {area === 'dots' ? (
               <>
+                {/* On light, rows line up so the lowest sits DOTS_LIFT above the bottom of the plot. */}
                 <Pattern
                   id={ids.dots}
                   patternUnits="userSpaceOnUse"
                   x={pad.left}
-                  y={0}
+                  y={dark ? 0 : plotBottom - DOTS_LIFT - dotSpacing / 2}
                   width={dotSpacing}
                   height={dotSpacing}
                 >
-                  <Circle cx={dotSpacing / 2} cy={dotSpacing / 2} r={1} fill={dotsColor} />
+                  <Circle cx={dotSpacing / 2} cy={dotSpacing / 2} r={dotRadius} fill={dotsColor} />
                 </Pattern>
-                <LinearGradient id={ids.fade} x1="0" y1="0" x2="1" y2="0">
-                  <Stop offset="0" stopColor="#fff" stopOpacity={0} />
-                  <Stop offset="0.3" stopColor="#fff" stopOpacity={0.15} />
-                  <Stop offset="1" stopColor="#fff" stopOpacity={dark ? 0.55 : 0.6} />
-                </LinearGradient>
+                {areaFade === 'vertical' ? (
+                  // Strongest just under the line, faint at the bottom, as in the design.
+                  <LinearGradient
+                    id={ids.fade}
+                    gradientUnits="userSpaceOnUse"
+                    x1={0}
+                    y1={pad.top}
+                    x2={0}
+                    y2={plotBottom}
+                  >
+                    <Stop offset="0" stopColor="#fff" stopOpacity={0.36} />
+                    <Stop offset="1" stopColor="#fff" stopOpacity={0.05} />
+                  </LinearGradient>
+                ) : (
+                  <LinearGradient id={ids.fade} x1="0" y1="0" x2="1" y2="0">
+                    <Stop offset="0" stopColor="#fff" stopOpacity={0} />
+                    <Stop offset="0.3" stopColor="#fff" stopOpacity={0.15} />
+                    <Stop offset="1" stopColor="#fff" stopOpacity={dark ? 0.55 : 0.6} />
+                  </LinearGradient>
+                )}
                 <Mask id={ids.mask} maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={height}>
                   <Path d={geometry.area} fill={`url(#${ids.fade})`} />
                 </Mask>
@@ -487,7 +609,15 @@ export function LineChart({
           </Defs>
 
           {baseY != null ? (
-            <Line x1={0} x2={width} y1={baseY} y2={baseY} stroke={baseStroke} strokeWidth={1} />
+            <Line
+              x1={0}
+              x2={width}
+              y1={baseY}
+              y2={baseY}
+              stroke={baseStroke}
+              strokeWidth={1}
+              strokeDasharray={baselineDash || undefined}
+            />
           ) : null}
 
           {area === 'dots' ? (
@@ -502,6 +632,22 @@ export function LineChart({
             <GradientArea progress={progress} d={geometry.area} fill={`url(#${ids.grad})`} />
           ) : null}
 
+          {compPaths.map((d, i) => {
+            const c = comparisons![i];
+            if (!d) return null;
+            const dash = c.dashed === false ? undefined : typeof c.dashed === 'string' ? c.dashed : DASH;
+            return (
+              <FadePath
+                key={i}
+                d={d}
+                progress={progress}
+                color={resolve(c.color ?? 'color10')}
+                width={c.strokeWidth ?? 1.5}
+                dash={dash}
+              />
+            );
+          })}
+
           {showGlow ? (
             <>
               <DrawPath geometry={geometry} progress={progress} color={stroke} width={strokeWidth * 6} opacity={0.05} />
@@ -511,7 +657,14 @@ export function LineChart({
           <DrawPath geometry={geometry} progress={progress} color={stroke} width={strokeWidth} opacity={1} />
 
           {showStart ? (
-            <Circle cx={geometry.start.x} cy={geometry.start.y} r={dotR - 1} fill={startFill} />
+            <Circle
+              cx={geometry.start.x}
+              cy={geometry.start.y}
+              r={startRing ? dotR - 1.25 : dotR - 1}
+              fill={startFill}
+              stroke={startRing}
+              strokeWidth={startRing ? 1.5 : 0}
+            />
           ) : null}
 
           {endDot ? (
@@ -522,7 +675,7 @@ export function LineChart({
               color={stroke}
               radius={dotR}
               haloRadius={haloR}
-              glow={showGlow}
+              haloOpacity={showGlow ? 0.24 : dark ? 0.2 : 0.16}
             />
           ) : null}
         </Svg>
@@ -530,8 +683,20 @@ export function LineChart({
 
       {hasStartLabel && geometry ? (
         <YStack aria-hidden position="absolute" left={labelInset} top={startLabelTop} gap={2}>
-          <Caption color={labelTint}>{startLabel}</Caption>
-          <Value color={valueTint}>{startValue}</Value>
+          <Caption color={labelTint} font={font} dark={dark}>
+            {startLabel}
+          </Caption>
+          <Value color={valueTint} font={font} dark={dark}>
+            {startValue}
+          </Value>
+        </YStack>
+      ) : null}
+
+      {endAxisLabel != null && geometry ? (
+        <YStack aria-hidden position="absolute" right={labelInset} top={startLabelTop} ai="flex-end">
+          <Caption color={labelTint} font={font} dark={dark}>
+            {endAxisLabel}
+          </Caption>
         </YStack>
       ) : null}
 
@@ -544,8 +709,12 @@ export function LineChart({
           ai="flex-end"
           gap={2}
         >
-          <Caption color={labelTint}>{endLabel}</Caption>
-          <Value color={endTint}>{endValue}</Value>
+          <Caption color={labelTint} font={font} dark={dark}>
+            {endLabel}
+          </Caption>
+          <Value color={endTint} font={font} dark={dark}>
+            {endValue}
+          </Value>
         </YStack>
       ) : null}
     </View>
@@ -582,6 +751,37 @@ function DrawPath({
       strokeLinecap="round"
       strokeLinejoin="round"
       strokeDasharray={`${length} ${length}`}
+      animatedProps={props}
+    />
+  );
+}
+
+/** A reference line: fades in with the draw-in, since a dash pattern can't also draw in by offset. */
+function FadePath({
+  d,
+  progress,
+  color,
+  width,
+  dash,
+}: {
+  d: string;
+  progress: SharedValue<number>;
+  color: string;
+  width: number;
+  dash: string | undefined;
+}) {
+  const props = useAnimatedProps(() => ({
+    opacity: interpolate(progress.get(), [0.15, 0.7], [0, 1], 'clamp'),
+  }));
+  return (
+    <AnimatedPath
+      d={d}
+      fill="none"
+      stroke={color}
+      strokeWidth={width}
+      strokeDasharray={dash}
+      strokeLinecap="butt"
+      strokeLinejoin="round"
       animatedProps={props}
     />
   );
@@ -625,7 +825,7 @@ function TipDot({
   color,
   radius,
   haloRadius,
-  glow,
+  haloOpacity,
 }: {
   geometry: Geometry;
   progress: SharedValue<number>;
@@ -633,7 +833,7 @@ function TipDot({
   color: string;
   radius: number;
   haloRadius: number;
-  glow: boolean;
+  haloOpacity: number;
 }) {
   const { xs, ys, ls } = geometry;
   const total = ls[ls.length - 1];
@@ -666,7 +866,7 @@ function TipDot({
     cx: tip.get().x,
     cy: tip.get().y,
     // The soft halo grows in as the line settles.
-    opacity: interpolate(progress.get(), [0.85, 1], [0, glow ? 0.24 : 0.2], 'clamp'),
+    opacity: interpolate(progress.get(), [0.85, 1], [0, haloOpacity], 'clamp'),
   }));
   const pulseProps = useAnimatedProps(() => {
     const p = halo.get();
@@ -687,14 +887,19 @@ function TipDot({
   );
 }
 
-function Caption({ color, children }: { color: Color; children: ReactNode }) {
+type LabelProps = { color: Color; font: TextProps['fontFamily']; dark: boolean; children: ReactNode };
+
+/** Small uppercase caption: 10/14 semibold, 0.08em tracking on `light`. */
+function Caption({ color, font, dark, children }: LabelProps) {
   if (children == null) return null;
   if (typeof children !== 'string' && typeof children !== 'number') return <>{children}</>;
   return (
     <Text
-      fontSize={11}
+      fontFamily={font}
+      fontSize={dark ? 11 : 10}
       lineHeight="14px"
-      letterSpacing={1.1}
+      fontWeight={dark ? '400' : '600'}
+      letterSpacing={dark ? 1.1 : 0.8}
       textTransform="uppercase"
       color={color as ColorTokens}
     >
@@ -703,11 +908,18 @@ function Caption({ color, children }: { color: Color; children: ReactNode }) {
   );
 }
 
-function Value({ color, children }: { color: Color; children: ReactNode }) {
+/** Value under a caption: 14/20 semibold on `light`. */
+function Value({ color, font, dark, children }: LabelProps) {
   if (children == null) return null;
   if (typeof children !== 'string' && typeof children !== 'number') return <>{children}</>;
   return (
-    <Text fontSize={15} lineHeight="20px" color={color as ColorTokens}>
+    <Text
+      fontFamily={font}
+      fontSize={dark ? 15 : 14}
+      lineHeight="20px"
+      fontWeight={dark ? '400' : '600'}
+      color={color as ColorTokens}
+    >
       {children}
     </Text>
   );

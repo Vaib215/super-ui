@@ -15,31 +15,57 @@ import {
 export type StatStripSize = 'small' | 'medium' | 'large';
 
 // `medium` matches the design: about 52-54px tall, three credentials across a phone
-// screen without clipping a label.
-const SIZES = {
-  small: { label: 10, value: 12, paddingV: 8, paddingH: 10, radius: 10, gap: 1 },
-  medium: { label: 11, value: 13, paddingV: 10, paddingH: 12, radius: 12, gap: 2 },
-  large: { label: 13, value: 16, paddingV: 14, paddingH: 14, radius: 16, gap: 3 },
-} as const;
+// screen without clipping a label. `large` is the "Key figures" card: 12/16 labels,
+// 17/24 values, 16/6 padding, radius 20 and 32px dividers (74px tall).
+// `padH` is the strip's side padding, `itemPadH` each column's; `divider` is a fixed
+// divider height (otherwise it spans the column minus 4px top and bottom).
+type SizeSpec = {
+  label: number;
+  labelLh: number;
+  value: number;
+  valueLh: number;
+  paddingV: number;
+  padH: number;
+  itemPadH: number;
+  radius: number;
+  gap: number;
+  divider?: number;
+};
+
+const SIZES: Record<StatStripSize, SizeSpec> = {
+  small: { label: 10, labelLh: 14, value: 12, valueLh: 16, paddingV: 8, padH: 5, itemPadH: 5, radius: 10, gap: 1 },
+  medium: { label: 11, labelLh: 15, value: 13, valueLh: 17, paddingV: 10, padH: 6, itemPadH: 6, radius: 12, gap: 2 },
+  large: { label: 12, labelLh: 16, value: 17, valueLh: 24, paddingV: 16, padH: 6, itemPadH: 4, radius: 20, gap: 2, divider: 32 },
+};
 
 const isWeb = Platform.OS === 'web';
 
 type StatStripContextValue = {
-  size: StatStripSize;
   fit: 'shrink' | 'wrap';
   minScale: number;
   labelColor: ColorTokens;
   valueColor: ColorTokens;
   font: TextProps['fontFamily'];
+  labelSize: number;
+  labelLineHeight: number;
+  valueSize: number;
+  valueLineHeight: number;
+  gap: number;
+  itemPadH: number;
 };
 
 const StatStripContext = createContext<StatStripContextValue>({
-  size: 'medium',
   fit: 'shrink',
   minScale: 0.7,
   labelColor: 'color10',
   valueColor: 'color12',
   font: undefined,
+  labelSize: SIZES.medium.label,
+  labelLineHeight: SIZES.medium.labelLh,
+  valueSize: SIZES.medium.value,
+  valueLineHeight: SIZES.medium.valueLh,
+  gap: SIZES.medium.gap,
+  itemPadH: SIZES.medium.itemPadH,
 });
 
 // ── Root ─────────────────────────────────────────────────────────
@@ -57,8 +83,28 @@ export type StatStripProps = XStackProps & {
   /** Show thin dividers between columns. */
   dividers?: boolean;
   dividerColor?: ColorTokens;
+  /**
+   * Fixed divider height, centred in the row. Defaults to the size's (32 for
+   * `large`); otherwise dividers span the columns minus 4px top and bottom.
+   */
+  dividerHeight?: number;
   labelColor?: ColorTokens;
   valueColor?: ColorTokens;
+  /** Label font size in px. Overrides the size's. */
+  labelSize?: number;
+  /** Label line height in px. Overrides the size's. */
+  labelLineHeight?: number;
+  /** Value font size in px (the size `fit="shrink"` starts from). Overrides the size's. */
+  valueSize?: number;
+  /** Value line height in px. Overrides the size's. */
+  valueLineHeight?: number;
+  /** Space between a label and its value. Overrides the size's. */
+  itemGap?: number;
+  /**
+   * Horizontal padding inside each column. Overrides the size's. For uneven sides
+   * pass `paddingLeft` / `paddingRight` to the items.
+   */
+  itemPaddingHorizontal?: number;
   /** Font for the labels and values, e.g. "figtree" (a config font key). Defaults to the body font. */
   fontFamily?: string;
 };
@@ -69,8 +115,15 @@ function StatStripRoot({
   minScale = 0.7,
   dividers = true,
   dividerColor = 'color4',
+  dividerHeight,
   labelColor = 'color10',
   valueColor = 'color12',
+  labelSize,
+  labelLineHeight,
+  valueSize,
+  valueLineHeight,
+  itemGap,
+  itemPaddingHorizontal,
   fontFamily,
   children,
   ...rest
@@ -78,16 +131,31 @@ function StatStripRoot({
   const font = fontFamily as TextProps['fontFamily'];
   const s = SIZES[size];
   const items = Children.toArray(children).filter(isValidElement);
+  const divider = dividerHeight ?? s.divider;
 
   return (
-    <StatStripContext.Provider value={{ size, fit, minScale, labelColor, valueColor, font }}>
+    <StatStripContext.Provider
+      value={{
+        fit,
+        minScale,
+        labelColor,
+        valueColor,
+        font,
+        labelSize: labelSize ?? s.label,
+        labelLineHeight: labelLineHeight ?? s.labelLh,
+        valueSize: valueSize ?? s.value,
+        valueLineHeight: valueLineHeight ?? s.valueLh,
+        gap: itemGap ?? s.gap,
+        itemPadH: itemPaddingHorizontal ?? s.itemPadH,
+      }}
+    >
       <XStack
         role="list"
         width="100%"
         backgroundColor="color2"
         borderRadius={s.radius}
         paddingVertical={s.paddingV}
-        paddingHorizontal={s.paddingH / 2}
+        paddingHorizontal={s.padH}
         {...rest}
       >
         {items.map((item, i) => (
@@ -97,8 +165,9 @@ function StatStripRoot({
                 aria-hidden
                 width={1}
                 flexShrink={0}
-                alignSelf="stretch"
-                marginVertical={4}
+                {...(divider != null
+                  ? { height: divider, alignSelf: 'center' as const }
+                  : { alignSelf: 'stretch' as const, marginVertical: 4 })}
                 backgroundColor={dividerColor}
               />
             )}
@@ -117,13 +186,19 @@ export type StatStripItemProps = Omit<YStackProps, 'children'> & {
   label: ReactNode;
   /** Bold value underneath. */
   value: ReactNode;
+  /** This column's value color (e.g. green for a gain). Defaults to the strip's `valueColor`. */
+  valueColor?: ColorTokens;
+  /** This column's label color. Defaults to the strip's `labelColor`. */
+  labelColor?: ColorTokens;
 };
 
 const plain = (n: ReactNode) => typeof n === 'string' || typeof n === 'number';
 
-function StatStripItem({ label, value, ...rest }: StatStripItemProps) {
-  const { size, fit, minScale, labelColor, valueColor, font } = useContext(StatStripContext);
-  const s = SIZES[size];
+function StatStripItem({ label, value, valueColor: valueColorProp, labelColor: labelColorProp, ...rest }: StatStripItemProps) {
+  const ctx = useContext(StatStripContext);
+  const { fit, minScale, font } = ctx;
+  const labelColor = labelColorProp ?? ctx.labelColor;
+  const valueColor = valueColorProp ?? ctx.valueColor;
   // Read as one element, "Member ID: 7539". Native groups the item; the web gets a
   // visually hidden colon so the label and value run together.
   const nativeA11y = isWeb
@@ -143,8 +218,8 @@ function StatStripItem({ label, value, ...rest }: StatStripItemProps) {
       minWidth={0}
       ai="center"
       jc="center"
-      gap={s.gap}
-      paddingHorizontal={s.paddingH / 2}
+      gap={ctx.gap}
+      paddingHorizontal={ctx.itemPadH}
       {...rest}
     >
       {isValidElement(label) ? (
@@ -152,8 +227,8 @@ function StatStripItem({ label, value, ...rest }: StatStripItemProps) {
       ) : (
         <Text
           fontFamily={font}
-          fontSize={s.label}
-          lineHeight={`${Math.round(s.label * 1.35)}px`}
+          fontSize={ctx.labelSize}
+          lineHeight={`${ctx.labelLineHeight}px`}
           color={labelColor}
           ta="center"
         >
@@ -168,14 +243,20 @@ function StatStripItem({ label, value, ...rest }: StatStripItemProps) {
       {isValidElement(value) ? (
         value
       ) : fit === 'shrink' ? (
-        <FitText fontSize={s.value} minScale={minScale} color={valueColor} font={font}>
+        <FitText
+          fontSize={ctx.valueSize}
+          lineHeight={ctx.valueLineHeight}
+          minScale={minScale}
+          color={valueColor}
+          font={font}
+        >
           {value}
         </FitText>
       ) : (
         <Text
           fontFamily={font}
-          fontSize={s.value}
-          lineHeight={`${Math.round(s.value * 1.3)}px`}
+          fontSize={ctx.valueSize}
+          lineHeight={`${ctx.valueLineHeight}px`}
           fontWeight="600"
           color={valueColor}
           ta="center"
@@ -191,12 +272,14 @@ function StatStripItem({ label, value, ...rest }: StatStripItemProps) {
 /** One line of text that scales down to fit its column instead of clipping. */
 function FitText({
   fontSize,
+  lineHeight,
   minScale,
   color,
   font,
   children,
 }: {
   fontSize: number;
+  lineHeight: number;
   minScale: number;
   color: ColorTokens;
   font: TextProps['fontFamily'];
@@ -216,7 +299,7 @@ function FitText({
     <Text
       fontFamily={font}
       fontSize={size}
-      lineHeight={`${Math.round(fontSize * 1.3)}px`}
+      lineHeight={`${lineHeight}px`}
       fontWeight="600"
       color={color}
       ta="center"

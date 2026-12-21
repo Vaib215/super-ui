@@ -27,24 +27,35 @@ export type DetailListTone = 'success' | 'info' | 'warning';
 
 const isWeb = Platform.OS === 'web';
 
-// Measured from the design (393pt frame): regular rows are 50pt with a 14/15 pair,
-// compact receipt rows 32pt at 13pt, stacked rows 62pt with a 12pt label over a 15pt value.
+// Measured from the design (393pt frame): regular rows are 52pt with a 14/20 pair (a 3-row
+// summary card is 156pt; each hairline overlaps the row above), compact receipt rows 32pt at
+// 13/18 in a 92pt 2-row card, stacked rows 62pt with a 12pt label over a 15pt value.
+// Labels track at 0.01em.
 const DENSITY = {
-  regular: { padY: 15, label: 14, labelLh: '20px', value: 15, valueLh: '20px', caption: 12, captionLh: '16px', containerPadY: 0 },
-  compact: { padY: 7, label: 13, labelLh: '18px', value: 13, valueLh: '18px', caption: 12, captionLh: '16px', containerPadY: 12 },
+  regular: { padY: 16, label: 14, labelLh: '20px', labelLs: 0.14, value: 14, valueLh: '20px', caption: 12, captionLh: '16px', containerPadY: 0 },
+  compact: { padY: 7, label: 13, labelLh: '18px', labelLs: 0.13, value: 13, valueLh: '18px', caption: 12, captionLh: '16px', containerPadY: 14 },
 } as const;
 
 const STACKED = { padY: 10, label: 12, labelLh: '16px', value: 15, valueLh: '22px', containerPadY: 10 };
 
 const VARIANTS: Record<
   DetailListVariant,
-  { bg: ColorTokens | undefined; border: ColorTokens | undefined; padX: number; rowPadX: number; radius: number; label: ColorTokens; labelSize?: number }
+  {
+    bg: ColorTokens | undefined;
+    border: ColorTokens | undefined;
+    padX: number;
+    rowPadX: number;
+    radius: number;
+    label: ColorTokens;
+    labelSize?: number;
+    valueSize?: number;
+  }
 > = {
   // The design's grey card.
-  card: { bg: 'color3', border: undefined, padX: 16, rowPadX: 0, radius: 14, label: 'color11' },
+  card: { bg: 'color2', border: undefined, padX: 16, rowPadX: 0, radius: 12, label: 'color11' },
   // White card with a hairline border; rows carry their own padding so a highlighted row
   // sits inset like a tile.
-  outline: { bg: 'color1', border: 'color4', padX: 14, rowPadX: 12, radius: 16, label: 'color12', labelSize: 15 },
+  outline: { bg: 'color1', border: 'color4', padX: 14, rowPadX: 12, radius: 16, label: 'color12', labelSize: 15, valueSize: 15 },
   plain: { bg: undefined, border: undefined, padX: 0, rowPadX: 0, radius: 0, label: 'color11' },
 };
 
@@ -104,7 +115,7 @@ function DetailListRoot({
   layout = 'inline',
   density = 'regular',
   dividers,
-  dividerColor = 'color5',
+  dividerColor = 'color4',
   labelColor,
   valueColor = 'color12',
   fontFamily,
@@ -146,7 +157,14 @@ function DetailListRoot({
           <Fragment key={item.key ?? i}>
             {/* No hairline against a tinted row: the tint already separates it. */}
             {showDividers && i > 0 && !highlighted(i) && !highlighted(i - 1) && (
-              <View aria-hidden height={1} marginHorizontal={v.rowPadX} backgroundColor={dividerColor} />
+              // Overlaps the next row's top padding by its own 1px, as in the design.
+              <View
+                aria-hidden
+                height={1}
+                marginBottom={-1}
+                marginHorizontal={v.rowPadX}
+                backgroundColor={dividerColor}
+              />
             )}
             {item}
           </Fragment>
@@ -217,6 +235,7 @@ function DetailListItemImpl({
       fontSize={labelSize}
       lineHeight={stacked ? STACKED.labelLh : tone || labelSize >= 15 ? '21px' : d.labelLh}
       fontWeight={tone ? '600' : '400'}
+      letterSpacing={stacked || tone || v.labelSize ? undefined : d.labelLs}
       color={stacked ? 'color10' : tone ? 'color12' : labelColor}
       {...labelProps}
     >
@@ -242,9 +261,9 @@ function DetailListItemImpl({
     value == null ? null : isText(value) ? (
       <Text
         fontFamily={font}
-        fontSize={stacked ? STACKED.value : tone ? 22 : d.value}
+        fontSize={stacked ? STACKED.value : tone ? 22 : density === 'regular' && v.valueSize ? v.valueSize : d.value}
         lineHeight={stacked ? STACKED.valueLh : tone ? '28px' : d.valueLh}
-        fontWeight={tone ? '600' : density === 'regular' && !stacked && variant !== 'outline' ? '500' : '400'}
+        fontWeight={tone ? '600' : !stacked && variant !== 'outline' ? '500' : '400'}
         color={tone ? tone.fg : valueColor}
         textAlign={stacked ? 'left' : 'right'}
         {...valueProps}

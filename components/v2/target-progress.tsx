@@ -64,6 +64,8 @@ export type TargetProgressProps = Omit<YStackProps, 'children'> & {
   animationDuration?: number;
   /** Hide the divider and the total row. */
   hideTotal?: boolean;
+  /** The hairline above the total row. */
+  hairlineColor?: ColorTokens;
   /** Font for every text (rows, captions, total), e.g. "figtree" (a config font key). Defaults to the body font. */
   fontFamily?: string;
 };
@@ -85,10 +87,11 @@ export function TargetProgress({
   barColor = 'green10',
   trackColor = 'color4',
   completeColor,
-  barThickness = 6,
+  barThickness = 8,
   animateOnMount = true,
   animationDuration = 700,
   hideTotal = false,
+  hairlineColor = 'color4',
   fontFamily,
   ...rest
 }: TargetProgressProps) {
@@ -117,13 +120,13 @@ export function TargetProgress({
       : `${formatRupeesShort(remaining)} to add`;
 
   return (
-    <YStack backgroundColor="color2" borderRadius={16} padding={16} {...rest}>
+    <YStack backgroundColor="color2" borderRadius={14} padding={20} {...rest}>
       <YStack gap={10}>
         <Row label={targetLabel} value={format(safeTarget)} font={font} />
         <Row label={currentLabel} value={format(safeCurrent)} font={font} />
       </YStack>
 
-      <YStack gap={6} marginTop={16}>
+      <YStack gap={6} marginTop={18}>
         <ProgressBar
           value={shown ? ratio : 0}
           thickness={barThickness}
@@ -143,15 +146,25 @@ export function TargetProgress({
 
       {!hideTotal && (
         <>
-          <View height={1} backgroundColor="color4" marginVertical={14} aria-hidden />
+          <View height={1} backgroundColor={hairlineColor} marginTop={16} marginBottom={15} aria-hidden />
           <XStack
             {...nativeGroup}
             role={complete ? 'status' : undefined}
             ai="center"
             jc="space-between"
             gap={12}
+            // The design sits the 24pt total 16pt off the card's bottom edge, not the 20pt padding.
+            marginBottom={-4}
           >
-            <Text fontFamily={font} flexShrink={1} fontSize={16} lineHeight="22px" fontWeight="500" color="color12">
+            <Text
+              fontFamily={font}
+              flexShrink={1}
+              fontSize={15}
+              lineHeight="20px"
+              fontWeight="500"
+              letterSpacing={0.15}
+              color="color12"
+            >
               {complete ? completeLabel : remainingLabel}
             </Text>
             {complete ? (
@@ -167,7 +180,7 @@ export function TargetProgress({
                 <Check size={15} color="white" strokeWidth={2.5} />
               </View>
             ) : (
-              <Text fontFamily={font} fontSize={20} lineHeight="26px" fontWeight="700" color="color12">
+              <Text fontFamily={font} fontSize={18} lineHeight="24px" fontWeight="600" color="color12">
                 {format(remaining)}
               </Text>
             )}
@@ -181,7 +194,7 @@ export function TargetProgress({
 function Row({ label, value, font }: { label: ReactNode; value: string; font: TextProps['fontFamily'] }) {
   return (
     <XStack {...nativeGroup} ai="center" jc="space-between" gap={12}>
-      <Text fontFamily={font} flexShrink={1} fontSize={14} lineHeight="20px" color="color11">
+      <Text fontFamily={font} flexShrink={1} fontSize={14} lineHeight="20px" letterSpacing={0.14} color="color11">
         {label}
         {Platform.OS === 'web' && plain(label) ? (
           <Text position="absolute" width={1} height={1} overflow="hidden" opacity={0}>
@@ -206,7 +219,7 @@ function Caption({
   font: TextProps['fontFamily'];
 }) {
   return plain(children) ? (
-    <Text fontFamily={font} fontSize={11} lineHeight="14px" color="color10" textAlign={textAlign}>
+    <Text fontFamily={font} fontSize={12} lineHeight="16px" color="color10" textAlign={textAlign}>
       {children}
     </Text>
   ) : (

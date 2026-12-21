@@ -43,7 +43,7 @@ export default function MediaCardShowcase() {
         <YStack gap="7">
           <ComponentPreview
             title="Default"
-            description="Serif title, muted subtitle, and an 84 × 52 thumbnail with a solid blue play button on the right. The whole card is one button."
+            description="Serif title, muted subtitle, and a 104 × 64 thumbnail with a 32px translucent blue play button on the right. The whole card is one button."
             code={`<MediaCard
   title="watch strategy video"
   subtitle="How the ₹25K portfolio invests"
@@ -52,6 +52,30 @@ export default function MediaCardShowcase() {
 />`}
           >
             <PressDemo />
+          </ComponentPreview>
+
+          <ComponentPreview
+            title="Figma match"
+            description='The "watch strategy video" card from the basket details screen: 88px tall on a 345px column, padding 12 / 12 / 12 / 18, a 19/26 Fraunces SemiBold title and a 104 × 64 thumbnail with a 32px play button in the brand blue at 60%. Pass your loaded Fraunces face as titleFontFamily and the body font as fontFamily (left out here: this site loads neither).'
+            code={`<MediaCard
+  title="watch strategy video"
+  subtitle="How the ₹1L basket trades"
+  titleFontFamily="Fraunces_600SemiBold"
+  fontFamily="figtree"
+  overlayColor="#0164FD"
+  thumbnail={require('./strategy-video.png')}
+  onPress={openVideo}
+/>`}
+          >
+            <Frame>
+              <MediaCard
+                title="watch strategy video"
+                subtitle="How the ₹1L basket trades"
+                overlayColor="#0164FD"
+                thumbnail={<Thumb variant="studio" />}
+                onPress={() => {}}
+              />
+            </Frame>
           </ComponentPreview>
 
           <ComponentPreview
@@ -125,7 +149,7 @@ export default function MediaCardShowcase() {
 
           <ComponentPreview
             title="Sizes and fonts"
-            description="thumbnailWidth / thumbnailHeight resize the thumbnail; titleFontFamily replaces the serif."
+            description="thumbnailWidth / thumbnailHeight / thumbnailRadius resize the thumbnail and overlaySize / overlayOpacity the play button; titleFontFamily replaces the serif and fontFamily sets the subtitle font."
             code={`<MediaCard
   title="Getting started"
   subtitle="Set up your account in three steps"
@@ -133,6 +157,8 @@ export default function MediaCardShowcase() {
   titleProps={{ fontSize: 16, fontWeight: '600' }}
   thumbnailWidth={64}
   thumbnailHeight={64}
+  overlaySize={24}
+  overlayOpacity={1}
   thumbnail={cover}
   onPress={open}
 />`}
@@ -145,6 +171,8 @@ export default function MediaCardShowcase() {
                 titleProps={{ fontSize: 16, fontWeight: '600' }}
                 thumbnailWidth={64}
                 thumbnailHeight={64}
+                overlaySize={24}
+                overlayOpacity={1}
                 thumbnail={<Thumb variant="ocean" />}
                 onPress={() => {}}
               />

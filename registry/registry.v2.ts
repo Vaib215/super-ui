@@ -251,13 +251,18 @@ const numpad = useNumpad({ maxLength: 10, defaultVisible: true });
       'tamagui',
     ],
     description:
-      'Rounded strip of labelled values split by thin dividers. Three sizes; values shrink to fit or wrap on narrow screens.',
+      'Rounded strip of labelled values split by thin dividers. Three sizes (large = a "Key figures" card); per-item value and label colours; label/value size and line height, gap, column padding and divider height can be overridden. Values shrink to fit or wrap on narrow screens.',
     example: `import { StatStrip } from '@/components/v2/stat-strip';
 
 <StatStrip size="medium">
   <StatStrip.Item label="Registration no." value="INH000030454" />
   <StatStrip.Item label="Member ID" value="7539" />
   <StatStrip.Item label="ISO certified" value="27001:2022" />
+</StatStrip>
+
+<StatStrip size="large">
+  <StatStrip.Item label="Annual XIRR" value="60%" valueColor="green10" />
+  <StatStrip.Item label="Max Drawdown" value="-20%" valueColor="red10" />
 </StatStrip>`,
   },
   'period-tracker': {
@@ -452,7 +457,7 @@ import { Goal, ShieldCheck, Sparkles } from '@tamagui/lucide-icons-2';
       '@tamagui/lucide-icons-2',
     ],
     description:
-      'Plan or amount option card: big title with a caption, a Select button, a stats row tinted by sign and a footer with meta text and a details link. A recommended state adds an accent border and a badge on the top edge; PlanCard.Group makes a radio group with arrow keys.',
+      'Plan or amount option card: big title with a caption, a Select button, a stats row tinted by sign and a footer with meta text and a details link. A recommended state adds an accent border and a badge on the top edge; PlanCard.Group makes a radio group with arrow keys. Brand colours are props: accentColor / accentTint / accentDividerColor, statsTint / statDividerColor, positiveColor / negativeColor, linkColor, buttonColor.',
     example: `import { PlanCard } from '@/components/v2/plan-card';
 
 <PlanCard.Group value={amount} onValueChange={setAmount} aria-label="Starting amount">
@@ -546,10 +551,21 @@ import { Goal, ShieldCheck, Sparkles } from '@tamagui/lucide-icons-2';
       'react-native-worklets',
     ],
     description:
-      'Single-series line chart that draws in on the UI thread, then settles on a glowing end dot with a soft pulse. Dotted or gradient area, start marker with a baseline, start / end labels, light and dark variants.',
+      'Line chart that draws in on the UI thread, then settles on a glowing end dot with a soft pulse. Dotted or gradient area, ringed start marker on a dashed baseline, dashed comparison lines on the same scale, start / end / axis labels, light and dark variants.',
     example: `import { LineChart } from '@/components/v2/line-chart';
 
 <LineChart data={values} height={120} />
+
+<LineChart
+  data={basket}
+  height={172}
+  baseline
+  startDot
+  comparisons={[{ data: nifty, color: 'color11', label: 'Nifty 50' }]}
+  startLabel="Started with"
+  startValue="₹1,00,000"
+  endAxisLabel="3 years"
+/>
 
 <LineChart
   variant="dark"
@@ -565,7 +581,7 @@ import { Goal, ShieldCheck, Sparkles } from '@tamagui/lucide-icons-2';
     files: [{ path: 'components/v2/media-card.tsx' }],
     dependencies: ['tamagui', 'expo-image', 'react-native-reanimated', 'react-native-svg'],
     description:
-      'Pressable grey card with a serif title and subtitle beside a small thumbnail with a solid play button. Image source or any element as the thumbnail, swappable overlay icon, duration badge, and left or right placement.',
+      'Pressable grey card with a serif title and subtitle beside a thumbnail with a translucent play button. Image source or any element as the thumbnail, swappable overlay icon and colour, duration badge, and left or right placement.',
     example: `import { MediaCard } from '@/components/v2/media-card';
 
 <MediaCard
@@ -604,6 +620,8 @@ import { Goal, ShieldCheck, Sparkles } from '@tamagui/lucide-icons-2';
   source="https://example.com/explainer.mp4"
   title="see how your plan works for you"
   caption="Registered research provider"
+  captionIconColor="blue10"
+  captionColor="blue11"
 />`,
   },
   'sheet': {

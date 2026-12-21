@@ -160,6 +160,37 @@ export default function VideoSheetShowcase() {
           </ComponentPreview>
 
           <ComponentPreview
+            title="Figma match"
+            description='The "Video Sheet" frame. Defaults give the 28px top radius, 40×4 handle 6px from the top, 16px side padding, a 361×204 video with a 20px radius, the 3px progress track inset 10px, gaps of 22 / 14 / 22, a 26/32 SemiBold serif title, a 14/20 Medium trust line with an 18px shield and a 52px button with a 16/20 SemiBold label. The shield and the text take two different brand blues, set separately with captionIconColor and captionColor. Pass the display serif through titleFontFamily.'
+            code={`<VideoSheet
+  open={open}
+  onOpenChange={setOpen}
+  source={videoUrl}
+  poster={require('./video-poster.png')}
+  titleFontFamily="Fraunces_600SemiBold" // your loaded Fraunces SemiBold face
+  title={'see how your basket\\ntrades for'}
+  caption="Registered research analyst"
+  captionIconColor="#0164FD"
+  captionColor="#0150CA"
+/>`}
+          >
+            <Demo
+              render={(p) => (
+                <VideoSheet
+                  {...p}
+                  source={VIDEO}
+                  preload={false}
+                  poster={<FigmaPoster />}
+                  title={'see how your basket\ntrades for'}
+                  caption="Registered research analyst"
+                  captionIconColor="#0164FD"
+                  captionColor="#0150CA"
+                />
+              )}
+            />
+          </ComponentPreview>
+
+          <ComponentPreview
             title="Accessibility"
             description='The video surface is a button named "Play video" or "Pause video" (Enter or Space). The scrub bar is a slider with its position as "0:12 of 9:56": Left and Right seek 5 seconds, Home and End jump to either end, and VoiceOver and TalkBack can swipe up and down to adjust it. The mute button reports its pressed state. Everything else comes from Sheet: dialog role, focus trap, Escape and Android back.'
             code={`<VideoSheet playLabel="Watch the tour" pauseLabel="Pause the tour" … />`}
@@ -206,6 +237,23 @@ function ModalOnly({ render }: { render: (props: DemoProps) => ReactNode }) {
       </Button>
       {render({ open, onOpenChange: setOpen })}
     </YStack>
+  );
+}
+
+/** The frame's pale blue placeholder behind the video. */
+function FigmaPoster() {
+  return (
+    <View flex={1}>
+      <Svg width="100%" height="100%" preserveAspectRatio="none">
+        <Defs>
+          <LinearGradient id="video-poster-figma" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#DCE9FF" />
+            <Stop offset="1" stopColor="#F3F7FF" />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill="url(#video-poster-figma)" />
+      </Svg>
+    </View>
   );
 }
 

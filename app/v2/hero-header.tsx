@@ -61,7 +61,7 @@ export default function HeroHeaderShowcase() {
         <YStack gap="7">
           <ComponentPreview
             title="Default"
-            description="Artwork behind the top that fades into the page, a back button over it, and centered text overlapping its lower half."
+            description="Artwork behind the top whose bottom fades into the page, a back button over it, and centered text overlapping its lower half."
             code={`<HeroHeader
   backdrop={require('./arch.png')}
   onBack={router.back}
@@ -73,11 +73,36 @@ export default function HeroHeaderShowcase() {
             <Phone>
               <HeroHeader
                 backdrop={<ArchArt />}
-                backdropHeight={300}
                 onBack={noop}
                 eyebrow="Growth plan"
                 title="₹25K Plan"
                 subtitle={'A mix of 3 strategies\nbacktested over the last 3 years'}
+              />
+            </Phone>
+          </ComponentPreview>
+
+          <ComponentPreview
+            title="Figma match"
+            description="The basket details hero: a 393 × 312 arch whose bottom 90px fades linearly to white, a 38px back button 4px under the status bar, and the text block centred with its eyebrow 174px from the top of the art (whatever the device's inset): 12/16 SemiBold 0.1em eyebrow, 38/44 Fraunces SemiBold title at −0.02em, 14/20 subtitle, 10px apart. All of that is the default; pass your Fraunces face and body font (left out here: this site loads neither)."
+            code={`<HeroHeader
+  safeArea
+  backdrop={require('./arch.png')}
+  onBack={router.back}
+  eyebrow="Algo basket"
+  title="₹1L Basket"
+  subtitle="basket of 5 algos · backtested"
+  titleFontFamily="Fraunces_600SemiBold"
+  fontFamily="figtree"
+/>`}
+          >
+            <Phone>
+              <HeroHeader
+                safeArea
+                backdrop={<ArchArt />}
+                onBack={noop}
+                eyebrow="Algo basket"
+                title="₹1L Basket"
+                subtitle="basket of 5 algos · backtested"
               />
             </Phone>
           </ComponentPreview>

@@ -22,9 +22,9 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { Text, View, XStack, YStack, type ColorTokens, type TextProps } from 'tamagui';
+import { Text, View, XStack, YStack, type ColorTokens, type TextProps, type ViewProps } from 'tamagui';
 
-import { Button } from '@/components/v2/button';
+import { Button, type ButtonProps } from '@/components/v2/button';
 import { Sheet, type SheetProps } from '@/components/v2/sheet';
 
 /** Seconds between progress events from the player. The bar eases between them. */
@@ -32,6 +32,15 @@ const TICK = 0.25;
 const SEEK_STEP = 5;
 const isWeb = Platform.OS === 'web';
 // Native: the scrubber is one adjustable element.
+/** Space between the sheet's top edge and the video. */
+const VIDEO_TOP = 16;
+/** Horizontal padding of the sheet's content. */
+const PAD_X = 16;
+/** Inset of the progress track from the video's left, right and bottom edges. */
+const TRACK_INSET = 10;
+/** Height of the scrubber's touch strip along the bottom of the video. */
+const SCRUB_HIT = 28;
+const DEFAULT_HANDLE: ViewProps = { width: 40, borderRadius: 99, backgroundColor: 'color6' };
 
 export type VideoSheetIcon = ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
@@ -44,11 +53,13 @@ export type VideoSheetProps = Omit<SheetProps, 'children' | 'title'> & {
   caption?: ReactNode;
   /** Icon before the caption. Defaults to a shield with a check; `null` hides it. */
   captionIcon?: VideoSheetIcon | null;
-  /** Caption and icon color. Default `blue10`. */
+  /** Caption text color, and the icon's unless `captionIconColor` is set. Default `blue10`. */
   captionColor?: ColorTokens;
+  /** Caption icon color. Defaults to `captionColor`. */
+  captionIconColor?: ColorTokens;
   /** Image (expo-image source) or element shown until the first frame renders. */
   poster?: ImageProps['source'] | ReactElement;
-  /** Width / height of the video. Default `16 / 9`. */
+  /** Width / height of the video. Default `361 / 204` (about 16:9). */
   aspectRatio?: number;
   /** Start playing when the sheet opens. Default `false`. */
   autoPlay?: boolean;
@@ -69,8 +80,10 @@ export type VideoSheetProps = Omit<SheetProps, 'children' | 'title'> & {
   /** Hide the button under the video. Tapping the video still plays and pauses. */
   hideButton?: boolean;
   onPlayingChange?: (playing: boolean) => void;
-  /** Props for the title text. */
+  /** Props for the title text, e.g. `fontFamily` for a display serif. */
   titleProps?: TextProps;
+  /** Props for the play / pause button (variant, color, backgroundColor, textProps...). */
+  buttonProps?: Omit<ButtonProps, 'children' | 'onPress'>;
   /**
    * Font for the caption and the button label, e.g. "figtree" (a config font key). The title keeps
    * its serif unless `titleProps` sets one. Defaults to the body font.
@@ -92,8 +105,9 @@ export function VideoSheet({
   caption,
   captionIcon = ShieldCheck,
   captionColor = 'blue10',
+  captionIconColor,
   poster,
-  aspectRatio = 16 / 9,
+  aspectRatio = 361 / 204,
   autoPlay = false,
   loop = false,
   muted = false,
@@ -104,15 +118,31 @@ export function VideoSheet({
   hideButton = false,
   onPlayingChange,
   titleProps,
+  buttonProps,
   fontFamily,
   children,
   open = false,
   presentation,
+  radius = 28,
+  handle = true,
+  handleOffset = 6,
+  handleProps,
   ...sheetProps
 }: VideoSheetProps) {
   const inline = presentation === 'inline';
+  const bar = handleProps ? { ...DEFAULT_HANDLE, ...handleProps } : DEFAULT_HANDLE;
+  const barHeight = typeof bar.height === 'number' ? bar.height : 4;
+  const handleStrip = handle ? handleOffset + barHeight : 0;
   return (
-    <Sheet open={open} presentation={presentation} {...sheetProps}>
+    <Sheet
+      open={open}
+      presentation={presentation}
+      radius={radius}
+      handle={handle}
+      handleOffset={handleOffset}
+      handleProps={bar}
+      {...sheetProps}
+    >
       <VideoSheetContent
         // The modal unmounts this after closing, which releases the player.
         active={inline || open}
@@ -121,6 +151,7 @@ export function VideoSheet({
         caption={caption}
         captionIcon={captionIcon}
         captionColor={captionColor}
+        captionIconColor={captionIconColor ?? captionColor}
         poster={poster}
         aspectRatio={aspectRatio}
         autoPlay={autoPlay}
@@ -133,7 +164,9 @@ export function VideoSheet({
         hideButton={hideButton}
         onPlayingChange={onPlayingChange}
         titleProps={titleProps}
+        buttonProps={buttonProps}
         fontFamily={fontFamily}
+        videoTop={Math.max(0, VIDEO_TOP - handleStrip)}
       >
         {children}
       </VideoSheetContent>
@@ -154,6 +187,7 @@ type ContentProps = Required<
     | 'pauseLabel'
     | 'hideButton'
     | 'captionColor'
+    | 'captionIconColor'
   >
 > &
   Pick<
@@ -165,9 +199,10 @@ type ContentProps = Required<
     | 'poster'
     | 'onPlayingChange'
     | 'titleProps'
+    | 'buttonProps'
     | 'fontFamily'
     | 'children'
-  > & { active: boolean };
+  > & { active: boolean; videoTop: number };
 
 function VideoSheetContent({
   active,
@@ -176,6 +211,7 @@ function VideoSheetContent({
   caption,
   captionIcon: CaptionIcon,
   captionColor,
+  captionIconColor,
   poster,
   aspectRatio,
   autoPlay,
@@ -188,8 +224,10 @@ function VideoSheetContent({
   hideButton,
   onPlayingChange,
   titleProps,
+  buttonProps,
   fontFamily,
   children,
+  videoTop,
 }: ContentProps) {
   const font = fontFamily as TextProps['fontFamily'];
   const [loaded, setLoaded] = useState(preload);
@@ -304,11 +342,11 @@ function VideoSheetContent({
 
   return (
     <>
-      <YStack paddingHorizontal={12} paddingTop={4}>
+      <YStack paddingHorizontal={PAD_X} paddingTop={videoTop}>
         <View
           width="100%"
           aspectRatio={aspectRatio}
-          borderRadius={16}
+          borderRadius={20}
           overflow="hidden"
           backgroundColor="#111"
           position="relative"
@@ -339,7 +377,7 @@ function VideoSheetContent({
             top={0}
             left={0}
             right={0}
-            bottom={28}
+            bottom={SCRUB_HIT}
             role="button"
             aria-label={playing ? pauseLabel : playLabel}
             tabIndex={0}
@@ -354,7 +392,7 @@ function VideoSheetContent({
             outlineWidth="focus-visible:2px"
             outlineColor="focus-visible:blue8"
             outlineOffset={-2}
-            borderRadius={16}
+            borderRadius={20}
           />
           {showMuteToggle ? (
             <View
@@ -398,35 +436,45 @@ function VideoSheetContent({
         </View>
       </YStack>
 
-      <Sheet.Header paddingTop={20} paddingBottom={0} gap={10}>
+      <Sheet.Header paddingHorizontal={PAD_X} paddingTop={22} paddingBottom={0} gap={14}>
         {title != null ? (
-          <Sheet.Title fontSize={24} lineHeight="30px" maxWidth={300} {...titleProps}>
+          <Sheet.Title fontSize={26} lineHeight="32px" letterSpacing={-0.52} maxWidth={300} {...titleProps}>
             {title}
           </Sheet.Title>
         ) : null}
         {caption != null ? (
-          <XStack ai="center" gap={6}>
+          <XStack ai="center" gap={8}>
             {CaptionIcon ? (
               <View aria-hidden>
-                <CaptionIcon size={15} color={captionColor} strokeWidth={1.75} />
+                <CaptionIcon size={18} color={captionIconColor} strokeWidth={1.4} />
               </View>
             ) : null}
-            <Text fontFamily={font} fontSize={13} lineHeight="18px" color={captionColor}>
+            <Text fontFamily={font} fontSize={14} lineHeight="20px" fontWeight="500" color={captionColor}>
               {caption}
             </Text>
           </XStack>
         ) : null}
       </Sheet.Header>
 
-      {children != null ? <Sheet.Body paddingTop={12}>{children}</Sheet.Body> : null}
+      {children != null ? (
+        <Sheet.Body paddingHorizontal={PAD_X} paddingTop={12}>
+          {children}
+        </Sheet.Body>
+      ) : null}
 
       {!hideButton ? (
-        <Sheet.Footer paddingTop={20}>
+        <Sheet.Footer paddingHorizontal={PAD_X} paddingTop={22}>
           <Button
-            borderRadius={8}
-            onPress={toggle}
             aria-pressed={playing}
-            textProps={font ? { fontFamily: font } : undefined}
+            {...buttonProps}
+            onPress={toggle}
+            textProps={{
+              fontSize: 16,
+              lineHeight: '20px',
+              fontWeight: '600',
+              ...(font ? { fontFamily: font } : null),
+              ...buttonProps?.textProps,
+            }}
           >
             {playing ? pauseLabel : playLabel}
           </Button>
@@ -505,11 +553,12 @@ function Scrubber({
     <GestureDetector gesture={gesture} touchAction="pan-y">
       <View
         position="absolute"
-        left={12}
-        right={12}
+        left={TRACK_INSET}
+        right={TRACK_INSET}
         bottom={0}
-        height={28}
-        jc="center"
+        height={SCRUB_HIT}
+        jc="flex-end"
+        paddingBottom={TRACK_INSET}
         onLayout={(e) => width.set(e.nativeEvent.layout.width)}
         role="slider"
         aria-label="Seek"
@@ -551,10 +600,9 @@ function Scrubber({
 const styles = StyleSheet.create({
   track: {
     width: '100%',
-    borderRadius: 3,
+    borderRadius: 2,
     overflow: 'hidden',
-    backgroundColor: 'rgba(255,255,255,0.35)',
-    marginTop: 6,
+    backgroundColor: 'rgba(255,255,255,0.4)',
   },
-  fill: { height: '100%', backgroundColor: '#fff', borderRadius: 3 },
+  fill: { height: '100%', backgroundColor: '#fff', borderRadius: 2 },
 });

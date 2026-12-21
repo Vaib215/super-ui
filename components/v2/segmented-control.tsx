@@ -50,6 +50,10 @@ const SIZES: Record<
   {
     track: number;
     pill: number;
+    /** Pills: label size, line height and side padding. */
+    pillFontSize: number;
+    pillLineHeight: string;
+    pillPx: number;
     pad: number;
     fontSize: number;
     lineHeight: string;
@@ -60,7 +64,10 @@ const SIZES: Record<
 > = {
   sm: {
     track: 34,
-    pill: 28,
+    pill: 26,
+    pillFontSize: 12,
+    pillLineHeight: '16px',
+    pillPx: 12,
     pad: 3,
     fontSize: 13,
     lineHeight: '18px',
@@ -70,7 +77,11 @@ const SIZES: Record<
   },
   md: {
     track: 42,
-    pill: 32,
+    // The design's pill tabs: 30pt tall, 7/14 padding, 13/16 labels.
+    pill: 30,
+    pillFontSize: 13,
+    pillLineHeight: '16px',
+    pillPx: 14,
     pad: 4,
     fontSize: 14,
     lineHeight: '20px',
@@ -80,7 +91,10 @@ const SIZES: Record<
   },
   lg: {
     track: 50,
-    pill: 40,
+    pill: 36,
+    pillFontSize: 15,
+    pillLineHeight: '20px',
+    pillPx: 16,
     pad: 4,
     fontSize: 16,
     lineHeight: '22px',
@@ -485,7 +499,7 @@ const Segment = memo(function Segment({
       ai="center"
       jc="center"
       gap={6}
-      paddingHorizontal={sizing.px}
+      paddingHorizontal={pills ? sizing.pillPx : sizing.px}
       borderRadius={999}
       backgroundColor={
         pills
@@ -505,9 +519,9 @@ const Segment = memo(function Segment({
       {option.label != null && (
         <Text
           fontFamily={font}
-          fontSize={sizing.fontSize}
-          lineHeight={sizing.lineHeight}
-          fontWeight={selected && !pills ? '500' : '400'}
+          fontSize={pills ? sizing.pillFontSize : sizing.fontSize}
+          lineHeight={pills ? sizing.pillLineHeight : sizing.lineHeight}
+          fontWeight={pills || selected ? '500' : '400'}
           color={textColor}
           numberOfLines={1}
           whiteSpace="nowrap"

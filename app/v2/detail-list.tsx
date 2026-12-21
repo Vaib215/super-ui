@@ -42,6 +42,70 @@ export default function DetailListShowcase() {
 
         <YStack gap="7">
           <ComponentPreview
+            title="Figma match"
+            description={`The "Summary" card from C1 (review & agree) and the "Consent receipt" from C4 (alphas are live), both at the component defaults. Only the "Enabled" chip takes props: the brand blues and the design's 20pt pill size.`}
+            code={`<DetailList>
+  <DetailList.Item label="Amount" value="₹1,00,000" />
+  <DetailList.Item label="Nubra client ID" value="NB482913" />
+  <DetailList.Item
+    label="Automatic investment"
+    value={
+      <Chip
+        size="sm"
+        dot="#0164FD"
+        color="#0150CA"
+        backgroundColor="#E6F0FF"
+        height={20}
+        borderRadius={10}
+        paddingLeft={7}
+        paddingRight={9}
+        textProps={{ fontSize: 13, lineHeight: '16px', fontWeight: '500' }}
+      >
+        Enabled
+      </Chip>
+    }
+  />
+</DetailList>
+
+<DetailList density="compact">
+  <DetailList.Item label="Consent recorded" value="12 Dec 2026, 1:24 pm" />
+  <DetailList.Item label="Copy of terms & MITC" value="Sent to your email" />
+</DetailList>`}
+          >
+            <Frame>
+              {/* The design's cards are 345pt wide (24pt screen margins). */}
+              <YStack gap="5" maxWidth={345} width="100%" alignSelf="center">
+                <DetailList>
+                  <DetailList.Item label="Amount" value="₹1,00,000" />
+                  <DetailList.Item label="Nubra client ID" value="NB482913" />
+                  <DetailList.Item
+                    label="Automatic investment"
+                    value={
+                      <Chip
+                        size="sm"
+                        dot="#0164FD"
+                        color="#0150CA"
+                        backgroundColor="#E6F0FF"
+                        height={20}
+                        borderRadius={10}
+                        paddingLeft={7}
+                        paddingRight={9}
+                        textProps={{ fontSize: 13, lineHeight: '16px', fontWeight: '500' }}
+                      >
+                        Enabled
+                      </Chip>
+                    }
+                  />
+                </DetailList>
+                <DetailList density="compact">
+                  <DetailList.Item label="Consent recorded" value="12 Dec 2026, 1:24 pm" />
+                  <DetailList.Item label="Copy of terms & MITC" value="Sent to your email" />
+                </DetailList>
+              </YStack>
+            </Frame>
+          </ComponentPreview>
+
+          <ComponentPreview
             title="Default"
             description="A grey card with a muted label on the left, the value on the right and hairlines between rows. value takes any node, here a Chip."
             code={`<DetailList>

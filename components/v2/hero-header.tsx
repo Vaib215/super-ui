@@ -1,6 +1,7 @@
 import { Image, type ImageProps } from 'expo-image';
-import { isValidElement, useId, type ReactElement, type ReactNode } from 'react';
+import { isValidElement, useContext, useId, type ReactElement, type ReactNode } from 'react';
 import { Platform, StyleSheet } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import {
   Text,
@@ -23,6 +24,13 @@ const SERIF = Platform.select({
 
 type Art = ImageProps['source'] | ReactElement;
 
+// Layout from the design (a 393 × 312 arch, a 90px fade, the eyebrow 174px from the top of the art).
+const BACKDROP_HEIGHT = 312;
+const FADE = 90 / BACKDROP_HEIGHT;
+const CONTENT_TOP = 174 / BACKDROP_HEIGHT;
+const ROW_PAD = 4;
+const ROW_HEIGHT = 38;
+
 export type HeroHeaderProps = Omit<YStackProps, 'children' | 'title'> & {
   /** Large serif heading. Read as the page's heading. */
   title: ReactNode;
@@ -39,9 +47,12 @@ export type HeroHeaderProps = Omit<YStackProps, 'children' | 'title'> & {
    * element). The text overlaps its lower part, which fades into the page.
    */
   backdrop?: Art;
-  /** Backdrop height in px. Default `300`. */
+  /** Backdrop height in px. Default `312`. */
   backdropHeight?: number;
-  /** Fraction of the backdrop (0–1) that fades out at the bottom. `false` turns it off. Default `0.5`. */
+  /**
+   * Fraction of the backdrop (0–1) that fades out at the bottom, linearly. `false` turns it off.
+   * Default `90 / 312` (the bottom 90px of the default backdrop).
+   */
   fade?: number | false;
   /** Color the backdrop fades into. Defaults to the page surface (white). */
   fadeColor?: ColorTokens;
@@ -51,7 +62,11 @@ export type HeroHeaderProps = Omit<YStackProps, 'children' | 'title'> & {
   illustrationSize?: { width: number; height: number };
   /** Describes the backdrop or illustration for screen readers. Decorative when omitted. */
   alt?: string;
-  /** Space between the top row (or top edge) and the text. Defaults to 96 with a backdrop, else 24. */
+  /**
+   * Space between the top row (or top edge) and the text. With a backdrop it defaults to whatever
+   * puts the text 174/312 of the way down the art (174px for the default 312px backdrop, under the
+   * safe-area inset and the back-button row), whatever the device inset; otherwise 24.
+   */
   contentOffset?: number;
   /** Shows a round back button top-left. */
   onBack?: () => void;
@@ -68,7 +83,7 @@ export type HeroHeaderProps = Omit<YStackProps, 'children' | 'title'> & {
    * keeps `titleFontFamily`. Defaults to the body font.
    */
   fontFamily?: string;
-  /** Title size in px. Default `36`. */
+  /** Title size in px. Line height is 1.16× and tracking −0.02em. Default `38`. */
   titleSize?: number;
   /** Extra props for the title text. */
   titleProps?: TextProps;
@@ -88,8 +103,8 @@ export function HeroHeader({
   eyebrowColor = 'color10',
   align = 'center',
   backdrop,
-  backdropHeight = 300,
-  fade = 0.5,
+  backdropHeight = BACKDROP_HEIGHT,
+  fade = FADE,
   fadeColor,
   illustration,
   illustrationSize = { width: 220, height: 150 },
@@ -101,7 +116,7 @@ export function HeroHeader({
   safeArea = false,
   titleFontFamily,
   fontFamily,
-  titleSize = 36,
+  titleSize = 38,
   titleProps,
   children,
   ...rest
@@ -113,7 +128,15 @@ export function HeroHeader({
   const gradientId = `hero-fade-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const center = align === 'center';
   const hasTopRow = onBack != null || trailing != null;
-  const offset = contentOffset ?? (backdrop != null ? 96 : 24);
+  // Read the context directly so this works without a SafeAreaProvider.
+  const insets = useContext(SafeAreaInsetsContext);
+  const rowHeight =
+    hasTopRow || safeArea
+      ? (safeArea ? (insets?.top ?? 0) : 0) + ROW_PAD + (hasTopRow ? ROW_HEIGHT : 0)
+      : 0;
+  const offset =
+    contentOffset ??
+    (backdrop != null ? Math.max(24, Math.round(backdropHeight * CONTENT_TOP) - rowHeight) : 24);
   const fadeHeight = fade === false ? 0 : Math.round(backdropHeight * Math.min(1, Math.max(0, fade)));
   const textAlign = center ? 'center' : 'left';
   const font = fontFamily as TextProps['fontFamily'];
@@ -139,7 +162,6 @@ export function HeroHeader({
                 <Defs>
                   <LinearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
                     <Stop offset="0" stopColor={surface} stopOpacity={0} />
-                    <Stop offset="0.65" stopColor={surface} stopOpacity={0.8} />
                     <Stop offset="1" stopColor={surface} stopOpacity={1} />
                   </LinearGradient>
                 </Defs>
@@ -153,12 +175,15 @@ export function HeroHeader({
       {hasTopRow || safeArea ? (
         <NavHeader
           safeArea={safeArea}
-          paddingTop={8}
+          paddingTop={ROW_PAD}
           paddingHorizontal={16}
-          onBack={onBack}
-          backLabel={backLabel}
+          leading={
+            onBack ? (
+              <NavHeader.Back size={ROW_HEIGHT} onPress={onBack} aria-label={backLabel ?? 'Back'} />
+            ) : undefined
+          }
           trailing={trailing}
-          minHeight={hasTopRow ? 40 : 0}
+          minHeight={hasTopRow ? ROW_HEIGHT : 0}
           fontFamily={fontFamily}
         />
       ) : null}
@@ -186,12 +211,12 @@ export function HeroHeader({
             fontFamily={font}
             fontSize={12}
             lineHeight="16px"
-            fontWeight="500"
+            fontWeight="600"
             letterSpacing={1.2}
             textTransform="uppercase"
             color={eyebrowColor}
             textAlign={textAlign}
-            marginBottom={12}
+            marginBottom={10}
           >
             {eyebrow}
           </Text>
@@ -201,9 +226,9 @@ export function HeroHeader({
           aria-level={1}
           fontFamily={(titleFontFamily ?? SERIF) as TextProps['fontFamily']}
           fontSize={titleSize}
-          lineHeight={`${Math.round(titleSize * 1.2)}px` as TextProps['lineHeight']}
-          fontWeight="700"
-          letterSpacing={-0.5}
+          lineHeight={`${Math.round(titleSize * 1.16)}px` as TextProps['lineHeight']}
+          fontWeight="600"
+          letterSpacing={-Math.round(titleSize * 2) / 100}
           color="color12"
           textAlign={textAlign}
           {...titleProps}
@@ -213,12 +238,12 @@ export function HeroHeader({
         {subtitle != null ? (
           <Text
             fontFamily={font}
-            fontSize={15}
-            lineHeight="22px"
-            color="color10"
+            fontSize={14}
+            lineHeight="20px"
+            color="color11"
             textAlign={textAlign}
-            marginTop={12}
-            maxWidth={330}
+            marginTop={10}
+            maxWidth={345}
           >
             {subtitle}
           </Text>

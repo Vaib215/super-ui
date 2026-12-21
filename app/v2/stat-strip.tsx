@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Platform, ScrollView } from 'react-native';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { Text, View, XStack, YStack, type ColorTokens } from 'tamagui';
 
 import { Button } from '@/components/ui/button';
 import { ComponentPreview } from '@/components/ui/component-preview';
@@ -54,7 +54,7 @@ export default function StatStripShowcase() {
 
           <ComponentPreview
             title="Sizes"
-            description="small, medium (default, as in the design: 11px labels, 13px values) and large."
+            description="small, medium (default: 11px labels, 13px values) and large (the Key figures card: 12/16 labels, 17/24 values, 16/6 padding, radius 20, 32px dividers)."
             code={`<StatStrip size="small">{items}</StatStrip>
 <StatStrip size="medium">{items}</StatStrip>
 <StatStrip size="large">{items}</StatStrip>`}
@@ -117,6 +117,73 @@ export default function StatStripShowcase() {
                   <StatStrip.Item label="Win rate" value="62%" />
                   <StatStrip.Item label="Avg hold" value="3d" />
                   <StatStrip.Item label="Max dip" value="-6%" />
+                </StatStrip>
+              </YStack>
+            </Frame>
+          </ComponentPreview>
+
+          <ComponentPreview
+            title="Figma match"
+            description="BD2 Key figures is the large size, with the value colours set per item (valueColor on StatStrip.Item; the brand greens and reds are app colours, the defaults are tokens). The plan card's stats row is the second strip: every size value can be overridden (labelSize, labelLineHeight, valueSize, valueLineHeight, itemGap, itemPaddingHorizontal, dividerHeight) and items take their own padding."
+            code={`// BD2 · Key figures
+<StatStrip size="large">
+  <StatStrip.Item label="Avg. Yearly Returns" value="₹60,000" valueColor="#067647" />
+  <StatStrip.Item label="Annual XIRR" value="60%" valueColor="#067647" />
+  <StatStrip.Item label="Max Drawdown" value="−20%" valueColor="#B42318" />
+</StatStrip>
+
+// AC1 · plan card stats row
+<StatStrip
+  backgroundColor="#F6F7F9"
+  borderRadius={10}
+  paddingVertical={12}
+  paddingHorizontal={0}
+  labelSize={11}
+  labelLineHeight={14}
+  valueSize={15}
+  valueLineHeight={20}
+  itemGap={3}
+  dividerHeight={30}
+  dividerColor="#E1E4EA"
+>
+  <StatStrip.Item paddingLeft={12} paddingRight={6} label="Avg. Yearly Returns" value="₹15,000" valueColor="#067647" />
+  …
+</StatStrip>`}
+          >
+            <Frame>
+              <YStack gap="4">
+                <StatStrip size="large">
+                  <StatStrip.Item label="Avg. Yearly Returns" value="₹60,000" valueColor="#067647" />
+                  <StatStrip.Item label="Annual XIRR" value="60%" valueColor="#067647" />
+                  <StatStrip.Item label="Max Drawdown" value="−20%" valueColor="#B42318" />
+                </StatStrip>
+                <StatStrip
+                  backgroundColor="#F6F7F9"
+                  borderRadius={10}
+                  paddingVertical={12}
+                  paddingHorizontal={0}
+                  labelSize={11}
+                  labelLineHeight={14}
+                  valueSize={15}
+                  valueLineHeight={20}
+                  itemGap={3}
+                  dividerHeight={30}
+                  dividerColor="#E1E4EA"
+                >
+                  {[
+                    ['Avg. Yearly Returns', '₹15,000', '#067647'],
+                    ['Annual XIRR', '60%', '#067647'],
+                    ['Max Drawdown', '−20%', '#B42318'],
+                  ].map(([label, value, color]) => (
+                    <StatStrip.Item
+                      key={label}
+                      paddingLeft={12}
+                      paddingRight={6}
+                      label={label}
+                      value={value}
+                      valueColor={color as ColorTokens}
+                    />
+                  ))}
                 </StatStrip>
               </YStack>
             </Frame>

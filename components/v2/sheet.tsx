@@ -49,8 +49,16 @@ const SERIF = Platform.select({
 const isWeb = Platform.OS === 'web';
 /** Native targets for `aria-labelledby`; the web uses `id`. */
 const nativeId = (id: string) => (isWeb ? null : { nativeID: id });
-/** Height of the strip that holds the grab handle. A `Sheet.Hero` slides under it. */
-const HANDLE_HEIGHT = 20;
+/** Default distance from the top edge to the grab bar. */
+const HANDLE_OFFSET = 12;
+const HANDLE_BAR_HEIGHT = 4;
+/**
+ * Space below `Sheet.Footer`, counting the bottom safe-area inset: on an iPhone the
+ * 34px home-indicator inset fills it, elsewhere the footer pads the difference.
+ */
+const FOOTER_BOTTOM = 34;
+/** Least gap kept between the sheet and the open keyboard. */
+const KEYBOARD_GAP = 12;
 const OPEN_EASING = Easing.bezier(0.32, 0.72, 0, 1);
 const OPEN_MS = 420;
 const CLOSE_MS = 260;
@@ -68,7 +76,10 @@ type SheetContextValue = {
   scrollY: SharedValue<number>;
   /** Lets `Sheet.Body` scroll and the sheet drag in the same touch (native only). */
   scrollGesture: ReturnType<typeof Gesture.Native> | null;
-  hasHandle: boolean;
+  /** Height of the strip that holds the grab handle (0 without one). A `Sheet.Hero` slides under it. */
+  handleStrip: number;
+  /** Bottom safe-area inset the modal adds below the content (0 inline or with `safeArea={false}`). */
+  bottomInset: number;
 };
 
 const SheetContext = createContext<SheetContextValue | null>(null);
@@ -98,17 +109,24 @@ export type SheetProps = Omit<YStackProps, 'children'> & {
   dismissible?: boolean;
   /** Show the grab handle. Default `true`. */
   handle?: boolean;
+  /** Distance in px from the top edge to the grab bar. Default `12`. */
+  handleOffset?: number;
+  /** Props for the grab bar (width, height, backgroundColor, borderRadius). Default 36×4, `color4`, radius 2. */
+  handleProps?: ViewProps;
   /** Largest height as a fraction of the window (0–1). Content scrolls past it. Default `0.9`. */
   maxHeight?: number;
   /** Widest the panel gets on tablets and desktop, centered. Default `520`. */
   maxWidth?: number;
   /** Corner radius of the top edge. Default `24`. */
   radius?: number;
-  /** Backdrop opacity when fully open. Default `0.45`. */
+  /** Backdrop opacity when fully open. Default `0.4`. */
   backdropOpacity?: number;
   /** Pad the bottom safe-area inset (modal only). Default `true`. */
   safeArea?: boolean;
-  /** Font for `Sheet.Title`. Defaults to a system serif. */
+  /**
+   * Font for `Sheet.Title`, e.g. a loaded Fraunces SemiBold face or a config font key.
+   * Defaults to a system serif (Georgia on iOS and web, `serif` on Android).
+   */
   titleFontFamily?: string;
   /** Called after the close animation finishes and the sheet unmounts. */
   onClosed?: () => void;
@@ -129,10 +147,12 @@ function SheetRoot({
   presentation = 'modal',
   dismissible = true,
   handle = true,
+  handleOffset = HANDLE_OFFSET,
+  handleProps,
   maxHeight = 0.9,
   maxWidth = 520,
   radius = 24,
-  backdropOpacity = 0.45,
+  backdropOpacity = 0.4,
   safeArea = true,
   titleFontFamily,
   onClosed,
@@ -151,6 +171,10 @@ function SheetRoot({
   const surface = resolveColor(theme, surfaceToken);
   const scrollY = useSharedValue(0);
   const scrollGesture = useMemo(() => (isWeb || inline ? null : Gesture.Native()), [inline]);
+  const insets = useContext(SafeAreaInsetsContext);
+  const bottomInset = !inline && safeArea ? (insets?.bottom ?? 0) : 0;
+  const barHeight = typeof handleProps?.height === 'number' ? handleProps.height : HANDLE_BAR_HEIGHT;
+  const handleStrip = handle ? handleOffset + barHeight : 0;
 
   const ctx = useMemo<SheetContextValue>(
     () => ({
@@ -162,9 +186,21 @@ function SheetRoot({
       titleFontFamily,
       scrollY,
       scrollGesture,
-      hasHandle: handle,
+      handleStrip,
+      bottomInset,
     }),
-    [inline, titleId, descriptionId, surface, surfaceToken, titleFontFamily, scrollY, scrollGesture, handle],
+    [
+      inline,
+      titleId,
+      descriptionId,
+      surface,
+      surfaceToken,
+      titleFontFamily,
+      scrollY,
+      scrollGesture,
+      handleStrip,
+      bottomInset,
+    ],
   );
 
   const panel = (
@@ -180,7 +216,7 @@ function SheetRoot({
       minHeight={0}
       {...rest}
     >
-      {handle ? <SheetHandle /> : null}
+      {handle ? <SheetHandle height={handleStrip} barProps={handleProps} /> : null}
       {children}
     </YStack>
   );
@@ -364,9 +400,12 @@ function ModalSheet({
     transform: [{ translateY: drag.get() + (1 - progress.get()) * (height.get() + 32) }],
   }));
 
-  const insetStyle = useAnimatedStyle(() => ({
-    height: Math.max(0, bottomInset + keyboard.height.get()),
-  }));
+  const insetStyle = useAnimatedStyle(() => {
+    // keyboard.height is negative while the keyboard is up. Keep a small gap above it
+    // once it covers the inset, since the footer leans on the inset for its bottom space.
+    const kb = keyboard.height.get();
+    return { height: Math.max(0, bottomInset + kb) + Math.min(KEYBOARD_GAP, -kb) };
+  });
 
   // Web: RN Web's Modal renders the dialog element, traps and restores focus, and
   // closes on Escape. These props label it.
@@ -407,7 +446,7 @@ function ModalSheet({
               onAccessibilityEscape={requestClose}
             >
               {children}
-              {/* Safe-area strip below the footer; collapses while the keyboard is up. */}
+              {/* Safe-area strip below the footer; shrinks to a small gap while the keyboard is up. */}
               <Animated.View style={[styles.inset, insetStyle]}>
                 <View flex={1} backgroundColor={surfaceToken} />
               </Animated.View>
@@ -429,11 +468,11 @@ const styles = StyleSheet.create({
 
 // ── Parts ────────────────────────────────────────────────────────
 
-function SheetHandle() {
+function SheetHandle({ height, barProps }: { height: number; barProps?: ViewProps }) {
   return (
     <View
       aria-hidden
-      height={HANDLE_HEIGHT}
+      height={height}
       ai="center"
       jc="flex-end"
       zIndex={2}
@@ -441,7 +480,7 @@ function SheetHandle() {
       // Web touch: the handle always drags, even where the page could pan.
       style={isWeb ? ({ touchAction: 'none', cursor: 'grab' } as object) : undefined}
     >
-      <View width={36} height={4} borderRadius={2} backgroundColor="color6" />
+      <View width={36} height={HANDLE_BAR_HEIGHT} borderRadius={2} backgroundColor="color4" {...barProps} />
     </View>
   );
 }
@@ -471,7 +510,7 @@ function SheetHero({
   alt,
   ...rest
 }: SheetHeroProps) {
-  const { surface, hasHandle } = useSheetContext('Hero');
+  const { surface, handleStrip } = useSheetContext('Hero');
   const gradientId = `sheet-hero-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const fadeHeight = fade === false ? 0 : Math.round(height * Math.min(1, Math.max(0, fade)));
   const content =
@@ -495,7 +534,7 @@ function SheetHero({
       overflow="hidden"
       position="relative"
       // Slides under the handle strip so the art reaches the rounded top edge.
-      marginTop={hasHandle ? -HANDLE_HEIGHT : 0}
+      marginTop={-handleStrip}
       aria-hidden={alt ? undefined : true}
       style={isWeb ? ({ touchAction: 'none' } as object) : undefined}
       {...rest}
@@ -530,9 +569,9 @@ function SheetHeader({ align = 'center', children, ...rest }: SheetHeaderProps) 
     <HeaderAlignContext.Provider value={align}>
       <YStack
         paddingHorizontal={24}
-        paddingTop={12}
-        paddingBottom={16}
-        gap={8}
+        paddingTop={28}
+        paddingBottom={20}
+        gap={12}
         ai={align === 'center' ? 'center' : 'flex-start'}
         {...rest}
       >
@@ -555,10 +594,10 @@ function SheetTitle({ children, ...rest }: SheetTitleProps) {
       role="heading"
       aria-level={2}
       fontFamily={(titleFontFamily ?? SERIF) as TextProps['fontFamily']}
-      fontSize={26}
-      lineHeight="32px"
-      fontWeight="700"
-      letterSpacing={-0.3}
+      fontSize={24}
+      lineHeight="30px"
+      fontWeight="600"
+      letterSpacing={-0.48}
       color="color12"
       textAlign={align === 'center' ? 'center' : 'left'}
       {...rest}
@@ -578,9 +617,10 @@ function SheetDescription({ children, ...rest }: SheetDescriptionProps) {
     <Text
       id={descriptionId}
       {...nativeId(descriptionId)}
-      fontSize={15}
-      lineHeight="22px"
-      color="color10"
+      fontSize={14}
+      lineHeight="20px"
+      letterSpacing={0.14}
+      color="color11"
       textAlign={align === 'center' ? 'center' : 'left'}
       maxWidth={340}
       {...rest}
@@ -632,11 +672,22 @@ const bodyStyles = StyleSheet.create({
 
 export type SheetFooterProps = YStackProps;
 
-/** Pinned actions: a full-width primary button and, below it, a text action. */
+/**
+ * Pinned actions: a full-width primary button and, below it, a text action. By
+ * default it leaves 34px under the last action counting the bottom safe-area
+ * inset; a `paddingBottom` you pass is added on top of the inset instead.
+ */
 function SheetFooter({ children, ...rest }: SheetFooterProps) {
-  useSheetContext('Footer');
+  const { bottomInset } = useSheetContext('Footer');
   return (
-    <YStack paddingHorizontal={24} paddingTop={12} paddingBottom={16} gap={8} flexShrink={0} {...rest}>
+    <YStack
+      paddingHorizontal={24}
+      paddingTop={14}
+      paddingBottom={Math.max(0, FOOTER_BOTTOM - bottomInset)}
+      gap={12}
+      flexShrink={0}
+      {...rest}
+    >
       {children}
     </YStack>
   );

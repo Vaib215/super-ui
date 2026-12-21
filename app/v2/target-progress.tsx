@@ -54,6 +54,33 @@ export default function TargetProgressShowcase() {
 
         <YStack gap="7">
           <ComponentPreview
+            title="Figma match"
+            description={`The "Breakdown" card from the "ACs · add money" sheet: ₹15L picked, ₹1.2L in the account. Only the brand green of the fill is passed in; sizes, spacing and greys are the defaults.`}
+            code={`<TargetProgress
+  target={1500000}
+  current={120000}
+  targetLabel="You picked"
+  currentLabel="In your Nubra account"
+  remainingLabel="Add to continue"
+  barColor="#12B76A"
+/>`}
+          >
+            <Frame>
+              {/* The design's sheet has 24pt side margins: a 345pt card. */}
+              <View width="100%" maxWidth={345} alignSelf="center">
+                <TargetProgress
+                  target={1500000}
+                  current={120000}
+                  targetLabel="You picked"
+                  currentLabel="In your Nubra account"
+                  remainingLabel="Add to continue"
+                  barColor="#12B76A"
+                />
+              </View>
+            </Frame>
+          </ComponentPreview>
+
+          <ComponentPreview
             title="Default"
             description="The bar fills from empty on mount, on the UI thread."
             code={`<TargetProgress

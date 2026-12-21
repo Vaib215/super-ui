@@ -32,19 +32,15 @@ export type PlanCardStat = {
   label: ReactNode;
   /** Value underneath. Strings and numbers are tinted by `tone`. */
   value: ReactNode;
-  /** Green for `positive`, red for `negative`. Defaults to `neutral`. */
+  /** `positiveColor` for `positive`, `negativeColor` for `negative`. Defaults to `neutral`. */
   tone?: PlanCardTone;
   /** Overrides the tone color. */
   color?: ColorTokens;
 };
 
-const TONE_COLORS: Record<PlanCardTone, ColorTokens> = {
-  positive: 'green10',
-  negative: 'red10',
-  neutral: 'color12',
-};
-
 const PAD = 16;
+/** Bottom padding; the footer link carries 4px of its own. */
+const PAD_BOTTOM = 12;
 const plain = (n: ReactNode) => typeof n === 'string' || typeof n === 'number';
 const nativeGroup = Platform.OS === 'web' ? null : { accessible: true };
 
@@ -135,8 +131,8 @@ function PlanCardGroup({
         move,
       }}
     >
-      {/* 20px leaves room for a badge sitting on the next card's border. */}
-      <YStack role="radiogroup" aria-disabled={disabled || undefined} gap={20} width="100%" {...rest}>
+      {/* A badge pokes 10px above its card's border, leaving 6px of this gap. */}
+      <YStack role="radiogroup" aria-disabled={disabled || undefined} gap={16} width="100%" {...rest}>
         {children}
       </YStack>
     </GroupContext.Provider>
@@ -178,6 +174,23 @@ export type PlanCardProps = Omit<YStackProps, 'children' | 'title'> & {
   accentColor?: ColorTokens;
   /** Tint behind the stats of the highlighted card. */
   accentTint?: ColorTokens;
+  /** Dividers between the stats of the highlighted card, drawn on `accentTint`. */
+  accentDividerColor?: ColorTokens;
+  /** Tint behind the stats of a card that isn't recommended. */
+  statsTint?: ColorTokens;
+  /** Dividers between the stats of a card that isn't recommended. */
+  statDividerColor?: ColorTokens;
+  /** Value color of `positive` stats. */
+  positiveColor?: ColorTokens;
+  /** Value color of `negative` stats. */
+  negativeColor?: ColorTokens;
+  /** Text and chevron color of the Details link. Defaults to `accentColor`. */
+  linkColor?: ColorTokens;
+  /**
+   * Fill of the Select button on cards that aren't recommended (those use
+   * `accentColor`). Defaults to the primary button's near-black.
+   */
+  buttonColor?: ColorTokens;
   /** Border color of a selected card that isn't recommended. */
   selectedColor?: ColorTokens;
   disabled?: boolean;
@@ -212,6 +225,13 @@ function PlanCardRoot({
   pressable = true,
   accentColor = 'blue10',
   accentTint = 'blue2',
+  accentDividerColor = 'blue4',
+  statsTint = 'color2',
+  statDividerColor = 'color4',
+  positiveColor = 'green10',
+  negativeColor = 'red10',
+  linkColor,
+  buttonColor,
   selectedColor = 'color12',
   disabled: disabledProp = false,
   fontFamily,
@@ -243,6 +263,13 @@ function PlanCardRoot({
       ? selectedColor
       : 'color4';
   const label = plain(title) ? `${title}${plain(caption) ? `, ${caption}` : ''}` : undefined;
+  const toneColors: Record<PlanCardTone, ColorTokens> = {
+    positive: positiveColor,
+    negative: negativeColor,
+    neutral: 'color12',
+  };
+  const link = linkColor ?? accentColor;
+  const fill = recommended ? accentColor : buttonColor;
 
   const buttonA11y = inGroup
     ? {
@@ -270,10 +297,11 @@ function PlanCardRoot({
   return (
     <YStack
       position="relative"
-      gap={14}
-      // Keep the content still as the border thickens.
-      padding={PAD - borderWidth}
-      paddingTop={(badgeNode ? PAD + 2 : PAD) - borderWidth}
+      gap={12}
+      // 16/16/12 inside a 1px border; thicker borders eat into the padding so the
+      // content stays still across plain, recommended and selected cards.
+      padding={PAD + 1 - borderWidth}
+      paddingBottom={PAD_BOTTOM + 1 - borderWidth}
       borderRadius={16}
       borderWidth={borderWidth}
       borderColor={
@@ -297,11 +325,12 @@ function PlanCardRoot({
       {badgeNode != null && (
         <View
           position="absolute"
-          top={-10}
-          left={14 - borderWidth}
+          // 10px above and 16px in from the card's outer edge; offsets start inside the border.
+          top={-10 - borderWidth}
+          left={PAD - borderWidth}
           height={20}
           paddingHorizontal={9}
-          borderRadius={999}
+          borderRadius={99}
           backgroundColor={recommended ? accentColor : selectedColor}
           jc="center"
         >
@@ -309,9 +338,9 @@ function PlanCardRoot({
             <Text
               fontFamily={font}
               fontSize={10}
-              lineHeight="12px"
-              fontWeight="700"
-              letterSpacing={0.6}
+              lineHeight="14px"
+              fontWeight="600"
+              letterSpacing={0.8}
               textTransform="uppercase"
               color="white1"
             >
@@ -324,13 +353,13 @@ function PlanCardRoot({
       )}
 
       <XStack ai="center" gap={12}>
-        <XStack {...nativeGroup} flexGrow={1} flexShrink={1} flexBasis={0} minWidth={0} ai="baseline" gap={8} flexWrap="wrap">
-          <Text fontFamily={font} fontSize={26} lineHeight="32px" fontWeight="600" color="color12" letterSpacing={-0.3}>
+        <XStack {...nativeGroup} flexGrow={1} flexShrink={1} flexBasis={0} minWidth={0} ai="baseline" gap={6} flexWrap="wrap">
+          <Text fontFamily={font} fontSize={28} lineHeight="34px" fontWeight="600" color="color12" letterSpacing={-0.28}>
             {title}
           </Text>
           {caption != null &&
             (plain(caption) ? (
-              <Text fontFamily={font} fontSize={14} lineHeight="18px" color="color11">
+              <Text fontFamily={font} fontSize={14} lineHeight="34px" color="color11" letterSpacing={-0.14}>
                 {caption}
               </Text>
             ) : (
@@ -341,13 +370,12 @@ function PlanCardRoot({
           size="sm"
           fullWidth={false}
           disabled={disabled}
-          height={38}
-          paddingHorizontal={selected ? 18 : 26}
+          minWidth={96}
           borderRadius={8}
           icon={selected ? Check : undefined}
-          textProps={{ fontFamily: font, fontWeight: '500' }}
-          {...(recommended && !disabled
-            ? { backgroundColor: `${accentColor} hover:${shade(accentColor)}` as ColorTokens }
+          textProps={{ fontFamily: font, fontWeight: '600', lineHeight: '20px' }}
+          {...(fill && !disabled
+            ? { backgroundColor: `${fill} hover:${shade(fill)}` as ColorTokens }
             : null)}
           onPress={(e: any) => {
             // Don't also fire the card's press.
@@ -362,33 +390,28 @@ function PlanCardRoot({
 
       {stats && stats.length > 0 && (
         <StatStrip
-          backgroundColor={recommended ? accentTint : 'color2'}
+          backgroundColor={recommended ? accentTint : statsTint}
+          borderRadius={10}
           paddingVertical={12}
+          paddingHorizontal={0}
+          labelSize={11}
+          labelLineHeight={14}
+          valueSize={15}
+          valueLineHeight={20}
+          itemGap={3}
+          dividerHeight={30}
+          dividerColor={recommended ? accentDividerColor : statDividerColor}
           fontFamily={fontFamily}
         >
           {stats.map((s, i) => (
             <StatStrip.Item
               key={i}
+              // The design's columns sit a little right of centre: 12px in, 6px out.
+              paddingLeft={12}
+              paddingRight={6}
               label={s.label}
-              value={
-                plain(s.value) ? (
-                  <Text
-                    fontFamily={font}
-                    fontSize={15}
-                    lineHeight="20px"
-                    fontWeight="600"
-                    color={s.color ?? TONE_COLORS[s.tone ?? 'neutral']}
-                    ta="center"
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                    minimumFontScale={0.7}
-                  >
-                    {s.value}
-                  </Text>
-                ) : (
-                  s.value
-                )
-              }
+              value={s.value}
+              valueColor={s.color ?? toneColors[s.tone ?? 'neutral']}
             />
           ))}
         </StatStrip>
@@ -397,10 +420,10 @@ function PlanCardRoot({
       {children}
 
       {(meta != null || onDetails) && (
-        <XStack ai="center" jc="space-between" gap={12} minHeight={20}>
+        <XStack ai="center" jc="space-between" gap={8} minHeight={20}>
           <View flexShrink={1} minWidth={0}>
             {plain(meta) ? (
-              <Text fontFamily={font} fontSize={13} lineHeight="18px" color="color10">
+              <Text fontFamily={font} fontSize={12} lineHeight="16px" color="color10">
                 {meta}
               </Text>
             ) : (
@@ -411,13 +434,14 @@ function PlanCardRoot({
             <TextLink
               size="sm"
               underline={false}
-              color={accentColor}
-              iconColor={accentColor}
+              color={link}
+              iconColor={link}
               icon={ChevronRight}
               disabled={disabled}
               aria-label={plain(detailsLabel) && label ? `${detailsLabel}: ${title}` : undefined}
               gap={2}
-              textProps={{ fontFamily: font, fontWeight: '500' }}
+              paddingVertical={4}
+              textProps={{ fontFamily: font, fontWeight: '500', lineHeight: '18px' }}
               onPress={(e: any) => {
                 e?.stopPropagation?.();
                 onDetails();

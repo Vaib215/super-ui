@@ -132,6 +132,41 @@ export default function PlanCardShowcase() {
           </ComponentPreview>
 
           <ComponentPreview
+            title="Figma match"
+            description="AC1 · select your basket: the brand colours passed as props (the defaults are theme tokens). positiveColor / negativeColor tint the stat values, linkColor sets the Details link apart from the accent, statDividerColor / accentDividerColor the stat dividers, buttonColor the plain cards' Select button. In the app also pass fontFamily (figtree)."
+            code={`const brand = {
+  accentColor: '#0164FD',
+  accentTint: '#EEF4FF',
+  accentDividerColor: '#D6E3FA',
+  statsTint: '#F6F7F9',
+  statDividerColor: '#E1E4EA',
+  positiveColor: '#067647',
+  negativeColor: '#B42318',
+  linkColor: '#0150CA',
+  buttonColor: '#111111',
+} as const;
+
+<PlanCard.Group value={amount} onValueChange={setAmount} aria-label="Basket" gap={16}>
+  <PlanCard
+    {...brand}
+    value="25k"
+    title="₹25K"
+    caption="basket of 5 algos"
+    stats={[
+      { label: 'Avg. Yearly Returns', value: '₹15,000', tone: 'positive' },
+      { label: 'Annual XIRR', value: '60%', tone: 'positive' },
+      { label: 'Max Drawdown', value: '−20%', tone: 'negative' },
+    ]}
+    meta="1,204 active investors"
+    onDetails={openDetails}
+  />
+  <PlanCard {...brand} value="1l" recommended title="₹1L" … />
+</PlanCard.Group>`}
+          >
+            <FigmaDemo />
+          </ComponentPreview>
+
+          <ComponentPreview
             title="Picker group"
             description="PlanCard.Group makes a radio group: tap a card or its Select button, or Tab to the selected card's button and use the arrow keys. A selected card gets a thicker border and a checked button."
             code={`const [amount, setAmount] = useState('10l');
@@ -217,6 +252,52 @@ function GroupDemo() {
         </Text>
       </YStack>
     </Frame>
+  );
+}
+
+const BRAND = {
+  accentColor: '#0164FD',
+  accentTint: '#EEF4FF',
+  accentDividerColor: '#D6E3FA',
+  statsTint: '#F6F7F9',
+  statDividerColor: '#E1E4EA',
+  positiveColor: '#067647',
+  negativeColor: '#B42318',
+  linkColor: '#0150CA',
+  buttonColor: '#111111',
+} as const;
+
+const FIGMA_PLANS = [
+  { value: '25k', title: '₹25K', returns: '₹15,000', xirr: '60%', dd: '−20%', investors: '1,204' },
+  { value: '1l', title: '₹1L', returns: '₹60,000', xirr: '60%', dd: '−20%', investors: '3,410', recommended: true },
+  { value: '2l', title: '₹2L', returns: '₹1,20,000', xirr: '58%', dd: '−19%', investors: '2,118' },
+];
+
+function FigmaDemo() {
+  const [value, setValue] = useState<string | null>(null);
+  return (
+    // The frame's Plans column: 393 wide, 28px on top, 16px sides, 16px between cards.
+    <View width="100%" maxWidth={393} alignSelf="center" backgroundColor="white1" paddingTop={28} paddingHorizontal={16} paddingBottom={16}>
+      <PlanCard.Group value={value} onValueChange={setValue} aria-label="Basket" gap={16}>
+        {FIGMA_PLANS.map((p) => (
+          <PlanCard
+            key={p.value}
+            {...BRAND}
+            value={p.value}
+            recommended={p.recommended}
+            title={p.title}
+            caption="basket of 5 algos"
+            stats={[
+              { label: 'Avg. Yearly Returns', value: p.returns, tone: 'positive' },
+              { label: 'Annual XIRR', value: p.xirr, tone: 'positive' },
+              { label: 'Max Drawdown', value: p.dd, tone: 'negative' },
+            ]}
+            meta={`${p.investors} active investors`}
+            onDetails={noop}
+          />
+        ))}
+      </PlanCard.Group>
+    </View>
   );
 }
 

@@ -8,6 +8,7 @@ import { ComponentPreview } from '@/components/ui/component-preview';
 import { InstallCommand } from '@/components/ui/install-command';
 import { Button } from '@/components/v2/button';
 import { LineChart } from '@/components/v2/line-chart';
+import { Metric } from '@/components/v2/metric';
 
 const SERIF = Platform.select({
   web: 'ui-serif, Georgia, "Times New Roman", serif',
@@ -43,6 +44,11 @@ const MONTH = noisy([100, 104, 101, 108, 112, 109, 118], 40, 11, 3);
 const DIP = noisy([100, 97, 99, 92, 94, 88, 86], 40, 5, 2.4);
 
 const inr = (v: number) => `₹${Math.round(v).toLocaleString('en-IN')}`;
+
+// ₹1,00,000 over 3 years: the basket, Nifty 50 and a fixed deposit, monthly.
+const BASKET = noisy([100000, 126000, 119000, 158000, 184000, 226000, 280000], 37, 5, 5200);
+const NIFTY = noisy([100000, 109000, 103000, 116000, 124000, 136000], 37, 9, 2200);
+const FD = Array.from({ length: 37 }, (_, i) => 100000 * Math.pow(1.21, i / 36));
 
 export default function LineChartShowcase() {
   const origin =
@@ -81,7 +87,7 @@ export default function LineChartShowcase() {
         <YStack gap="7">
           <ComponentPreview
             title="Default"
-            description="Blue on white with a dotted area that fades in toward the end. The end dot follows the tip while the line draws, then pulses. The header is written inline."
+            description="Blue on white with a dotted area that is strongest under the line and fades toward the bottom. The end dot follows the tip while the line draws, then pulses. The header is written inline."
             code={`<YStack gap={4}>
   <Text fontFamily={SERIF} fontSize={26}>performance</Text>
   <Text fontSize={11} letterSpacing={1.1} color="color10">VALUE AFTER 3 YEARS</Text>
@@ -94,6 +100,81 @@ export default function LineChartShowcase() {
           >
             <Phone>
               <PerformanceCard />
+            </Phone>
+          </ComponentPreview>
+
+          <ComponentPreview
+            title="Figma match"
+            description="The performance card from the basket details screen: a Metric summary, then a 172px journey chart 16px below it. The basket line is drawn to scale against two dashed reference lines (comparisons) on a dashed baseline, with a ringed start dot, a static halo, a dotted area and STARTED WITH / ₹1,00,000 / 3 YEARS under the plot. Pass your Fraunces face and body font (left out here: this site loads neither)."
+            code={`<Metric
+  surface="plain"
+  eyebrow
+  label="Value after 3 years"
+  value={280000}
+  valueFontFamily="Fraunces_600SemiBold"
+  fontFamily="figtree"
+  change="+₹1,80,000"
+  changeVariant="text"
+  changePlacement="inline"
+  changeColor="#0150CA"
+>
+  <LineChart
+    marginTop={16}
+    data={basket}
+    height={172}
+    color="#0164FD"
+    areaColor="#0164FD"
+    baseline
+    startDot
+    insets={{ top: 26 }}
+    comparisons={[
+      { data: fixedDeposit, color: 'color8', label: 'Fixed deposit' },
+      { data: nifty, color: 'color11', strokeWidth: 1.4, label: 'Nifty 50' },
+    ]}
+    startLabel="Started with"
+    startValue="₹1,00,000"
+    endAxisLabel="3 years"
+    fontFamily="figtree"
+    format={inr}
+  />
+</Metric>`}
+          >
+            <Phone>
+              <View backgroundColor="white1" paddingHorizontal={24} paddingVertical={24}>
+                <Text fontFamily={SERIF} fontSize={22} lineHeight="28px" fontWeight="600" letterSpacing={-0.22} color="color12" marginBottom={12}>
+                  performance
+                </Text>
+                <Metric
+                  surface="plain"
+                  eyebrow
+                  label="Value after 3 years"
+                  value={280000}
+                  serif
+                  change="+₹1,80,000"
+                  changeVariant="text"
+                  changePlacement="inline"
+                  changeColor="#0150CA"
+                >
+                  <LineChart
+                    marginTop={16}
+                    data={BASKET}
+                    height={172}
+                    color="#0164FD"
+                    areaColor="#0164FD"
+                    baseline
+                    startDot
+                    insets={{ top: 26 }}
+                    comparisons={[
+                      { data: FD, color: 'color8', label: 'Fixed deposit' },
+                      { data: NIFTY, color: 'color11', strokeWidth: 1.4, label: 'Nifty 50' },
+                    ]}
+                    startLabel="Started with"
+                    startValue="₹1,00,000"
+                    endAxisLabel="3 years"
+                    format={inr}
+                  />
+                </Metric>
+              </View>
             </Phone>
           </ComponentPreview>
 

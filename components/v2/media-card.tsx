@@ -31,9 +31,11 @@ export type MediaCardProps = Omit<XStackProps, 'children' | 'title'> & {
   subtitle?: ReactNode;
   /** Thumbnail: an expo-image source, or any element (SVG, gradient, video still...). */
   thumbnail?: ImageSource | string | number | ReactNode;
-  /** Thumbnail size in px. Defaults to 84 × 52, as in the design. */
+  /** Thumbnail size in px. Defaults to 104 × 64, as in the design. */
   thumbnailWidth?: number;
   thumbnailHeight?: number;
+  /** Thumbnail corner radius in px. Default `12`. */
+  thumbnailRadius?: number;
   /** Which side the thumbnail sits on. */
   thumbnailPosition?: 'left' | 'right';
   /**
@@ -41,12 +43,21 @@ export type MediaCardProps = Omit<XStackProps, 'children' | 'title'> & {
    * to put it in the same circle, any element to replace it, or `null` to hide it.
    */
   overlayIcon?: MediaCardIcon | null;
-  /** Fill of the overlay circle. */
+  /** Fill of the overlay circle, e.g. a brand blue. Default `blue10`. */
   overlayColor?: ColorTokens;
+  /** Opacity of the overlay circle's fill (the icon stays solid). Default `0.6`. */
+  overlayOpacity?: number;
+  /** Diameter of the overlay circle in px. Default `32`. */
+  overlaySize?: number;
   /** Small dark badge in the thumbnail corner, e.g. "2:14". */
   duration?: string;
-  /** Font for the title. Defaults to a system serif. */
+  /** Font for the title, e.g. a loaded Fraunces SemiBold face. Defaults to a system serif. */
   titleFontFamily?: string;
+  /**
+   * Font for the subtitle and the duration badge, e.g. "figtree" (a config font key). Defaults to
+   * the body font.
+   */
+  fontFamily?: string;
   titleProps?: TextProps;
   subtitleProps?: TextProps;
   disabled?: boolean;
@@ -65,13 +76,17 @@ export function MediaCard({
   title,
   subtitle,
   thumbnail,
-  thumbnailWidth = 84,
-  thumbnailHeight = 52,
+  thumbnailWidth = 104,
+  thumbnailHeight = 64,
+  thumbnailRadius = 12,
   thumbnailPosition = 'right',
   overlayIcon,
   overlayColor = 'blue10',
+  overlayOpacity = 0.6,
+  overlaySize = 32,
   duration,
   titleFontFamily = SERIF,
+  fontFamily,
   titleProps,
   subtitleProps,
   disabled = false,
@@ -82,6 +97,7 @@ export function MediaCard({
   const theme = useTheme();
   const reducedMotion = useReducedMotion();
   const pressable = !!onPress && !disabled;
+  const font = fontFamily as TextProps['fontFamily'];
   const label =
     ariaLabel ??
     ([title, subtitle, duration].every((p) => p == null || plain(p))
@@ -94,7 +110,7 @@ export function MediaCard({
       width={thumbnailWidth}
       height={thumbnailHeight}
       flexShrink={0}
-      borderRadius={8}
+      borderRadius={thumbnailRadius}
       overflow="hidden"
       backgroundColor="color6"
       ai="center"
@@ -113,7 +129,12 @@ export function MediaCard({
           style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }}
         />
       )}
-      <Overlay icon={overlayIcon} fill={resolveColor(theme, overlayColor)} />
+      <Overlay
+        icon={overlayIcon}
+        fill={resolveColor(theme, overlayColor)}
+        opacity={overlayOpacity}
+        size={overlaySize}
+      />
       {duration ? (
         <View
           position="absolute"
@@ -123,7 +144,7 @@ export function MediaCard({
           borderRadius={4}
           backgroundColor="rgba(0,0,0,0.65)"
         >
-          <Text fontSize={10} lineHeight="14px" fontWeight="600" color="white">
+          <Text fontFamily={font} fontSize={10} lineHeight="14px" fontWeight="600" color="white">
             {duration}
           </Text>
         </View>
@@ -149,12 +170,12 @@ export function MediaCard({
       }
       width="100%"
       ai="center"
-      gap={16}
-      paddingVertical={9}
-      paddingLeft={thumbnailPosition === 'left' ? 9 : 16}
-      paddingRight={thumbnailPosition === 'left' ? 16 : 9}
-      borderRadius={16}
-      backgroundColor={(pressable ? 'color3 hover:color4 press:color4' : 'color3') as ColorTokens}
+      gap={14}
+      paddingVertical={12}
+      paddingLeft={thumbnailPosition === 'left' ? 12 : 18}
+      paddingRight={thumbnailPosition === 'left' ? 18 : 12}
+      borderRadius={20}
+      backgroundColor={(pressable ? 'color2 hover:color3 press:color3' : 'color2') as ColorTokens}
       scale={pressable && !reducedMotion ? 'press:0.985' : undefined}
       opacity={disabled ? 0.5 : 1}
       transition={reducedMotion ? undefined : 'quick'}
@@ -167,13 +188,14 @@ export function MediaCard({
       {...rest}
     >
       {thumbnailPosition === 'left' ? thumb : null}
-      <YStack flex={1} minWidth={0} gap={3}>
+      <YStack flex={1} minWidth={0} gap={2}>
         {plain(title) ? (
           <Text
             fontFamily={titleFontFamily as any}
-            fontSize={18}
-            lineHeight="24px"
-            fontWeight="700"
+            fontSize={19}
+            lineHeight="26px"
+            fontWeight="600"
+            letterSpacing={-0.19}
             color="color12"
             numberOfLines={2}
             {...titleProps}
@@ -185,6 +207,7 @@ export function MediaCard({
         )}
         {subtitle == null ? null : plain(subtitle) ? (
           <Text
+            fontFamily={font}
             fontSize={13}
             lineHeight="18px"
             color="color11"
@@ -202,19 +225,39 @@ export function MediaCard({
   );
 }
 
-function Overlay({ icon, fill }: { icon: MediaCardIcon | null | undefined; fill: string }) {
+function Overlay({
+  icon,
+  fill,
+  opacity,
+  size,
+}: {
+  icon: MediaCardIcon | null | undefined;
+  fill: string;
+  opacity: number;
+  size: number;
+}) {
   if (icon === null) return null;
   if (isValidElement(icon)) return icon;
-  const size = 24;
   return (
-    <View width={size} height={size} borderRadius={size / 2} ai="center" jc="center" style={{ backgroundColor: fill }}>
+    <View width={size} height={size} ai="center" jc="center">
+      {/* The fill sits on its own layer so its opacity doesn't fade the icon. */}
+      <View
+        position="absolute"
+        top={0}
+        left={0}
+        right={0}
+        bottom={0}
+        borderRadius={size / 2}
+        opacity={opacity}
+        style={{ backgroundColor: fill }}
+      />
       {icon == null ? (
-        // Solid triangle, nudged right so it looks centred.
-        <Svg width={10} height={10} viewBox="0 0 10 10" style={{ marginLeft: 2 }}>
-          <Path d="M1.5 0.9v8.2a.6.6 0 0 0 .92.5l6.4-4.1a.6.6 0 0 0 0-1L2.42.4a.6.6 0 0 0-.92.5Z" fill="#fff" />
+        // Solid triangle on a 32 grid, as in the design: nudged right so it looks centred.
+        <Svg width={size} height={size} viewBox="0 0 32 32" style={{ position: 'absolute', top: 0, left: 0 }}>
+          <Path d="M13.2 11.66v8.68a.85.85 0 0 0 1.3.72l6.6-4.34a.85.85 0 0 0 0-1.44l-6.6-4.34a.85.85 0 0 0-1.3.72Z" fill="#fff" />
         </Svg>
       ) : (
-        renderIcon(icon, 13, '#fff')
+        renderIcon(icon, Math.round(size * 0.4), '#fff')
       )}
     </View>
   );
