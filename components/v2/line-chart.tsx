@@ -229,8 +229,11 @@ function useColorResolver() {
   );
 }
 
-const seriesKey = (data: LineChartPoint[]) =>
-  data.map((p) => (typeof p === 'number' ? p : `${p.x}:${p.y}`)).join(',');
+/**
+ * Series are memoised on their JSON, so a new array with the same numbers doesn't rebuild
+ * anything; the memos read the data back from the key instead of the props.
+ */
+const seriesKey = (data: unknown) => JSON.stringify(data ?? null);
 
 const defaultFormat = (value: number) =>
   value.toLocaleString(undefined, { maximumFractionDigits: 2 });
@@ -416,17 +419,19 @@ export function LineChart({
   };
 
   // ── Data → points ──
-  const values = useMemo(() => data.map((p) => (typeof p === 'number' ? p : p.y)), [data]);
-  const xsRaw = useMemo(
-    () => data.map((p, i) => (typeof p === 'number' ? i : p.x)),
-    [data]
-  );
-  const dataKey = useMemo(() => seriesKey(data), [data]);
-  const compKey = (comparisons ?? []).map((c) => seriesKey(c.data)).join('|');
+  const dataKey = seriesKey(data);
+  const { values, xsRaw } = useMemo(() => {
+    const points = JSON.parse(dataKey) as LineChartPoint[];
+    return {
+      values: points.map((p) => (typeof p === 'number' ? p : p.y)),
+      xsRaw: points.map((p, i) => (typeof p === 'number' ? i : p.x)),
+    };
+  }, [dataKey]);
+  const compKey = seriesKey((comparisons ?? []).map((c) => c.data));
+  const compData = useMemo(() => JSON.parse(compKey) as LineChartPoint[][], [compKey]);
   const compValues = useMemo(
-    () => (comparisons ?? []).flatMap((c) => c.data.map((p) => (typeof p === 'number' ? p : p.y))),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [compKey]
+    () => compData.flatMap((series) => series.map((p) => (typeof p === 'number' ? p : p.y))),
+    [compData]
   );
   const baseValue =
     typeof baseline === 'number' ? baseline : baseline ? values[0] : undefined;
@@ -460,19 +465,17 @@ export function LineChart({
             y: toY(v),
           }));
     return buildGeometry(pts, smoothing, areaBottom);
-    // dataKey stands in for values/xsRaw so a new array with the same numbers doesn't rebuild.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dataKey, width, areaBottom, smoothing, toY, pad.left, plotW]);
+  }, [values, xsRaw, width, areaBottom, smoothing, toY, pad.left, plotW]);
 
   // Reference lines share the scale. `{ x, y }` pairs use the main series' x range.
   const compPaths = useMemo<string[]>(() => {
-    if (width === 0 || !comparisons?.length) return [];
+    if (width === 0 || compData.length === 0) return [];
     const x0 = Math.min(...xsRaw);
     const x1 = Math.max(...xsRaw);
-    return comparisons.map((c) => {
-      const n = c.data.length;
+    return compData.map((series) => {
+      const n = series.length;
       if (n === 0) return '';
-      const pts = c.data.map((p, i) => {
+      const pts = series.map((p, i) => {
         const t =
           typeof p === 'number' ? (n === 1 ? 0 : i / (n - 1)) : x1 === x0 ? 0 : (p.x - x0) / (x1 - x0);
         return { x: pad.left + t * plotW, y: toY(typeof p === 'number' ? p : p.y) };
@@ -480,22 +483,21 @@ export function LineChart({
       if (pts.length === 1) pts.push({ x: pad.left + plotW, y: pts[0].y });
       return buildGeometry(pts, smoothing, plotBottom).d;
     });
-    // compKey stands in for comparisons, dataKey for xsRaw.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [compKey, dataKey, width, plotBottom, smoothing, toY, pad.left, plotW]);
+  }, [compData, xsRaw, width, plotBottom, smoothing, toY, pad.left, plotW]);
 
-  const compLines = useMemo(
-    () =>
-      compPaths.flatMap((d, i) => {
-        const c = comparisons![i];
-        if (!d) return [];
-        const w = c.strokeWidth ?? 1.5;
-        return [{ d, color: resolve(c.color ?? 'color10'), width: w, ...dashStyle(c.dash, c.dashed, w) }];
-      }),
-    // compKey stands in for comparisons' data; styles are cheap to compare by value.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [compPaths, resolve, JSON.stringify((comparisons ?? []).map((c) => [c.color, c.strokeWidth, c.dash, c.dashed]))],
+  // Comparison styles, compared by value like the data.
+  const compStyleKey = JSON.stringify(
+    (comparisons ?? []).map((c) => ({ color: c.color, strokeWidth: c.strokeWidth, dash: c.dash, dashed: c.dashed }))
   );
+  const compLines = useMemo(() => {
+    const styles = JSON.parse(compStyleKey) as Pick<LineChartSeries, 'color' | 'strokeWidth' | 'dash' | 'dashed'>[];
+    return compPaths.flatMap((d, i) => {
+      const c = styles[i];
+      if (!d || !c) return [];
+      const w = c.strokeWidth ?? 1.5;
+      return [{ d, color: resolve(c.color ?? 'color10'), width: w, ...dashStyle(c.dash, c.dashed, w) }];
+    });
+  }, [compPaths, resolve, compStyleKey]);
 
   // ── Animation ──
   const progress = useSharedValue(animate && !reducedMotion ? 0 : 1);

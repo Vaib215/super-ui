@@ -691,23 +691,21 @@ function CountUp({
   const reducedMotion = useReducedMotion();
   const theme = useTheme();
   const progress = useSharedValue(from);
-  const [running, setRunning] = useState(!reducedMotion && from !== to);
+  // Counts once, from the values at mount; later value changes just show the new value.
+  const [start] = useState(() => ({ from, to, duration }));
+  const [done, setDone] = useState(false);
+  const running = !done && !reducedMotion && from !== to;
 
   useEffect(() => {
-    if (reducedMotion || from === to) {
-      setRunning(false);
-      return;
-    }
-    progress.set(from);
+    if (reducedMotion || start.from === start.to) return;
+    progress.set(start.from);
     progress.set(
-      withTiming(to, { duration, easing: Easing.out(Easing.cubic) }, (finished) => {
-        if (finished) scheduleOnRN(setRunning, false);
+      withTiming(start.to, { duration: start.duration, easing: Easing.out(Easing.cubic) }, (finished) => {
+        if (finished) scheduleOnRN(setDone, true);
       }),
     );
     return () => cancelAnimation(progress);
-    // Mount only: later value changes just show the new value.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reducedMotion]);
+  }, [reducedMotion, start, progress]);
 
   const animatedProps = useAnimatedProps(() => {
     const v = progress.get();
