@@ -338,7 +338,7 @@ const periods = Array.from({ length: 16 }, (_, i) =>
       'react-native-svg',
     ],
     description:
-      'Several possible paths of a value over time against a dashed baseline, with max / base / min labels. Lines draw in on mount, and selectedId highlights one while the rest fade, so a list of options can drive it. mode="focus" instead draws only the picked path: gain / loss bands, a line and area split green / red at the base, a low marker and an end marker with % · value pills that move aside near the edges.',
+      'Several possible paths of a value over time against a dashed baseline, with max / base / min labels. Lines draw in on mount, and selectedId highlights one while the rest fade, so a list of options can drive it. mode="focus" shows every path as a thin grey line (idleColor, idleStrokeWidth) until one is picked, then colours the picked path where it is: gain / loss bands, a line and area split green / red at the base, a low marker and an end marker with % · value pills that move aside near the edges, while the other grey paths fade out. Picking another series morphs the line, area, markers and pills on the UI thread (morphDuration, default 450ms; reduced motion snaps); clearing the pick reverses it. idle="none" keeps the old empty idle state, where the first pick draws in from the left.',
     example: `import { ProjectionChart } from '@/components/v2/projection-chart';
 
 const [selected, setSelected] = useState<string | null>(null);
@@ -355,7 +355,8 @@ const [selected, setSelected] = useState<string | null>(null);
   footnote="these are example ranges, not promises."
 />
 
-// Focus mode: nothing until a series is picked, then bands, split line, low and end pills.
+// Focus mode: grey paths until a series is picked, then bands, split line, low and end pills.
+// Picking another series morphs to it.
 <ProjectionChart
   mode="focus"
   series={series}

@@ -143,7 +143,7 @@ export default function ProjectionChartShowcase() {
 
           <ComponentPreview
             title="Focus mode"
-            description="Focus mode draws only the picked path. With nothing picked you see the scale, the dashed base and the hint. Picking a row fades in the gain and loss bands, then draws the line in green above the base and red below it, with a shaded area, a low marker and an end marker. Their pills fade in as the line reaches them and move aside when they would leave the plot. The rows use the filled radio from OptionList."
+            description="Focus mode shows every path in thin grey until one is picked. Picking a row fades in the gain and loss bands and colours that path where it already is: green above the base and red below it, with a shaded area, a low marker and an end marker with pills. The other grey paths fade out. Picking another row morphs the line, area, markers and pills to the new path on the UI thread; clearing the pick reverses it. idleColor sets the grey, morphDuration the morph (450ms). Reduced motion snaps."
             code={`const [selected, setSelected] = useState<string | null>(null);
 
 <ProjectionChart
@@ -193,6 +193,14 @@ export default function ProjectionChartShowcase() {
 </OptionList>`}
           >
             <FocusDemo />
+          </ComponentPreview>
+
+          <ComponentPreview
+            title="Focus mode, empty idle"
+            description={'idle="none" keeps the plot empty until a series is picked, then draws it in from the left after the bands fade in. Later picks still morph.'}
+            code={`<ProjectionChart mode="focus" idle="none" series={series} selectedId={selected} />`}
+          >
+            <FocusDemo idle="none" />
           </ComponentPreview>
 
           <ComponentPreview
@@ -403,12 +411,13 @@ function OptionRow({
   );
 }
 
-function FocusDemo() {
+function FocusDemo({ idle }: { idle?: 'paths' | 'none' }) {
   const [selected, setSelected] = useState<string | null>(null);
   return (
     <Frame>
       <ProjectionChart
         mode="focus"
+        idle={idle}
         series={Q6}
         selectedId={selected}
         base={100000}
@@ -452,6 +461,9 @@ function FocusDemo() {
           />
         ))}
       </OptionList>
+      <Button variant="secondary" size="small" marginTop={12} disabled={selected == null} onPress={() => setSelected(null)}>
+        Clear pick
+      </Button>
     </Frame>
   );
 }

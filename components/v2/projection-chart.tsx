@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform, type LayoutChangeEvent } from 'react-native';
 import Animated, {
   cancelAnimation,
@@ -6,6 +6,7 @@ import Animated, {
   interpolate,
   useAnimatedProps,
   useAnimatedStyle,
+  useDerivedValue,
   useReducedMotion,
   useSharedValue,
   withDelay,
@@ -143,13 +144,26 @@ export type ProjectionChartProps = Omit<YStackProps, 'children'> & {
   series: ProjectionSeries[];
   /**
    * `fade` (default): every series is drawn; the selected one is dark and the rest fade.
-   * `focus`: nothing is drawn until a series is selected. Then gain and loss bands appear,
-   * and only that series draws in, green above the base and red below, with an area fill,
-   * a marker and pill at its low point and at its end.
+   * `focus`: with nothing selected every series is a thin grey path (see `idle`). Selecting
+   * one brings in gain and loss bands and colours that path green above the base and red
+   * below, with an area fill, a marker and pill at its low point and at its end. Picking
+   * another series morphs the line, area, markers and pills to it.
    */
   mode?: 'fade' | 'focus';
-  /** Series to highlight. Leave empty to show them all alike (fade) or none (focus). */
+  /** Series to highlight. Leave empty to show them all alike (fade) or the idle state (focus). */
   selectedId?: string | null;
+  /**
+   * Focus mode, nothing selected: `paths` (default) draws every series as a thin grey path
+   * that the picked one colours in from; `none` leaves the plot empty and the first pick
+   * draws in from the left.
+   */
+  idle?: 'paths' | 'none';
+  /** Focus mode: color of the idle paths. Default `#D0D0D0`. */
+  idleColor?: Color;
+  /** Focus mode: stroke width of the idle paths. Defaults to `strokeWidth`. */
+  idleStrokeWidth?: number;
+  /** Focus mode: length in ms of the morph from one selected series to another. Default 450. */
+  morphDuration?: number;
   /** Value every series starts from. Drawn as the dashed line. Defaults to the first value of the first series. */
   base?: number;
   /** Bottom of the scale. Defaults to the lowest value. */
@@ -218,6 +232,10 @@ export function ProjectionChart({
   series,
   mode = 'fade',
   selectedId = null,
+  idle = 'paths',
+  idleColor = '#D0D0D0',
+  idleStrokeWidth,
+  morphDuration = 450,
   base: baseProp,
   min: minProp,
   max: maxProp,
@@ -270,39 +288,41 @@ export function ProjectionChart({
 
   const paths = useMemo(() => {
     if (width === 0) return [];
+    const yOf = (v: number) =>
+      hi === lo ? height / 2 : INSET + ((hi - v) / (hi - lo)) * (height - INSET * 2);
     return series.map((s) => {
       const step = width / Math.max(s.values.length - 1, 1);
-      const pts = s.values.map((v, i) => ({ x: i * step, y: toY(v) }));
+      const pts = s.values.map((v, i) => ({ x: i * step, y: yOf(v) }));
       return { id: s.id, d: toPath(pts, smoothing), length: pathLength(pts, smoothing) + 2 };
     });
-    // toY only depends on the scale, which follows the data and height.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [width, dataKey, height, smoothing, lo, hi]);
+  }, [width, series, height, smoothing, lo, hi]);
 
   const focus = mode === 'focus';
   const instant = reducedMotion || duration === 0;
   const font = fontFamily as TextProps['fontFamily'];
   const selected = series.find((s) => s.id === selectedId);
 
-  // Focus mode: the bands and zone labels fade in first, then the line draws.
-  const zone = useSharedValue(focus && selected ? 1 : 0);
-  const progress = useSharedValue(instant ? 1 : 0);
-  const drawKey = focus ? `${dataKey}#${selected?.id ?? ''}` : dataKey;
+  const ready = width > 0;
+  const showZone = focus && !!selected;
+
+  // Focus mode: the gain and loss bands, zone labels and hint swap as a selection comes and goes.
+  const zone = useSharedValue(showZone ? 1 : 0);
   useEffect(() => {
-    if (width === 0) return;
-    const showZone = focus && !!selected;
+    if (!ready) return;
+    zone.set(instant ? (showZone ? 1 : 0) : withTiming(showZone ? 1 : 0, { duration: ZONE_MS }));
+  }, [showZone, ready, instant, zone]);
+
+  // Fade mode: every line draws in on mount and when the data changes. Focus mode draws its own.
+  const progress = useSharedValue(instant ? 1 : 0);
+  useEffect(() => {
+    if (!ready || focus) return;
     if (instant) {
-      zone.set(showZone ? 1 : 0);
       progress.set(1);
       return;
     }
-    zone.set(showZone ? withTiming(1, { duration: ZONE_MS }) : 0);
     progress.set(0);
-    if (focus && !selected) return;
-    const wait = focus ? ZONE_MS : delay;
-    progress.set(withDelay(wait, withTiming(1, { duration, easing: Easing.inOut(Easing.cubic) })));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [drawKey, width > 0, duration, delay, instant, progress, zone]);
+    progress.set(withDelay(delay, withTiming(1, { duration, easing: Easing.inOut(Easing.cubic) })));
+  }, [dataKey, ready, focus, duration, delay, instant, progress]);
   useEffect(
     () => () => {
       cancelAnimation(progress);
@@ -419,13 +439,19 @@ export function ProjectionChart({
                 <FocusPlot
                   width={width}
                   height={height}
-                  toY={toY}
                   base={base}
                   hi={hi}
                   lo={lo}
                   values={selected?.values ?? null}
+                  dataKey={dataKey}
+                  idlePaths={idle === 'paths' ? paths : null}
+                  idleColor={resolve(idleColor)}
+                  idleStrokeWidth={idleStrokeWidth ?? strokeWidth}
                   smoothing={smoothing}
-                  progress={progress}
+                  instant={instant}
+                  duration={duration}
+                  delay={delay}
+                  morphDuration={morphDuration}
                   zoneStyle={zoneStyle}
                   format={format}
                   formatPill={formatPill}
@@ -561,16 +587,127 @@ type FocusColors = {
   downText: Color;
 };
 
+/**
+ * What the focused line looks like, in a form the UI thread can blend: y of every point
+ * (px), plus marker and pill placements as 0–1 numbers so a morph moves them smoothly.
+ */
+type Shape = {
+  ys: number[];
+  /** Index of the lowest point. Fractional mid-morph. */
+  low: number;
+  /** 1 when the low marker shows (the line dips below the base). */
+  lowOn: number;
+  /** 1 when the low pill sits right of its marker instead of under it. */
+  lowRight: number;
+  /** 1 when the end pill sits left of its marker instead of above it. */
+  endLeft: number;
+};
+
+const EMPTY_SHAPE: Shape = { ys: [], low: 0, lowOn: 0, lowRight: 0, endLeft: 0 };
+const MORPH_EASING = Easing.inOut(Easing.cubic);
+
+function mixShape(a: Shape, b: Shape, t: number): Shape {
+  'worklet';
+  if (t >= 1 || a.ys.length !== b.ys.length) return b;
+  if (t <= 0) return a;
+  const ys = new Array<number>(b.ys.length);
+  for (let i = 0; i < ys.length; i++) ys[i] = a.ys[i] + (b.ys[i] - a.ys[i]) * t;
+  return {
+    ys,
+    low: a.low + (b.low - a.low) * t,
+    lowOn: a.lowOn + (b.lowOn - a.lowOn) * t,
+    lowRight: a.lowRight + (b.lowRight - a.lowRight) * t,
+    endLeft: a.endLeft + (b.endLeft - a.endLeft) * t,
+  };
+}
+
+/** Linear resample to `n` points, so series of different lengths can morph. */
+function resampleShape(s: Shape, n: number): Shape {
+  const m = s.ys.length;
+  if (m === n || m === 0) return s;
+  const ys = Array.from({ length: n }, (_, i) => {
+    if (m === 1) return s.ys[0];
+    const f = (i / Math.max(n - 1, 1)) * (m - 1);
+    const a = Math.floor(f);
+    const b = Math.min(a + 1, m - 1);
+    return s.ys[a] + (s.ys[b] - s.ys[a]) * (f - a);
+  });
+  return { ...s, ys, low: m > 1 ? (s.low / (m - 1)) * (n - 1) : 0 };
+}
+
+/** Bezier control points of segment `i`, matching `controls` for evenly spaced x. */
+function segment(ys: number[], step: number, smoothing: number, i: number) {
+  'worklet';
+  const n = ys.length;
+  const x1 = i * step;
+  const x2 = (i + 1) * step;
+  const x0 = i > 0 ? x1 - step : x1;
+  const x3 = i + 2 < n ? x2 + step : x2;
+  const y0 = i > 0 ? ys[i - 1] : ys[i];
+  const y1 = ys[i];
+  const y2 = ys[i + 1];
+  const y3 = i + 2 < n ? ys[i + 2] : y2;
+  return {
+    x1,
+    y1,
+    c1x: x1 + (x2 - x0) * smoothing,
+    c1y: y1 + (y2 - y0) * smoothing,
+    c2x: x2 - (x3 - x1) * smoothing,
+    c2y: y2 - (y3 - y1) * smoothing,
+    x2,
+    y2,
+  };
+}
+
+function curvePath(ys: number[], width: number, smoothing: number) {
+  'worklet';
+  const n = ys.length;
+  if (n < 2) return '';
+  const step = width / (n - 1);
+  let d = `M0 ${ys[0].toFixed(2)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const s = segment(ys, step, smoothing, i);
+    d += ` C${s.c1x.toFixed(2)} ${s.c1y.toFixed(2)} ${s.c2x.toFixed(2)} ${s.c2y.toFixed(2)} ${s.x2.toFixed(2)} ${s.y2.toFixed(2)}`;
+  }
+  return d;
+}
+
+/** Point on the curve at a fractional index, so a marker moving between points stays on the line. */
+function curvePoint(ys: number[], width: number, smoothing: number, at: number) {
+  'worklet';
+  const n = ys.length;
+  if (n === 0) return { x: 0, y: 0 };
+  if (n === 1) return { x: 0, y: ys[0] };
+  const step = width / (n - 1);
+  const clamped = Math.min(Math.max(at, 0), n - 1);
+  const i = Math.min(Math.floor(clamped), n - 2);
+  const t = clamped - i;
+  const s = segment(ys, step, smoothing, i);
+  const u = 1 - t;
+  return {
+    x: u * u * u * s.x1 + 3 * u * u * t * s.c1x + 3 * u * t * t * s.c2x + t * t * t * s.x2,
+    y: u * u * u * s.y1 + 3 * u * u * t * s.c1y + 3 * u * t * t * s.c2y + t * t * t * s.y2,
+  };
+}
+
+type IdlePath = { id: string; d: string; length: number };
+
 function FocusPlot({
   width,
   height,
-  toY,
   base,
   hi,
   lo,
   values,
+  dataKey,
+  idlePaths,
+  idleColor,
+  idleStrokeWidth,
   smoothing,
-  progress,
+  instant,
+  duration,
+  delay,
+  morphDuration,
   zoneStyle,
   format,
   formatPill,
@@ -582,13 +719,20 @@ function FocusPlot({
 }: {
   width: number;
   height: number;
-  toY: (v: number) => number;
   base: number;
   hi: number;
   lo: number;
   values: number[] | null;
+  dataKey: string;
+  /** Every series, drawn grey while nothing is selected. `null` leaves the plot empty instead. */
+  idlePaths: IdlePath[] | null;
+  idleColor: string;
+  idleStrokeWidth: number;
   smoothing: number;
-  progress: SharedValue<number>;
+  instant: boolean;
+  duration: number;
+  delay: number;
+  morphDuration: number;
   zoneStyle: ReturnType<typeof useAnimatedStyle>;
   format: (v: number) => string;
   formatPill?: (value: number, change: number) => string;
@@ -599,73 +743,228 @@ function FocusPlot({
   font: TextProps['fontFamily'];
 }) {
   const ids = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const span = hi - lo;
+  const toY = (v: number) => (span === 0 ? height / 2 : INSET + ((hi - v) / span) * (height - INSET * 2));
   const baseY = toY(base);
   const topBand = toY(hi) - BAND_BLEED;
   const bottomBand = toY(lo) + BAND_BLEED;
 
-  const geo = useMemo(() => {
-    if (!values || values.length < 2) return null;
-    const step = width / (values.length - 1);
-    const pts = values.map((v, i) => ({ x: i * step, y: toY(v) }));
-    const d = toPath(pts, smoothing);
+  // Keyed on the numbers, so a new but equal `values` array doesn't restart a morph.
+  const key = values && values.length >= 2 ? values.join(',') : '';
+  const target = useMemo(() => {
+    if (!key) return null;
+    const vals = key.split(',').map(Number);
+    const yOf = (v: number) => (span === 0 ? height / 2 : INSET + ((hi - v) / span) * (height - INSET * 2));
+    const by = yOf(base);
+    const step = width / (vals.length - 1);
+    const pts = vals.map((v, i) => ({ x: i * step, y: yOf(v) }));
     const cum = cumulativeLengths(pts, smoothing);
     const total = cum[cum.length - 1] + 2;
-    let lowIndex = 0;
-    values.forEach((v, i) => {
-      if (v < values[lowIndex]) lowIndex = i;
+    let low = 0;
+    vals.forEach((v, i) => {
+      if (v < vals[low]) low = i;
     });
     const ys = pts.map((p) => p.y);
-    return {
-      pts,
-      d,
-      area: `${d} L${width.toFixed(2)} ${baseY.toFixed(2)} L0 ${baseY.toFixed(2)} Z`,
-      total,
-      lineTop: Math.min(baseY, ...ys),
-      lineBottom: Math.max(baseY, ...ys),
-      lowIndex,
-      lowAt: cum[lowIndex] / total,
+    const lowY = ys[low];
+    const endY = ys[ys.length - 1];
+    const shape: Shape = {
+      ys,
+      low,
+      lowOn: showLow && vals[low] < base ? 1 : 0,
+      // Low pill: centred 9px under the marker, or right of it when that would run into the axis labels.
+      lowRight: lowY + 5 + 9 + PILL_HEIGHT <= height + AXIS_GAP ? 0 : 1,
+      // End pill: 3px above the marker, or left of it when that leaves the plot.
+      endLeft: endY - 5 - 3 - PILL_HEIGHT >= 0 ? 0 : 1,
     };
-    // toY only depends on the scale.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [values?.join(','), width, height, smoothing, hi, lo, baseY]);
+    return {
+      shape,
+      total,
+      lowAt: cum[low] / total,
+      lineTop: Math.min(by, ...ys),
+      lineBottom: Math.max(by, ...ys),
+      lowValue: vals[low],
+      endValue: vals[vals.length - 1],
+    };
+  }, [key, width, height, hi, span, base, smoothing, showLow]);
 
-  const lineProps = useAnimatedProps(() => ({
-    strokeDashoffset: geo ? geo.total * (1 - progress.get()) : 0,
-    strokeOpacity: progress.get() > 0 ? 1 : 0,
-  }));
+  // UI-thread state: the shape morphs from `from` to `to` as `t` goes 0 → 1.
+  const from = useSharedValue<Shape>(target?.shape ?? EMPTY_SHAPE);
+  const to = useSharedValue<Shape>(target?.shape ?? EMPTY_SHAPE);
+  const t = useSharedValue(1);
+  /** Draw-in, left to right. */
+  const progress = useSharedValue(instant ? 1 : 0);
+  /** Opacity of the coloured line, area, markers and pills. */
+  const colored = useSharedValue(target ? 1 : 0);
+  /** Opacity of the grey idle paths. */
+  const idle = useSharedValue(target ? 0 : 1);
+
+  // Draw in on mount and when the data changes.
+  useEffect(() => {
+    if (instant) {
+      progress.set(1);
+      return;
+    }
+    progress.set(0);
+    // With a series already picked, wait for the bands to fade in first.
+    const wait = colored.get() > 0 ? ZONE_MS : delay;
+    progress.set(withDelay(wait, withTiming(1, { duration, easing: MORPH_EASING })));
+  }, [dataKey, instant, duration, delay, progress, colored]);
+
+  // Selection changes: morph between series, or cross-fade with the idle state.
+  const prevKey = useRef(key);
+  const hasIdle = idlePaths != null;
+  useEffect(() => {
+    const prev = prevKey.current;
+    prevKey.current = key;
+    const fade = (sv: SharedValue<number>, v: number) =>
+      sv.set(instant ? v : withTiming(v, { duration: ZONE_MS }));
+
+    if (!target) {
+      fade(colored, 0);
+      fade(idle, hasIdle ? 1 : 0);
+      return;
+    }
+    fade(idle, 0);
+
+    if (prev === key || !prev) {
+      // Same series (resize, new scale) or the first pick: no morph.
+      cancelAnimation(t);
+      from.set(target.shape);
+      to.set(target.shape);
+      t.set(1);
+      if (prev === key) return;
+      if (hasIdle || instant) {
+        // The grey path is already there: the colours fade in over it.
+        fade(colored, 1);
+      } else {
+        // Nothing on screen yet: draw in from the left once the bands are up.
+        colored.set(1);
+        progress.set(0);
+        progress.set(withDelay(ZONE_MS, withTiming(1, { duration, easing: MORPH_EASING })));
+      }
+      return;
+    }
+
+    // Another series: start from wherever the line is now, even mid-morph.
+    const n = target.shape.ys.length;
+    const current = mixShape(resampleShape(from.get(), n), resampleShape(to.get(), n), t.get());
+    cancelAnimation(t);
+    from.set(current);
+    to.set(target.shape);
+    fade(colored, 1);
+    if (instant) {
+      t.set(1);
+    } else {
+      t.set(0);
+      t.set(withTiming(1, { duration: morphDuration, easing: MORPH_EASING }));
+    }
+  }, [key, target, hasIdle, instant, duration, morphDuration, from, to, t, progress, colored, idle]);
+
+  useEffect(
+    () => () => {
+      cancelAnimation(t);
+      cancelAnimation(progress);
+      cancelAnimation(colored);
+      cancelAnimation(idle);
+    },
+    [t, progress, colored, idle],
+  );
+
+  const shape = useDerivedValue(() => mixShape(from.get(), to.get(), t.get()));
+  const lineD = useDerivedValue(() => curvePath(shape.get().ys, width, smoothing));
+
+  // Longer than any path here, so a finished line is never cut by its dash pattern.
+  const dash = (width + height) * Math.max(4, (values?.length ?? 2) * 2);
+  const total = target?.total ?? 0;
+  const lineProps = useAnimatedProps(() => {
+    const p = progress.get();
+    return {
+      d: lineD.get(),
+      strokeDashoffset: p >= 1 ? 0 : dash - total * p,
+      // Hidden until drawing starts, so the round cap doesn't leave a dot.
+      strokeOpacity: p > 0 ? 1 : 0,
+    };
+  });
+  const areaProps = useAnimatedProps(() => {
+    const d = lineD.get();
+    return { d: d ? `${d} L${width.toFixed(2)} ${baseY.toFixed(2)} L0 ${baseY.toFixed(2)} Z` : '' };
+  });
+  const coloredStyle = useAnimatedStyle(() => ({ opacity: colored.get() }));
+  const idleStyle = useAnimatedStyle(() => ({ opacity: idle.get() }));
   const areaStyle = useAnimatedStyle(() => ({ width: width * progress.get() }));
-  const lowAt = geo?.lowAt ?? 1;
-  const lowStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.get(), [Math.max(0, lowAt - 0.04), lowAt + 0.01], [0, 1], 'clamp'),
+
+  const lowAt = target?.lowAt ?? 1;
+  const lowPoint = useDerivedValue(() => {
+    const s = shape.get();
+    return curvePoint(s.ys, width, smoothing, s.low);
+  });
+  const lowReveal = useDerivedValue(() =>
+    interpolate(progress.get(), [Math.max(0, lowAt - 0.04), lowAt + 0.01], [0, 1], 'clamp'),
+  );
+  const endReveal = useDerivedValue(() => interpolate(progress.get(), [0.94, 1], [0, 1], 'clamp'));
+  const endY = useDerivedValue(() => {
+    const ys = shape.get().ys;
+    return ys.length > 0 ? ys[ys.length - 1] : baseY;
+  });
+
+  const lowProps = useAnimatedProps(() => {
+    const p = lowPoint.get();
+    return { cx: p.x + PAD, cy: p.y + PAD, opacity: shape.get().lowOn * lowReveal.get() };
+  });
+  const endUpProps = useAnimatedProps(() => ({
+    cy: endY.get() + PAD,
+    opacity: endY.get() <= baseY ? endReveal.get() : 0,
   }));
-  const lowProps = useAnimatedProps(() => ({
-    opacity: interpolate(progress.get(), [Math.max(0, lowAt - 0.04), lowAt + 0.01], [0, 1], 'clamp'),
+  const endDownProps = useAnimatedProps(() => ({
+    cy: endY.get() + PAD,
+    opacity: endY.get() > baseY ? endReveal.get() : 0,
   }));
-  const endStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.get(), [0.94, 1], [0, 1], 'clamp'),
-  }));
-  const endProps = useAnimatedProps(() => ({
-    opacity: interpolate(progress.get(), [0.94, 1], [0, 1], 'clamp'),
-  }));
+
+  // Pill positions follow the marker; the 0–1 placement blends between "under / above" and "beside".
+  const lowPillWidth = useSharedValue(0);
+  const lowPillStyle = useAnimatedStyle(() => {
+    const p = lowPoint.get();
+    const s = shape.get();
+    const k = s.lowRight;
+    const w = lowPillWidth.get();
+    return {
+      left: (p.x - w / 2) * (1 - k) + (p.x + 5 + 5) * k,
+      top: (p.y + 5 + 9) * (1 - k) + (p.y - PILL_HEIGHT / 2) * k,
+      opacity: w > 0 ? s.lowOn * lowReveal.get() : 0,
+    };
+  });
+  const endPillStyle = useAnimatedStyle(() => {
+    const k = shape.get().endLeft;
+    const y = endY.get();
+    return {
+      right: (5 + 8) * k,
+      top: (y - 5 - 3 - PILL_HEIGHT) * (1 - k) + (y - PILL_HEIGHT / 2) * k,
+      opacity: endReveal.get(),
+    };
+  });
+  const endUpStyle = useAnimatedStyle(() => ({ opacity: endY.get() <= baseY ? 1 : 0 }));
+  const endDownStyle = useAnimatedStyle(() => ({ opacity: endY.get() > baseY ? 1 : 0 }));
 
   const pillText = (v: number) => {
     const change = base !== 0 ? ((v - base) / Math.abs(base)) * 100 : 0;
     return formatPill ? formatPill(v, change) : defaultPill(v, change, format);
   };
-
-  const low = geo && values && showLow && values[geo.lowIndex] < base ? geo.pts[geo.lowIndex] : null;
-  const end = geo && values && showEnd ? geo.pts[geo.pts.length - 1] : null;
-  const endUp = values ? values[values.length - 1] >= base : true;
-
-  // Low pill: centred 9px under the marker, or right of it when that would run into the axis labels.
-  const lowBelowTop = low ? low.y + 5 + 9 : 0;
-  const lowFitsBelow = low ? lowBelowTop + PILL_HEIGHT <= height + AXIS_GAP : true;
-  // End pill: right-aligned to the plot, 3px above the marker, or left of it when that leaves the plot.
-  const endAboveTop = end ? end.y - 5 - 3 - PILL_HEIGHT : 0;
-  const endFitsAbove = endAboveTop >= 0;
+  // Pills keep their last text while they fade out (deselecting, or a series with no low).
+  const lowText = target && target.shape.lowOn ? pillText(target.lowValue) : null;
+  const endText = target ? pillText(target.endValue) : null;
+  const [lastText, setLastText] = useState({ low: lowText, end: endText });
+  if ((lowText != null && lowText !== lastText.low) || (endText != null && endText !== lastText.end)) {
+    setLastText({ low: lowText ?? lastText.low, end: endText ?? lastText.end });
+  }
+  const shownLowText = lowText ?? lastText.low;
+  const shownEndText = endText ?? lastText.end;
+  // The gradients follow the picked series; they switch at the start of a morph.
+  const lineTop = target?.lineTop ?? baseY;
+  const lineBottom = target?.lineBottom ?? baseY;
 
   const W = width + PAD * 2;
   const H = height + PAD * 2;
+  const abs = { position: 'absolute', left: 0, top: 0, width, height } as const;
 
   return (
     <>
@@ -700,137 +999,137 @@ function FocusPlot({
             x2={width}
             y1={baseY}
             y2={baseY}
-            stroke={values ? colors.ink : colors.baseline}
-            strokeOpacity={values ? 0.5 : 1}
+            stroke={target ? colors.ink : colors.baseline}
+            strokeOpacity={target ? 0.5 : 1}
             strokeWidth={1}
             strokeDasharray="3 3"
           />
         </G>
       </Svg>
 
-      {geo ? (
-        <>
-          {/* Area, revealed left to right by a growing box rather than an animated clip path. */}
-          <Animated.View
-            pointerEvents="none"
-            style={[{ position: 'absolute', left: 0, top: -PAD, height: H, overflow: 'hidden' }, areaStyle]}
-          >
-            <Svg width={width} height={H}>
-              <Defs>
-                <ClipPath id={`${ids}-au`}>
-                  <Rect x={0} y={0} width={width} height={baseY + PAD} />
-                </ClipPath>
-                <ClipPath id={`${ids}-ad`}>
-                  <Rect x={0} y={baseY + PAD} width={width} height={H} />
-                </ClipPath>
-                <LinearGradient id={`${ids}-gu`} x1="0" y1={geo.lineTop + PAD} x2="0" y2={baseY + PAD} gradientUnits="userSpaceOnUse">
-                  <Stop offset="0" stopColor={colors.up} stopOpacity={0.28} />
-                  <Stop offset="1" stopColor={colors.up} stopOpacity={0.04} />
-                </LinearGradient>
-                <LinearGradient id={`${ids}-gd`} x1="0" y1={baseY + PAD} x2="0" y2={geo.lineBottom + PAD} gradientUnits="userSpaceOnUse">
-                  <Stop offset="0" stopColor={colors.down} stopOpacity={0.04} />
-                  <Stop offset="1" stopColor={colors.down} stopOpacity={0.28} />
-                </LinearGradient>
-              </Defs>
-              <G clipPath={`url(#${ids}-au)`}>
-                <G transform={`translate(0 ${PAD})`}>
-                  <Path d={geo.area} fill={`url(#${ids}-gu)`} />
-                </G>
-              </G>
-              <G clipPath={`url(#${ids}-ad)`}>
-                <G transform={`translate(0 ${PAD})`}>
-                  <Path d={geo.area} fill={`url(#${ids}-gd)`} />
-                </G>
-              </G>
-            </Svg>
-          </Animated.View>
-
-          {/* The line, split at the base, and its markers. */}
-          <Svg width={W} height={H} style={{ position: 'absolute', left: -PAD, top: -PAD }}>
-            <Defs>
-              <ClipPath id={`${ids}-lu`}>
-                <Rect x={0} y={0} width={W} height={baseY + PAD} />
-              </ClipPath>
-              <ClipPath id={`${ids}-ld`}>
-                <Rect x={0} y={baseY + PAD} width={W} height={H} />
-              </ClipPath>
-            </Defs>
-            {(['lu', 'ld'] as const).map((k) => (
-              <G key={k} clipPath={`url(#${ids}-${k})`}>
-                <G transform={`translate(${PAD} ${PAD})`}>
-                  <AnimatedPath
-                    d={geo.d}
-                    fill="none"
-                    stroke={k === 'lu' ? colors.up : colors.down}
-                    strokeWidth={strokeWidth}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeDasharray={`${geo.total} ${geo.total}`}
-                    animatedProps={lineProps}
-                  />
-                </G>
-              </G>
+      {/* Idle: every series as a thin grey path. */}
+      {idlePaths ? (
+        <Animated.View pointerEvents="none" style={[abs, idleStyle]}>
+          <Svg width={width} height={height} style={{ overflow: 'visible' }}>
+            {idlePaths.map((p) => (
+              <SeriesPath
+                key={p.id}
+                d={p.d}
+                length={p.length}
+                progress={progress}
+                color={idleColor}
+                width={idleStrokeWidth}
+                target={1}
+                animate={false}
+              />
             ))}
-            {low ? (
-              <AnimatedCircle
-                cx={low.x + PAD}
-                cy={low.y + PAD}
-                r={3.75}
-                fill={colors.surface}
-                stroke={colors.down}
-                strokeWidth={2.5}
-                animatedProps={lowProps}
-              />
-            ) : null}
-            {end ? (
-              <AnimatedCircle
-                cx={end.x + PAD}
-                cy={end.y + PAD}
-                r={4}
-                fill={endUp ? colors.up : colors.down}
-                stroke={colors.surface}
-                strokeWidth={2}
-                animatedProps={endProps}
-              />
-            ) : null}
           </Svg>
-
-          {low ? (
-            <Animated.View
-              pointerEvents="none"
-              style={[
-                lowFitsBelow
-                  ? { position: 'absolute', left: low.x - 100, width: 200, top: lowBelowTop, alignItems: 'center' }
-                  : { position: 'absolute', left: low.x + 5 + 5, top: low.y - PILL_HEIGHT, height: PILL_HEIGHT * 2, justifyContent: 'center' },
-                lowStyle,
-              ]}
-            >
-              <Pill tint={colors.downTint} color={colors.downText} font={font}>
-                {pillText(values![geo.lowIndex])}
-              </Pill>
-            </Animated.View>
-          ) : null}
-          {end ? (
-            <Animated.View
-              pointerEvents="none"
-              style={[
-                endFitsAbove
-                  ? { position: 'absolute', right: width - end.x, top: endAboveTop }
-                  : { position: 'absolute', right: width - end.x + 5 + 8, top: end.y - PILL_HEIGHT, height: PILL_HEIGHT * 2, justifyContent: 'center' },
-                endStyle,
-              ]}
-            >
-              <Pill
-                tint={endUp ? colors.upTint : colors.downTint}
-                color={endUp ? colors.upText : colors.downText}
-                font={font}
-              >
-                {pillText(values![values!.length - 1])}
-              </Pill>
-            </Animated.View>
-          ) : null}
-        </>
+        </Animated.View>
       ) : null}
+
+      {/* The picked series: area, line split at the base, markers and pills. */}
+      <Animated.View pointerEvents="none" style={[abs, coloredStyle]}>
+        {/* Area, revealed left to right by a growing box rather than an animated clip path. */}
+        <Animated.View
+          pointerEvents="none"
+          style={[{ position: 'absolute', left: 0, top: -PAD, height: H, overflow: 'hidden' }, areaStyle]}
+        >
+          <Svg width={width} height={H}>
+            <Defs>
+              <ClipPath id={`${ids}-au`}>
+                <Rect x={0} y={0} width={width} height={baseY + PAD} />
+              </ClipPath>
+              <ClipPath id={`${ids}-ad`}>
+                <Rect x={0} y={baseY + PAD} width={width} height={H} />
+              </ClipPath>
+              <LinearGradient id={`${ids}-gu`} x1="0" y1={lineTop + PAD} x2="0" y2={baseY + PAD} gradientUnits="userSpaceOnUse">
+                <Stop offset="0" stopColor={colors.up} stopOpacity={0.28} />
+                <Stop offset="1" stopColor={colors.up} stopOpacity={0.04} />
+              </LinearGradient>
+              <LinearGradient id={`${ids}-gd`} x1="0" y1={baseY + PAD} x2="0" y2={lineBottom + PAD} gradientUnits="userSpaceOnUse">
+                <Stop offset="0" stopColor={colors.down} stopOpacity={0.04} />
+                <Stop offset="1" stopColor={colors.down} stopOpacity={0.28} />
+              </LinearGradient>
+            </Defs>
+            <G clipPath={`url(#${ids}-au)`}>
+              <G transform={`translate(0 ${PAD})`}>
+                <AnimatedPath fill={`url(#${ids}-gu)`} animatedProps={areaProps} />
+              </G>
+            </G>
+            <G clipPath={`url(#${ids}-ad)`}>
+              <G transform={`translate(0 ${PAD})`}>
+                <AnimatedPath fill={`url(#${ids}-gd)`} animatedProps={areaProps} />
+              </G>
+            </G>
+          </Svg>
+        </Animated.View>
+
+        <Svg width={W} height={H} style={{ position: 'absolute', left: -PAD, top: -PAD }}>
+          <Defs>
+            <ClipPath id={`${ids}-lu`}>
+              <Rect x={0} y={0} width={W} height={baseY + PAD} />
+            </ClipPath>
+            <ClipPath id={`${ids}-ld`}>
+              <Rect x={0} y={baseY + PAD} width={W} height={H} />
+            </ClipPath>
+          </Defs>
+          {(['lu', 'ld'] as const).map((k) => (
+            <G key={k} clipPath={`url(#${ids}-${k})`}>
+              <G transform={`translate(${PAD} ${PAD})`}>
+                <AnimatedPath
+                  fill="none"
+                  stroke={k === 'lu' ? colors.up : colors.down}
+                  strokeWidth={strokeWidth}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeDasharray={`${dash} ${dash}`}
+                  animatedProps={lineProps}
+                />
+              </G>
+            </G>
+          ))}
+          {showLow ? (
+            <AnimatedCircle
+              r={3.75}
+              fill={colors.surface}
+              stroke={colors.down}
+              strokeWidth={2.5}
+              animatedProps={lowProps}
+            />
+          ) : null}
+          {showEnd ? (
+            <>
+              <AnimatedCircle cx={width + PAD} r={4} fill={colors.up} stroke={colors.surface} strokeWidth={2} animatedProps={endUpProps} />
+              <AnimatedCircle cx={width + PAD} r={4} fill={colors.down} stroke={colors.surface} strokeWidth={2} animatedProps={endDownProps} />
+            </>
+          ) : null}
+        </Svg>
+
+        {showLow && shownLowText != null ? (
+          // Wide box so the pill never wraps near the right edge; the pill measures itself.
+          <Animated.View pointerEvents="none" style={[{ position: 'absolute', width: 300, alignItems: 'flex-start' }, lowPillStyle]}>
+            <View onLayout={(e: LayoutChangeEvent) => lowPillWidth.set(e.nativeEvent.layout.width)}>
+              <Pill tint={colors.downTint} color={colors.downText} font={font}>
+                {shownLowText}
+              </Pill>
+            </View>
+          </Animated.View>
+        ) : null}
+        {showEnd && shownEndText != null ? (
+          <Animated.View pointerEvents="none" style={[{ position: 'absolute', width: 300, alignItems: 'flex-end' }, endPillStyle]}>
+            <Animated.View style={endUpStyle}>
+              <Pill tint={colors.upTint} color={colors.upText} font={font}>
+                {shownEndText}
+              </Pill>
+            </Animated.View>
+            <Animated.View style={[{ position: 'absolute', right: 0, top: 0 }, endDownStyle]}>
+              <Pill tint={colors.downTint} color={colors.downText} font={font}>
+                {shownEndText}
+              </Pill>
+            </Animated.View>
+          </Animated.View>
+        ) : null}
+      </Animated.View>
     </>
   );
 }
