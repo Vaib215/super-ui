@@ -6,7 +6,8 @@
     "start": "expo start",
     "new": "bun scripts/new-component.ts",
     "generate-sources": "bun scripts/generate-sources.ts",
-    "build": "bun scripts/generate-sources.ts && expo export --platform web && bun scripts/extract-design-css.ts"
+    "build": "bun scripts/generate-sources.ts && expo export --platform web && bun scripts/extract-design-css.ts",
+    "deploy": "bun run build && EXPO_TOKEN=\"$(security find-generic-password -a vaib215 -s expo-token-vaib215 -w)\" eas deploy --prod --non-interactive"
   },
   "dependencies": {
     "@expo-google-fonts/pt-serif": "^0.4.1",
