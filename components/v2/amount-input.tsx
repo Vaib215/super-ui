@@ -1,5 +1,4 @@
-import * as Haptics from 'expo-haptics';
-import { useCallback, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import {
   AccessibilityInfo,
   Platform,
@@ -12,6 +11,7 @@ import Animated, { css, useReducedMotion } from 'react-native-reanimated';
 import { Text, View, XStack, YStack, useTheme, type ColorTokens, type YStackProps } from 'tamagui';
 
 import { Chip } from './chip';
+import { haptic } from '@/components/v2/haptics';
 
 const isWeb = Platform.OS === 'web';
 
@@ -76,7 +76,10 @@ export type AmountInputProps = Omit<YStackProps, 'children' | 'onFocus' | 'onBlu
   onBlur?: () => void;
   /** The hidden `TextInput`. Call `.focus()` on it to start typing. */
   ref?: Ref<TextInputInstance | null>;
-  /** Light haptic tap when a chip is pressed (iOS and Android). Default `true`. */
+  /**
+   * Haptics (iOS and Android): a light tap when a chip is pressed and a warning as the amount
+   * goes over `max`. Default `true`. `setHapticsEnabled` in haptics.ts turns all of them off.
+   */
   haptics?: boolean;
   /** Screen-reader name of the field. Default `Amount`. */
   accessibilityLabel?: string;
@@ -225,7 +228,7 @@ export function AmountInput({
     if (presetMode === 'add') setAdded({ preset, result: next });
     if (nextText !== text) commit(nextText);
     onPresetPress?.(preset, next);
-    if (haptics && !isWeb) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (haptics) haptic.light();
     if (!isWeb) AccessibilityInfo.announceForAccessibility(`${prefix}${formatNumber(next)}${suffix}`);
   };
 
@@ -240,6 +243,14 @@ export function AmountInput({
         : null;
   const error = errorProp === false ? null : (errorProp ?? computedError);
   const invalid = error != null;
+
+  // Warn once as the amount goes over `max`, not on every keystroke while it stays over.
+  const overMax = amount != null && max != null && amount > max;
+  const wasOverMax = useRef(overMax);
+  useEffect(() => {
+    if (overMax && !wasOverMax.current && haptics) haptic.warning();
+    wasOverMax.current = overMax;
+  }, [overMax, haptics]);
 
   // ── Auto-shrink ──
   // A hidden copy at full size gives the natural width; the visible copy scales down to fit.

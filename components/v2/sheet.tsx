@@ -28,6 +28,7 @@ import Animated, {
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
+import { haptic } from '@/components/v2/haptics';
 import {
   Text,
   View,
@@ -130,6 +131,11 @@ export type SheetProps = Omit<YStackProps, 'children'> & {
   titleFontFamily?: string;
   /** Called after the close animation finishes and the sheet unmounts. */
   onClosed?: () => void;
+  /**
+   * Light impact when a drag passes the dismiss threshold (native only). Nothing
+   * fires on open or close. Default `true`.
+   */
+  haptics?: boolean;
   /** Accessible name when there's no `Sheet.Title`. */
   'aria-label'?: string;
   children?: ReactNode;
@@ -156,6 +162,7 @@ function SheetRoot({
   safeArea = true,
   titleFontFamily,
   onClosed,
+  haptics = true,
   'aria-label': ariaLabel,
   children,
   ...rest
@@ -242,6 +249,7 @@ function SheetRoot({
         backdropOpacity={backdropOpacity}
         safeArea={safeArea}
         onClosed={onClosed}
+        haptics={haptics}
         ariaLabel={ariaLabel}
         titleId={titleId}
         descriptionId={descriptionId}
@@ -266,6 +274,7 @@ type ModalSheetProps = {
   backdropOpacity: number;
   safeArea: boolean;
   onClosed?: () => void;
+  haptics: boolean;
   ariaLabel?: string;
   titleId: string;
   descriptionId: string;
@@ -284,6 +293,7 @@ function ModalSheet({
   backdropOpacity,
   safeArea,
   onClosed,
+  haptics,
   ariaLabel,
   titleId,
   descriptionId,
@@ -357,6 +367,10 @@ function ModalSheet({
     });
   }, [dismissible, onOpenChange, drag]);
 
+  // Whether the current drag is past the dismiss threshold, so the haptic fires once per crossing.
+  const pastThreshold = useSharedValue(false);
+  const buzz = useCallback(() => haptic.light(), []);
+
   const pan = useMemo(() => {
     const g = Gesture.Pan()
       .enabled(dismissible)
@@ -364,6 +378,7 @@ function ModalSheet({
       .failOffsetX([-24, 24])
       .onBegin(() => {
         dragStart.set(0);
+        pastThreshold.set(false);
       })
       .onUpdate((e) => {
         // Let the body scroll back to the top first, then pick up the drag from there.
@@ -371,7 +386,13 @@ function ModalSheet({
           dragStart.set(e.translationY);
           return;
         }
-        drag.set(Math.max(0, e.translationY - dragStart.get()));
+        const d = Math.max(0, e.translationY - dragStart.get());
+        drag.set(d);
+        const past = d > height.get() * 0.25;
+        if (past !== pastThreshold.get()) {
+          pastThreshold.set(past);
+          if (past && haptics) scheduleOnRN(buzz);
+        }
       })
       .onEnd((e) => {
         const d = drag.get();
@@ -382,7 +403,7 @@ function ModalSheet({
         }
       });
     return scrollGesture ? g.simultaneousWithExternalGesture(scrollGesture) : g;
-  }, [dismissible, drag, dragStart, height, scrollY, scrollGesture, requestClose]);
+  }, [dismissible, drag, dragStart, height, scrollY, scrollGesture, requestClose, haptics, buzz, pastThreshold]);
 
   const backdropStyle = useAnimatedStyle(() => {
     const h = Math.max(1, height.get());

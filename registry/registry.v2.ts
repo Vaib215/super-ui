@@ -3,15 +3,16 @@ import type { RegistryEntry } from '@/registry/registry';
 /** v2 components. `bun run new <name>` adds an entry here. */
 export const REGISTRY_V2: Record<string, RegistryEntry> = {
   'carousel': {
-    files: [{ path: 'components/v2/carousel.tsx' }],
+    files: [{ path: 'components/v2/carousel.tsx' }, { path: 'components/v2/haptics.ts' }],
     dependencies: [
       'tamagui',
       'react-native-gesture-handler',
       'react-native-reanimated',
       'react-native-worklets',
       '@tamagui/lucide-icons-2',
+      'expo-haptics',
     ],
-    description: 'Swipeable, animated carousel with a pagination pill that tracks the drag. Controlled, uncontrolled, or driven by the useCarousel hook; supports loop, autoplay, peek, and slide / fade / scale effects.',
+    description: 'Swipeable, animated carousel with a pagination pill that tracks the drag. Controlled, uncontrolled, or driven by the useCarousel hook; supports loop, autoplay, peek, and slide / fade / scale effects. Selection haptic when a swipe, arrow, dot or key lands on a new slide (autoplay stays silent); haptics={false} opts out. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
     example: `import { Carousel, useCarousel } from '@/components/v2/carousel';
 
 const carousel = useCarousel({ loop: true });
@@ -26,14 +27,15 @@ const carousel = useCarousel({ loop: true });
 <Button onPress={carousel.next}>Next</Button>`,
   },
   'button': {
-    files: [{ path: 'components/v2/button.tsx' }],
+    files: [{ path: 'components/v2/button.tsx' }, { path: 'components/v2/haptics.ts' }],
     dependencies: [
       'tamagui',
       'react-native-reanimated',
       'react-native-svg',
+      'expo-haptics',
     ],
     description:
-      'Full-width action button with a near-black fill and small radius. Primary, secondary (outline) and ghost variants, three sizes, leading and trailing icons, and disabled and loading states.',
+      'Full-width action button with a near-black fill and small radius. Primary, secondary (outline) and ghost variants, three sizes, leading and trailing icons, and disabled and loading states. Light impact haptic on press (never while disabled or loading); haptics={false} opts out. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
     example: `import { ArrowRight } from '@tamagui/lucide-icons-2';
 import { Button } from '@/components/v2/button';
 
@@ -134,14 +136,15 @@ import { FinePrint } from '@/components/v2/fine-print';
 <ProgressBar indeterminate />`,
   },
   'option-list': {
-    files: [{ path: 'components/v2/option-list.tsx' }],
+    files: [{ path: 'components/v2/option-list.tsx' }, { path: 'components/v2/haptics.ts' }],
     dependencies: [
       'tamagui',
       'react-native-reanimated',
       '@tamagui/lucide-icons-2',
+      'expo-haptics',
     ],
     description:
-      'Single- or multi-select list of bordered rows with a radio or checkbox, optional description and trailing slot, and accent / destructive tones that tint the selected row. OptionList.Checkbox is a standalone consent checkbox card. Controlled or uncontrolled, radiogroup semantics, arrow-key navigation on web, animated selection. radioStyle="filled" gives a solid disc with a white dot, indicatorColor colors it apart from the border, and selectedBorderWidth thickens the picked row.',
+      'Single- or multi-select list of bordered rows with a radio or checkbox, optional description and trailing slot, and accent / destructive tones that tint the selected row. OptionList.Checkbox is a standalone consent checkbox card. Controlled or uncontrolled, radiogroup semantics, arrow-key navigation on web, animated selection. radioStyle="filled" gives a solid disc with a white dot, indicatorColor colors it apart from the border, and selectedBorderWidth thickens the picked row. Selection haptic when the selection or checked state changes; haptics={false} opts out (also on OptionList.Checkbox). setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
     example: `import { OptionList } from '@/components/v2/option-list';
 
 <OptionList defaultValue="medium" onValueChange={setSize} aria-label="Size">
@@ -183,13 +186,14 @@ import { FinePrint } from '@/components/v2/fine-print';
 <PhoneInput label="mobile number" prefix="+1" mask="### ### ####" value={phone} onValueChange={setPhone} />`,
   },
   'otp-input': {
-    files: [{ path: 'components/v2/otp-input.tsx' }],
+    files: [{ path: 'components/v2/otp-input.tsx' }, { path: 'components/v2/haptics.ts' }],
     dependencies: [
       'tamagui',
       'react-native-reanimated',
+      'expo-haptics',
     ],
     description:
-      'Row of code boxes with a blinking caret, paste and SMS autofill, a masked PIN mode (dots, hidden from screen readers), and idle / verifying / error / success states (error shakes and turns red). Includes a resend countdown, a status line with a spinner and an underlined link line.',
+      'Row of code boxes with a blinking caret, paste and SMS autofill, a masked PIN mode (dots, hidden from screen readers), and idle / verifying / error / success states (error shakes and turns red). Includes a resend countdown, a status line with a spinner and an underlined link line. Success notification haptic when status becomes success, error notification (with the shake) when it becomes error; no per-digit haptic. haptics={false} opts out. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
     example: `import { OtpInput } from '@/components/v2/otp-input';
 
 <OtpInput status={status} onComplete={verify}>
@@ -205,7 +209,7 @@ import { FinePrint } from '@/components/v2/fine-print';
 </OtpInput>`,
   },
   'numpad': {
-    files: [{ path: 'components/v2/numpad.tsx' }],
+    files: [{ path: 'components/v2/numpad.tsx' }, { path: 'components/v2/haptics.ts' }],
     dependencies: [
       'tamagui',
       'react-native-keyboard-controller',
@@ -215,7 +219,7 @@ import { FinePrint } from '@/components/v2/fine-print';
       '@tamagui/lucide-icons-2',
     ],
     description:
-      'iOS-style numeric keypad that works on its own or as the keyboard for an input. Slides in and out like the system keyboard, keeps the system keyboard hidden via react-native-keyboard-controller, and Numpad.Dock pins a button above whichever keyboard is showing.',
+      'iOS-style numeric keypad that works on its own or as the keyboard for an input. Slides in and out like the system keyboard, keeps the system keyboard hidden via react-native-keyboard-controller, and Numpad.Dock pins a button above whichever keyboard is showing. Light impact haptic per key; haptics={false} opts out. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
     example: `import { Numpad, useNumpad } from '@/components/v2/numpad';
 
 const numpad = useNumpad({ maxLength: 10, defaultVisible: true });
@@ -227,14 +231,15 @@ const numpad = useNumpad({ maxLength: 10, defaultVisible: true });
 </Numpad.Dock>`,
   },
   'success-check': {
-    files: [{ path: 'components/v2/success-check.tsx' }],
+    files: [{ path: 'components/v2/success-check.tsx' }, { path: 'components/v2/haptics.ts' }],
     dependencies: [
       'tamagui',
       'react-native-reanimated',
       'react-native-svg',
+      'expo-haptics',
     ],
     description:
-      'Filled circle that pops in and draws its check, fades a label in below, then can collapse into a compact inline pill that moves up. Controlled or uncontrolled states with onDone callbacks and reduced-motion support.',
+      'Filled circle that pops in and draws its check, fades a label in below, then can collapse into a compact inline pill that moves up. Controlled or uncontrolled states with onDone callbacks and reduced-motion support. Success notification haptic as the check draws in from hidden; haptics={false} opts out. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
     example: `import { SuccessCheck } from '@/components/v2/success-check';
 
 <SuccessCheck
@@ -405,13 +410,14 @@ const [selected, setSelected] = useState<string | null>(null);
 </ProgressChecklist>`,
   },
   'card-selector': {
-    files: [{ path: 'components/v2/card-selector.tsx' }],
+    files: [{ path: 'components/v2/card-selector.tsx' }, { path: 'components/v2/haptics.ts' }],
     dependencies: [
       'tamagui',
       'react-native-reanimated',
+      'expo-haptics',
     ],
     description:
-      'Row of joined cards to pick one from, each with a title, subtitle and mini bar histogram on a shared scale. The selection slides between cards with an accent bar, tinted background and soft glow.',
+      'Row of joined cards to pick one from, each with a title, subtitle and mini bar histogram on a shared scale. The selection slides between cards with an accent bar, tinted background and soft glow. Selection haptic when the selected card changes; haptics={false} opts out. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
     example: `import { CardSelector } from '@/components/v2/card-selector';
 
 <CardSelector value={style} onValueChange={setStyle} aria-label="Style">
@@ -449,15 +455,17 @@ import { Goal, ShieldCheck, Sparkles } from '@tamagui/lucide-icons-2';
       { path: 'components/v2/button.tsx' },
       { path: 'components/v2/stat-strip.tsx' },
       { path: 'components/v2/text-link.tsx' },
+      { path: 'components/v2/haptics.ts' },
     ],
     dependencies: [
       'tamagui',
       'react-native-reanimated',
       'react-native-svg',
       '@tamagui/lucide-icons-2',
+      'expo-haptics',
     ],
     description:
-      'Plan or amount option card: big title with a caption, a Select button, a stats row tinted by sign and a footer with meta text and a details link. A recommended state adds an accent border and a badge on the top edge; PlanCard.Group makes a radio group with arrow keys. Brand colours are props: accentColor / accentTint / accentDividerColor, statsTint / statDividerColor, positiveColor / negativeColor, linkColor, buttonColor.',
+      'Plan or amount option card: big title with a caption, a Select button, a stats row tinted by sign and a footer with meta text and a details link. A recommended state adds an accent border and a badge on the top edge; PlanCard.Group makes a radio group with arrow keys. Brand colours are props: accentColor / accentTint / accentDividerColor, statsTint / statDividerColor, positiveColor / negativeColor, linkColor, buttonColor. Haptics: PlanCard.Group fires a selection haptic when the plan changes; a standalone card\'s Select button fires a light impact. haptics={false} on either opts out. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
     example: `import { PlanCard } from '@/components/v2/plan-card';
 
 <PlanCard.Group value={amount} onValueChange={setAmount} aria-label="Starting amount">
@@ -600,6 +608,7 @@ import { Goal, ShieldCheck, Sparkles } from '@tamagui/lucide-icons-2';
       { path: 'components/v2/video-sheet.tsx' },
       { path: 'components/v2/sheet.tsx' },
       { path: 'components/v2/button.tsx' },
+      { path: 'components/v2/haptics.ts' },
     ],
     dependencies: [
       'tamagui',
@@ -612,9 +621,10 @@ import { Goal, ShieldCheck, Sparkles } from '@tamagui/lucide-icons-2';
       'react-native-keyboard-controller',
       'react-native-safe-area-context',
       'react-native-svg',
+      'expo-haptics',
     ],
     description:
-      'Bottom sheet that plays a short video: rounded 16:9 player with a thin, seekable scrub bar, serif title, verified-style caption and a play / pause button. The player loads when the sheet opens, pauses as it closes and is released after.',
+      'Bottom sheet that plays a short video: rounded 16:9 player with a thin, seekable scrub bar, serif title, verified-style caption and a play / pause button. The player loads when the sheet opens, pauses as it closes and is released after. The play button has no haptic (playback control). setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
     example: `import { VideoSheet } from '@/components/v2/video-sheet';
 
 <VideoSheet
@@ -628,7 +638,7 @@ import { Goal, ShieldCheck, Sparkles } from '@tamagui/lucide-icons-2';
 />`,
   },
   'sheet': {
-    files: [{ path: 'components/v2/sheet.tsx' }],
+    files: [{ path: 'components/v2/sheet.tsx' }, { path: 'components/v2/haptics.ts' }],
     dependencies: [
       'tamagui',
       'expo-image',
@@ -638,9 +648,10 @@ import { Goal, ShieldCheck, Sparkles } from '@tamagui/lucide-icons-2';
       'react-native-keyboard-controller',
       'react-native-safe-area-context',
       'react-native-svg',
+      'expo-haptics',
     ],
     description:
-      'Bottom sheet with a grab handle, serif title, scrollable body and pinned footer, plus an optional full-bleed hero that fades into the surface. Animates on the UI thread, drags down to dismiss, rises with the keyboard, traps focus on web, and renders inline for previews.',
+      'Bottom sheet with a grab handle, serif title, scrollable body and pinned footer, plus an optional full-bleed hero that fades into the surface. Animates on the UI thread, drags down to dismiss, rises with the keyboard, traps focus on web, and renders inline for previews. Light impact haptic when a drag passes the dismiss threshold, nothing on open or close; haptics={false} opts out. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
     example: `import { Sheet } from '@/components/v2/sheet';
 
 <Sheet open={open} onOpenChange={setOpen}>
@@ -690,14 +701,14 @@ import { IconList } from '@/components/v2/icon-list';
 </IconList>`,
   },
   'segmented-control': {
-    files: [{ path: 'components/v2/segmented-control.tsx' }],
+    files: [{ path: 'components/v2/segmented-control.tsx' }, { path: 'components/v2/haptics.ts' }],
     dependencies: [
       'tamagui',
       'react-native-reanimated',
       'expo-haptics',
     ],
     description:
-      'Mutually exclusive options as a grey track with a sliding white thumb, or as separate pills that scroll sideways when they overflow. Sizes, icons, disabled options, tab or radio semantics and arrow-key navigation.',
+      'Mutually exclusive options as a grey track with a sliding white thumb, or as separate pills that scroll sideways when they overflow. Sizes, icons, disabled options, tab or radio semantics and arrow-key navigation. Selection haptic on change; haptics={false} opts out. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
     example: `import { SegmentedControl } from '@/components/v2/segmented-control';
 
 <SegmentedControl
@@ -715,6 +726,7 @@ import { IconList } from '@/components/v2/icon-list';
     files: [
       { path: 'components/v2/amount-input.tsx' },
       { path: 'components/v2/chip.tsx' },
+      { path: 'components/v2/haptics.ts' },
     ],
     dependencies: [
       'tamagui',
@@ -723,7 +735,7 @@ import { IconList } from '@/components/v2/icon-list';
       '@tamagui/lucide-icons-2',
     ],
     description:
-      'Large centred amount with an underline that formats as you type (Indian grouping by default), shrinks to fit, checks a min and max, and offers quick-pick chips that set or add. Types with the system number pad or a bound Numpad.',
+      'Large centred amount with an underline that formats as you type (Indian grouping by default), shrinks to fit, checks a min and max, and offers quick-pick chips that set or add. Types with the system number pad or a bound Numpad. Light impact on keypad input and a warning notification haptic when the amount crosses max; haptics={false} opts out. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
     example: `import { AmountInput } from '@/components/v2/amount-input';
 
 <AmountInput
@@ -734,10 +746,10 @@ import { IconList } from '@/components/v2/icon-list';
 />`,
   },
   'list-group': {
-    files: [{ path: 'components/v2/list-group.tsx' }, { path: 'components/v2/button.tsx' }],
-    dependencies: ['tamagui', '@tamagui/lucide-icons-2', 'react-native-reanimated', 'react-native-svg'],
+    files: [{ path: 'components/v2/list-group.tsx' }, { path: 'components/v2/button.tsx' }, { path: 'components/v2/haptics.ts' }],
+    dependencies: ['tamagui', '@tamagui/lucide-icons-2', 'react-native-reanimated', 'react-native-svg', 'expo-haptics'],
     description:
-      'Grouped rows with a header, total or link. Leading icons or step markers, subtitles, colored values, small trailing buttons and chevrons; inset, outlined or plain with solid or dashed dividers. Pressable, memoised rows.',
+      'Grouped rows with a header, total or link. Leading icons or step markers, subtitles, colored values, small trailing buttons and chevrons; inset, outlined or plain with solid or dashed dividers. Pressable, memoised rows. Rows have no haptic; the action button gives a light impact. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
     example: `import { Landmark, User } from '@tamagui/lucide-icons-2';
 import { ListGroup } from '@/components/v2/list-group';
 
@@ -784,15 +796,16 @@ import { ProfileHeader } from '@/components/v2/profile-header';
 <ProgressRing segmented={false} total={100} value={68} caption="complete" />`,
   },
   'callout': {
-    files: [{ path: 'components/v2/callout.tsx' }, { path: 'components/v2/button.tsx' }],
+    files: [{ path: 'components/v2/callout.tsx' }, { path: 'components/v2/button.tsx' }, { path: 'components/v2/haptics.ts' }],
     dependencies: [
       'tamagui',
       '@tamagui/lucide-icons-2',
       'react-native-reanimated',
       'react-native-svg',
+      'expo-haptics',
     ],
     description:
-      'Tinted box for a tip, a notice or a key fact: a card with a full-width action, a banner with a pill action at the end, or a label-and-value row. Five tones, optional dismiss, and opt-in live announcements.',
+      'Tinted box for a tip, a notice or a key fact: a card with a full-width action, a banner with a pill action at the end, or a label-and-value row. Five tones, optional dismiss, and opt-in live announcements. Action buttons give a light impact haptic. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
     example: `import { ExternalLink, Gift, Pause, Play } from '@tamagui/lucide-icons-2';
 import { Callout } from '@/components/v2/callout';
 
@@ -825,7 +838,7 @@ import { Callout } from '@/components/v2/callout';
 />`,
   },
   'tab-bar': {
-    files: [{ path: 'components/v2/tab-bar.tsx' }],
+    files: [{ path: 'components/v2/tab-bar.tsx' }, { path: 'components/v2/haptics.ts' }],
     dependencies: [
       'tamagui',
       'react-native-reanimated',
@@ -833,7 +846,7 @@ import { Callout } from '@/components/v2/callout';
       'expo-haptics',
     ],
     description:
-      'Bottom tab bar with outline icons over small uppercase labels, dot or count badges and safe-area padding. Works on its own or as the tabBar of an expo-router / react-navigation Tabs navigator via TabBar.Navigation.',
+      'Bottom tab bar with outline icons over small uppercase labels, dot or count badges and safe-area padding. Works on its own or as the tabBar of an expo-router / react-navigation Tabs navigator via TabBar.Navigation. Selection haptic on tab change; haptics={false} opts out. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
     example: `import { TabBar } from '@/components/v2/tab-bar';
 
 <TabBar
@@ -850,10 +863,10 @@ import { Callout } from '@/components/v2/callout';
 <Tabs tabBar={(props) => <TabBar.Navigation {...props} />} />`,
   },
   'shake': {
-    files: [{ path: 'components/v2/shake.tsx' }],
-    dependencies: ['react-native-reanimated', 'react-native-worklets'],
+    files: [{ path: 'components/v2/shake.tsx' }, { path: 'components/v2/haptics.ts' }],
+    dependencies: ['react-native-reanimated', 'react-native-worklets', 'expo-haptics'],
     description:
-      'Wrapper that wiggles its children to draw the eye or flag an error: rotate or side-to-side bursts on an interval or from a ref, on the UI thread, still under reduced motion.',
+      'Wrapper that wiggles its children to draw the eye or flag an error: rotate or side-to-side bursts on an interval or from a ref, on the UI thread, still under reduced motion. haptics adds a warning notification haptic at each burst (default false, since shakes are often decorative). setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
     example: `import { Shake, type ShakeHandle } from '@/components/v2/shake';
 
 <Shake interval={2000}>

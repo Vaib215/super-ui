@@ -1,5 +1,4 @@
 import { Delete } from '@tamagui/lucide-icons-2';
-import * as Haptics from 'expo-haptics';
 import {
   createContext,
   memo,
@@ -34,6 +33,7 @@ import {
   type ColorTokens,
   type YStackProps,
 } from 'tamagui';
+import { haptic } from '@/components/v2/haptics';
 
 export type NumpadKey = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9';
 
@@ -376,7 +376,7 @@ function NumpadRoot({
   const tap = useCallback(() => {
     const l = live.current;
     if (l.listenToKeyboard) activeOwner = l.owner;
-    if (l.haptics && !isWeb) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (l.haptics) haptic.light();
   }, []);
 
   const press = useCallback((k: NumpadKey) => {

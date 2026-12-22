@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import {
   isValidElement,
   memo,
@@ -19,6 +18,7 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 import { Text, View, XStack, useTheme, useThemeName, type ColorTokens, type TextProps, type XStackProps } from 'tamagui';
+import { haptic } from '@/components/v2/haptics';
 
 const isWeb = Platform.OS === 'web';
 // Native: each segment is one accessible element named by its label.
@@ -225,7 +225,7 @@ function SegmentedControlInner<T extends string>({
     if (!option || option.disabled) return;
     if (!l.controlled) setInner(v);
     l.onValueChange?.(v);
-    if (l.haptics && !isWeb) void Haptics.selectionAsync();
+    if (l.haptics) haptic.selection();
   }, []);
 
   const move = useCallback(

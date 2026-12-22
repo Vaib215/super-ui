@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Platform } from 'react-native';
+import { haptic } from '@/components/v2/haptics';
 import Animated, {
   cancelAnimation,
   useAnimatedStyle,
@@ -94,6 +95,8 @@ export type CardSelectorProps = Omit<YStackProps, 'children'> & {
   barMax?: number;
   /** Height in px of a full positive bar. Negative bars use the same scale. */
   barHeight?: number;
+  /** Selection haptic when the selected card changes (native only). Defaults to true. */
+  haptics?: boolean;
 };
 
 function CardSelectorRoot({
@@ -107,6 +110,7 @@ function CardSelectorRoot({
   glow = true,
   barMax: barMaxProp,
   barHeight = 36,
+  haptics = true,
   ...rest
 }: CardSelectorProps) {
   const [inner, setInner] = useState<string | null>(defaultValue);
@@ -127,6 +131,7 @@ function CardSelectorRoot({
 
   const select = (v: string) => {
     if (v === value) return;
+    if (haptics) haptic.selection();
     if (valueProp === undefined) setInner(v);
     onValueChange?.(v);
   };

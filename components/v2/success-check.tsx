@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Platform, type LayoutChangeEvent } from 'react-native';
+import { haptic } from '@/components/v2/haptics';
 import Animated, {
   Easing,
   interpolate,
@@ -67,6 +68,11 @@ export type SuccessCheckProps = Omit<ViewProps, 'children'> & {
   pillColor?: ViewProps['backgroundColor'];
   /** Props for the label text. */
   labelProps?: TextProps;
+  /**
+   * Success notification haptic as the check draws in (native only). Fires each
+   * time the check appears from `hidden`, not when it starts settled. Defaults to true.
+   */
+  haptics?: boolean;
 };
 
 export function SuccessCheck({
@@ -87,6 +93,7 @@ export function SuccessCheck({
   checkColor = '#ffffff',
   pillColor = 'color3',
   labelProps,
+  haptics = true,
   ...rest
 }: SuccessCheckProps) {
   const [inner, setInner] = useState(defaultState);
@@ -154,6 +161,21 @@ export function SuccessCheck({
     text.set(withDelay(fromHidden ? 420 : 0, withTiming(1, { duration: 320 })));
     compact.set(withDelay(isCompact && fromHidden ? 600 : 0, withSpring(isCompact, MORPH)));
   }, [state, reducedMotion, pop, draw, text, compact]);
+
+  // Success haptic as the stroke starts drawing (after the pop's 160ms lead-in).
+  const wasVisible = useRef(start !== 'hidden');
+  const hapticsRef = useRef(haptics);
+  hapticsRef.current = haptics;
+  useEffect(() => {
+    const shown = state !== 'hidden';
+    const appearing = shown && !wasVisible.current;
+    wasVisible.current = shown;
+    if (!appearing) return;
+    const timer = setTimeout(() => {
+      if (hapticsRef.current) haptic.success();
+    }, reducedMotion ? 0 : 160);
+    return () => clearTimeout(timer);
+  }, [state, reducedMotion]);
 
   // Settle callbacks and the automatic collapse.
   const callbacks = useRef({ onDone, onStateChange });

@@ -17,6 +17,7 @@ import {
   type TextInputInstance,
   type TextInputProps,
 } from 'react-native';
+import { haptic } from '@/components/v2/haptics';
 import Animated, {
   cancelAnimation,
   css,
@@ -110,6 +111,12 @@ export type OtpInputProps = Omit<YStackProps, 'children' | 'onFocus' | 'onBlur' 
   /** Rendered below the boxes, e.g. `<OtpInput.Resend>` or `<OtpInput.Message>`. */
   children?: ReactNode;
   accessibilityLabel?: string;
+  /**
+   * Success notification haptic when `status` becomes `success`, error notification
+   * (with the shake) when it becomes `error` (native only). No per-digit haptic.
+   * Defaults to true.
+   */
+  haptics?: boolean;
 };
 
 function OtpInputRoot({
@@ -136,6 +143,7 @@ function OtpInputRoot({
   fontSize = 22,
   children,
   accessibilityLabel,
+  haptics = true,
   ...rest
 }: OtpInputProps) {
   const inputRef = useRef<TextInputInstance | null>(null);
@@ -166,6 +174,16 @@ function OtpInputRoot({
     if (code.length === length && prevLength.current < length) onCompleteRef.current?.(code);
     prevLength.current = code.length;
   }, [code, length]);
+
+  // Haptic when the status turns to success or error.
+  const prevStatus = useRef(status);
+  useEffect(() => {
+    if (status !== prevStatus.current && haptics) {
+      if (status === 'success') haptic.success();
+      else if (status === 'error') haptic.error();
+    }
+    prevStatus.current = status;
+  }, [status, haptics]);
 
   // Shake on error.
   const shake = useSharedValue(0);

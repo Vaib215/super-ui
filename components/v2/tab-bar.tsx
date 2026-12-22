@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import {
   isValidElement,
   memo,
@@ -14,6 +13,7 @@ import { Platform, StyleSheet } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { Text, View, XStack, YStack, useTheme, useThemeName, type ColorTokens, type XStackProps } from 'tamagui';
+import { haptic } from '@/components/v2/haptics';
 
 const isWeb = Platform.OS === 'web';
 // Native: each tab is one accessible element named by its label (and badge).
@@ -126,7 +126,7 @@ function TabBarRoot({
     }
     if (!l.controlled) setInner(v);
     l.onValueChange?.(v);
-    if (l.haptics && !isWeb) void Haptics.selectionAsync();
+    if (l.haptics) haptic.selection();
   }, []);
 
   const longPress = useCallback((v: string) => live.current.onLongPress?.(v), []);

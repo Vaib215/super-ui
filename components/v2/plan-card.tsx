@@ -24,6 +24,7 @@ import {
 import { Button } from '@/components/v2/button';
 import { StatStrip } from '@/components/v2/stat-strip';
 import { TextLink } from '@/components/v2/text-link';
+import { haptic } from '@/components/v2/haptics';
 
 export type PlanCardTone = 'positive' | 'negative' | 'neutral';
 
@@ -65,6 +66,8 @@ export type PlanCardGroupProps = Omit<YStackProps, 'children'> & {
   onValueChange?: (value: string) => void;
   /** Disable every card. */
   disabled?: boolean;
+  /** Selection haptic when the chosen plan changes (native only). Defaults to true. */
+  haptics?: boolean;
   /** `PlanCard`s with a `value`. Keep them as direct children for arrow-key navigation. */
   children: ReactNode;
 };
@@ -78,6 +81,7 @@ function PlanCardGroup({
   defaultValue = null,
   onValueChange,
   disabled = false,
+  haptics = true,
   children,
   ...rest
 }: PlanCardGroupProps) {
@@ -96,6 +100,7 @@ function PlanCardGroup({
 
   const select = (v: string) => {
     if (disabled || v === current) return;
+    if (haptics) haptic.selection();
     if (!controlled) setInner(v);
     onValueChange?.(v);
   };
@@ -199,6 +204,12 @@ export type PlanCardProps = Omit<YStackProps, 'children' | 'title'> & {
    * Details), e.g. "figtree" (a config font key). Defaults to the body font.
    */
   fontFamily?: string;
+  /**
+   * Light impact when the Select button is pressed (native only). Defaults to true.
+   * Inside a `PlanCard.Group` the group's selection haptic fires instead, so the
+   * Select button stays silent there.
+   */
+  haptics?: boolean;
   /** Extra content between the stats and the footer. */
   children?: ReactNode;
 };
@@ -235,6 +246,7 @@ function PlanCardRoot({
   selectedColor = 'color12',
   disabled: disabledProp = false,
   fontFamily,
+  haptics = true,
   children,
   onPress,
   ...rest
@@ -373,6 +385,7 @@ function PlanCardRoot({
           minWidth={96}
           borderRadius={8}
           icon={selected ? Check : undefined}
+          haptics={haptics && !inGroup}
           textProps={{ fontFamily: font, fontWeight: '600', lineHeight: '20px' }}
           {...(fill && !disabled
             ? { backgroundColor: `${fill} hover:${shade(fill)}` as ColorTokens }

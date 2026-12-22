@@ -12,6 +12,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import type { StyleProp, ViewStyle } from 'react-native';
+import { haptic } from '@/components/v2/haptics';
 
 export type ShakeAxis = 'rotate' | 'x';
 export type ShakeOrigin = 'center' | 'bottom' | 'top';
@@ -52,6 +53,12 @@ export type ShakeProps = {
   origin?: ShakeOrigin;
   /** Called on the JS thread after each burst ends. */
   onShakeEnd?: () => void;
+  /**
+   * Warning notification haptic at the first swing of each burst (native only).
+   * Defaults to false, since shakes are often decorative; turn it on for a field
+   * that was filled in wrong.
+   */
+  haptics?: boolean;
   /** Imperative `shake()` / `stop()`. */
   ref?: Ref<ShakeHandle>;
   style?: StyleProp<ViewStyle>;
@@ -83,6 +90,7 @@ export function Shake({
   scale,
   origin = 'center',
   onShakeEnd,
+  haptics = false,
   ref,
   style,
   testID,
@@ -98,6 +106,7 @@ export function Shake({
     onEndRef.current = onShakeEnd;
   });
   const ended = useCallback(() => onEndRef.current?.(), []);
+  const buzz = useCallback(() => haptic.warning(), []);
 
   /** One burst as a sequence for each shared value; `rest` pads it out for looping. */
   const burst = useCallback(
@@ -106,8 +115,17 @@ export function Shake({
       const step = duration / (swings + 1);
       const ease = { duration: step, easing: Easing.inOut(Easing.sin) };
       const steps = Array.from({ length: swings }, (_, i) =>
-        // Alternate sides, decaying towards the end.
-        withTiming((i % 2 === 0 ? 1 : -1) * (1 - i / (swings + 1)), ease),
+        // Alternate sides, decaying towards the end. The first swing's peak buzzes.
+        withTiming(
+          (i % 2 === 0 ? 1 : -1) * (1 - i / (swings + 1)),
+          ease,
+          i === 0 && haptics
+            ? (finished?: boolean) => {
+                'worklet';
+                if (finished) scheduleOnRN(buzz);
+              }
+            : undefined,
+        ),
       );
       const settle = withTiming(0, ease, (finished) => {
         'worklet';
@@ -128,7 +146,7 @@ export function Shake({
       );
       return { swingSeq, popSeq };
     },
-    [count, duration, ended],
+    [count, duration, ended, haptics, buzz],
   );
 
   const stop = useCallback(() => {

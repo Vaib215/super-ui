@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Platform, StyleSheet } from 'react-native';
+import { haptic } from '@/components/v2/haptics';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -122,6 +123,11 @@ export type OptionListProps = Omit<YStackProps, 'children' | keyof SingleProps> 
     radioStyle?: OptionListRadioStyle;
     /** Border width of selected rows. Default 1, or 1.5 in a tinted tone. */
     selectedBorderWidth?: number;
+    /**
+     * Selection haptic when the selection changes (native only). Defaults to true.
+     * `setHapticsEnabled(false)` from `haptics.ts` silences it app-wide.
+     */
+    haptics?: boolean;
   };
 
 function OptionListRoot(props: OptionListProps) {
@@ -136,6 +142,7 @@ function OptionListRoot(props: OptionListProps) {
     indicatorColor,
     radioStyle = 'ring',
     selectedBorderWidth,
+    haptics = true,
     children,
     ...rest
   } = props;
@@ -155,10 +162,12 @@ function OptionListRoot(props: OptionListProps) {
   const toggle = (v: string) => {
     if (multiple) {
       const next = selected.includes(v) ? selected.filter((x) => x !== v) : [...selected, v];
+      if (haptics) haptic.selection();
       if (!controlled) setInner(next);
       (onValueChange as MultipleProps['onValueChange'])?.(next);
     } else {
       if (selected[0] === v) return;
+      if (haptics) haptic.selection();
       if (!controlled) setInner([v]);
       (onValueChange as SingleProps['onValueChange'])?.(v);
     }
@@ -485,6 +494,8 @@ export type OptionListCheckboxProps = Omit<
   tone?: OptionListTone;
   /** Overrides the tone's color. */
   selectedColor?: ColorTokens;
+  /** Selection haptic when the box is checked or unchecked (native only). Defaults to true. */
+  haptics?: boolean;
 };
 
 /**
@@ -499,6 +510,7 @@ function OptionListCheckbox({
   tone = 'accent',
   selectedColor,
   disabled,
+  haptics = true,
   ...rest
 }: OptionListCheckboxProps) {
   const [inner, setInner] = useState(defaultChecked);
@@ -510,6 +522,7 @@ function OptionListCheckbox({
       role={undefined}
       tone={tone}
       selectedColor={selectedColor}
+      haptics={haptics}
       value={on ? [CHECKBOX_VALUE] : []}
       onValueChange={(v) => {
         const next = v.length > 0;

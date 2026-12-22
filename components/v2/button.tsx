@@ -1,6 +1,7 @@
 import { isValidElement, type ComponentType, type ReactNode } from 'react';
 import Animated, { css, useReducedMotion } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
+import { haptic } from '@/components/v2/haptics';
 import {
   Text,
   View,
@@ -120,6 +121,8 @@ export type ButtonProps = Omit<ViewProps, 'children' | 'size' | 'variant' | 'col
   color?: ColorTokens;
   /** Extra props for the label text (fontFamily, fontWeight, textTransform...). */
   textProps?: TextProps;
+  /** Light impact on press (native only; never while disabled or loading). Defaults to true. `setHapticsEnabled(false)` from `haptics.ts` silences it app-wide. */
+  haptics?: boolean;
   children?: ReactNode;
 };
 
@@ -134,6 +137,7 @@ export function Button({
   iconAfter,
   color,
   textProps,
+  haptics = true,
   onPress,
   children,
   ...rest
@@ -148,6 +152,11 @@ export function Button({
   const fg = (color ?? tokens.text) as ColorTokens;
   const fgRaw = resolveColor(theme, fg);
   const inactive = disabled || loading;
+  const press = (e: any) => {
+    if (inactive) return;
+    if (haptics) haptic.light();
+    onPress?.(e);
+  };
 
   const label =
     typeof children === 'string' || typeof children === 'number' ? (
@@ -188,11 +197,11 @@ export function Button({
       aria-busy={loading}
       // Stays focusable while loading so focus isn't lost mid-request.
       tabIndex={disabled ? -1 : 0}
-      onPress={inactive ? undefined : onPress}
+      onPress={inactive ? undefined : press}
       onKeyDown={(e: any) => {
         if (inactive || (e.key !== 'Enter' && e.key !== ' ')) return;
         e.preventDefault();
-        onPress?.(e);
+        press(e);
       }}
       height={sizing.height}
       paddingHorizontal={sizing.paddingX}

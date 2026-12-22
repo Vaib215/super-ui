@@ -466,6 +466,8 @@ function VideoSheetContent({
         <Sheet.Footer paddingHorizontal={PAD_X} paddingTop={22}>
           <Button
             aria-pressed={playing}
+            // Playback control: no haptic (HIG), unless buttonProps opts back in.
+            haptics={false}
             {...buttonProps}
             onPress={toggle}
             textProps={{

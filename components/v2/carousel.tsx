@@ -23,6 +23,7 @@ import Animated, {
   type WithSpringConfig,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
+import { haptic } from '@/components/v2/haptics';
 import { View, XStack, YStack, type ViewProps, type XStackProps, type YStackProps } from 'tamagui';
 
 const SPRING: WithSpringConfig = { damping: 32, stiffness: 260, mass: 1 };
@@ -63,6 +64,11 @@ export type UseCarouselOptions = {
   autoPlay?: number | false;
   /** Spring used when moving between slides. */
   spring?: WithSpringConfig;
+  /**
+   * Selection haptic when a swipe, arrow, dot or key lands on a new slide (native
+   * only; autoplay stays silent). Defaults to true.
+   */
+  haptics?: boolean;
 };
 
 export type CarouselController = {
@@ -99,6 +105,7 @@ export function useCarousel({
   loop: loopProp = false,
   autoPlay = false,
   spring = SPRING,
+  haptics = true,
 }: UseCarouselOptions = {}): CarouselController {
   const [count, setCount] = useState(0);
   const [innerIndex, setInnerIndex] = useState(defaultIndex);
@@ -119,13 +126,14 @@ export function useCarousel({
   const target = useRef(index);
   const requested = useRef(index);
 
-  const moveTo = (position: number) => {
+  const moveTo = (position: number, feedback = true) => {
     if (count === 0) return;
     const next = loop ? position : Math.min(Math.max(position, 0), count - 1);
     const nextIndex = mod(next, count);
     requested.current = next;
     setMove((m) => m + 1);
     if (nextIndex === index) return;
+    if (feedback && haptics) haptic.selection();
     if (indexProp === undefined) setInnerIndex(nextIndex);
     onIndexChange?.(nextIndex);
   };
@@ -162,9 +170,10 @@ export function useCarousel({
   const canNext = loop || index < count - 1;
   const canPrev = loop || index > 0;
 
-  const nextRef = useRef(next);
+  // Autoplay advances without a haptic.
+  const nextRef = useRef(() => moveTo(target.current + 1, false));
   useEffect(() => {
-    nextRef.current = next;
+    nextRef.current = () => moveTo(target.current + 1, false);
   });
   const running =
     !!autoPlay && isPlaying && !dragging && !hovered && !focused && !reducedMotion && canNext;
@@ -216,11 +225,12 @@ function CarouselRoot({
   loop,
   autoPlay,
   spring,
+  haptics,
   children,
   ...rest
 }: CarouselProps) {
   const own = useCarousel(
-    carousel ? {} : { index, defaultIndex, onIndexChange, loop, autoPlay, spring }
+    carousel ? {} : { index, defaultIndex, onIndexChange, loop, autoPlay, spring, haptics }
   );
   const controller = carousel ?? own;
   const { setHovered, setFocused } = controller._internal;
