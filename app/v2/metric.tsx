@@ -204,6 +204,15 @@ export default function MetricShowcase() {
           </ComponentPreview>
 
           <ComponentPreview
+            title="Change fade-in"
+            description="changeDelay fades the change in after a wait (e.g. once a chart above has drawn), and changeVisible fades it in or out on demand. It never remounts and its space is kept, so nothing pops or shifts."
+            code={`<Metric label="Total value" value="₹1,04,820" change="+₹4,820 · 4.82% since 2 sep" changeDelay={1600} />
+<Metric ... changeVisible={drawn} />`}
+          >
+            <ChangeFadeDemo />
+          </ComponentPreview>
+
+          <ComponentPreview
             title="Sizes and signs"
             description="sm, md (default), lg and xl. Negative values get a real minus sign and red; leave signed off for a neutral value."
             code={`<Metric size="sm" label="Today" value={-860} signed change="−0.7%" />
@@ -274,5 +283,24 @@ function Frame({ children }: { children: React.ReactNode }) {
     <View width="100%" maxWidth={393} alignSelf="center">
       {children}
     </View>
+  );
+}
+
+function ChangeFadeDemo() {
+  const [run, setRun] = useState(0);
+  return (
+    <YStack gap="4" width="100%" maxWidth={380}>
+      <Metric
+        key={run}
+        label="Total value"
+        value="₹1,04,820"
+        change="+₹4,820 · 4.82% since 2 sep"
+        changeDelay={1600}
+        changePlacement="below"
+      />
+      <Button size="sm" variant="secondary" onPress={() => setRun((r) => r + 1)}>
+        Replay
+      </Button>
+    </YStack>
   );
 }

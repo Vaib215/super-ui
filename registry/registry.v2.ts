@@ -538,7 +538,7 @@ import { Goal, ShieldCheck, Sparkles } from '@tamagui/lucide-icons-2';
       '@tamagui/lucide-icons-2',
     ],
     description:
-      'Key number display: small label, big value colored by sign and a change pill or inline delta. Optional header with a tag, value-over-label stats underneath, serif face, dark tone for hero backgrounds and a UI-thread count-up.',
+      'Key number display: small label, big value colored by sign and a change pill or inline delta. Optional header with a tag, value-over-label stats underneath, serif face, dark tone for hero backgrounds and a UI-thread count-up. changeVisible fades the change in or out without remounting (space kept), and changeDelay fades it in after a wait, e.g. once a chart has drawn.',
     example: `import { Metric } from '@/components/v2/metric';
 
 <Metric
@@ -560,7 +560,7 @@ import { Goal, ShieldCheck, Sparkles } from '@tamagui/lucide-icons-2';
       'react-native-worklets',
     ],
     description:
-      'Line chart that draws in on the UI thread, then settles on a glowing end dot with a soft pulse. Dotted or gradient area, ringed start marker on a dashed baseline, dashed, dotted or solid comparison lines on the same scale that draw in with the line (LineChart.Swatch draws a matching legend sample), start / end / axis labels, light and dark variants.',
+      'Line chart that draws in on the UI thread, then settles on a glowing end dot with a soft pulse. Dotted or gradient area, ringed start marker on a dashed baseline, dashed, dotted or solid comparison lines on the same scale that draw in with the line (LineChart.Swatch draws a matching legend sample), start / end / axis labels, light and dark variants. revealEndLabel fades the end label and value in once the draw-in lands, and solidifyBaseline turns a dashed baseline solid at the same moment.',
     example: `import { LineChart } from '@/components/v2/line-chart';
 
 <LineChart data={values} height={120} />
@@ -847,7 +847,7 @@ import { Callout } from '@/components/v2/callout';
       'expo-haptics',
     ],
     description:
-      'Bottom tab bar with outline icons over small uppercase labels, dot or count badges and safe-area padding. Works on its own or as the tabBar of an expo-router / react-navigation Tabs navigator via TabBar.Navigation. Selection haptic on tab change; haptics={false} opts out. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
+      'Bottom tab bar with outline icons over small uppercase labels, dot or count badges and safe-area padding. Works on its own or as the tabBar of an expo-router / react-navigation Tabs navigator via TabBar.Navigation (accepts both the expo-router 58 shape, emitter and navigateToTab, and the react-navigation navigation prop). Selection haptic on tab change; haptics={false} opts out. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
     example: `import { TabBar } from '@/components/v2/tab-bar';
 
 <TabBar

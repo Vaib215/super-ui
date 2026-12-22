@@ -14,8 +14,10 @@ import Animated, {
   Easing,
   cancelAnimation,
   useAnimatedProps,
+  useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withDelay,
   withTiming,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -188,6 +190,13 @@ export type MetricProps = Omit<YStackProps, 'children' | 'title'> & {
   changePlacement?: 'inline' | 'end' | 'below';
   /** Arrow before the change. Defaults to on for `glass`. */
   changeArrow?: boolean;
+  /**
+   * Fades the change in (true) or out (false) without remounting it, e.g. once a chart above
+   * has drawn. Its space is kept, so nothing shifts. Default true.
+   */
+  changeVisible?: boolean;
+  /** Wait in ms before the change fades in, on mount and whenever `changeVisible` turns on. Default 0. */
+  changeDelay?: number;
   /** Header title above the metric, e.g. an instrument name. */
   title?: ReactNode;
   /** Muted line under the title. */
@@ -250,6 +259,8 @@ function MetricRoot({
   countUp = false,
   countFrom = 0,
   countDuration = 900,
+  changeVisible = true,
+  changeDelay = 0,
   children,
   ...rest
 }: MetricProps) {
@@ -311,18 +322,20 @@ function MetricRoot({
 
   const changeNode =
     change == null ? null : (
-      <Change
-        tone={resolvedTone}
-        variant={variant}
-        arrow={changeArrow ?? variant === 'glass'}
-        fontSize={variant === 'text' ? s.changeText : s.change}
-        palette={palette}
-        font={font}
-        color={changeColor}
-        backgroundColor={changeBackgroundColor}
-      >
-        {change}
-      </Change>
+      <ChangeFade visible={changeVisible} delay={changeDelay}>
+        <Change
+          tone={resolvedTone}
+          variant={variant}
+          arrow={changeArrow ?? variant === 'glass'}
+          fontSize={variant === 'text' ? s.changeText : s.change}
+          palette={palette}
+          font={font}
+          color={changeColor}
+          backgroundColor={changeBackgroundColor}
+        >
+          {change}
+        </Change>
+      </ChangeFade>
     );
 
   const labelNode =
@@ -429,6 +442,26 @@ function MetricRoot({
 }
 
 // ── Change ───────────────────────────────────────────────────────
+
+const CHANGE_FADE_MS = 300;
+
+/** Animated opacity for the change, so it can fade in late without mounting late (and popping). */
+function ChangeFade({ visible, delay, children }: { visible: boolean; delay: number; children: ReactNode }) {
+  const reducedMotion = useReducedMotion();
+  const opacity = useSharedValue(visible && delay <= 0 ? 1 : 0);
+  useEffect(() => {
+    const to = visible ? 1 : 0;
+    const fade = withTiming(to, { duration: reducedMotion ? 0 : CHANGE_FADE_MS, easing: Easing.out(Easing.cubic) });
+    opacity.set(visible && delay > 0 ? withDelay(delay, fade) : fade);
+    return () => cancelAnimation(opacity);
+  }, [visible, delay, reducedMotion, opacity]);
+  const style = useAnimatedStyle(() => ({ opacity: opacity.get() }));
+  return (
+    <Animated.View style={style} aria-hidden={!visible || undefined}>
+      {children}
+    </Animated.View>
+  );
+}
 
 function Change({
   tone,
