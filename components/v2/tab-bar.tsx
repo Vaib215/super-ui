@@ -358,9 +358,16 @@ type NavigationOptions = {
   tabBarItemStyle?: unknown;
 };
 
+/** Emits `tabPress` / `tabLongPress`; returns the event, whose `defaultPrevented` is read. */
+type TabEventEmitter = {
+  emit(event: { type: 'tabPress' | 'tabLongPress'; target?: string; canPreventDefault?: boolean }): unknown;
+};
+
 /**
- * Typed by shape so this file doesn't depend on `@react-navigation/bottom-tabs`; the
- * `props` that `<Tabs tabBar={(props) => …}>` receives satisfy it.
+ * Typed by shape so this file doesn't depend on `@react-navigation/bottom-tabs`. Both
+ * shapes of the `props` that `<Tabs tabBar={(props) => …}>` receives satisfy it:
+ * expo-router 58+ (`emitter` + `navigateToTab`) and react-navigation 7 / older expo-router
+ * (`navigation`).
  */
 export type TabBarNavigationProps = Omit<
   TabBarProps,
@@ -368,13 +375,21 @@ export type TabBarNavigationProps = Omit<
 > & {
   state: { index: number; routes: NavigationRoute[] };
   descriptors: Record<string, { options: NavigationOptions }>;
-  navigation: {
-    /** Returns the event; `defaultPrevented` is read when a listener can prevent it. */
-    emit(event: { type: 'tabPress' | 'tabLongPress'; target?: string; canPreventDefault?: boolean }): unknown;
-    navigate(...args: any[]): void;
-  };
   insets?: { bottom: number };
-};
+} & (
+    | {
+        /** expo-router 58+. */
+        emitter: TabEventEmitter;
+        navigateToTab: (routeKey: string) => void;
+        navigation?: undefined;
+      }
+    | {
+        /** react-navigation 7 and older expo-router. */
+        navigation: TabEventEmitter & { navigate(...args: any[]): void };
+        emitter?: undefined;
+        navigateToTab?: undefined;
+      }
+  );
 
 /**
  * `<Tabs tabBar={(props) => <TabBar.Navigation {...props} />}>` with expo-router or
@@ -382,7 +397,18 @@ export type TabBarNavigationProps = Omit<
  * and `tabBarAccessibilityLabel`, hides `href: null` routes, and emits `tabPress` /
  * `tabLongPress` so listeners (and scroll-to-top) keep working.
  */
-function TabBarNavigation({ state, descriptors, navigation, insets, bottomInset, ...rest }: TabBarNavigationProps) {
+function TabBarNavigation({
+  state,
+  descriptors,
+  navigation,
+  emitter: emitterProp,
+  navigateToTab,
+  insets,
+  bottomInset,
+  ...rest
+}: TabBarNavigationProps) {
+  const emitter = (emitterProp ?? navigation) as TabEventEmitter;
+
   const routes = state.routes.filter((route) => {
     const style = StyleSheet.flatten(descriptors[route.key]?.options.tabBarItemStyle as any) as
       | { display?: string }
@@ -408,9 +434,11 @@ function TabBarNavigation({ state, descriptors, navigation, insets, bottomInset,
   const pressRoute = (key: string, focused: boolean) => {
     const route = find(key);
     if (!route) return;
-    const event = navigation.emit({ type: 'tabPress', target: key, canPreventDefault: true });
+    const event = emitter.emit({ type: 'tabPress', target: key, canPreventDefault: true });
     const prevented = !!(event as { defaultPrevented?: boolean } | undefined)?.defaultPrevented;
-    if (!focused && !prevented) navigation.navigate(route.name, route.params);
+    if (focused || prevented) return;
+    if (navigateToTab) navigateToTab(route.key);
+    else navigation?.navigate(route.name, route.params);
   };
 
   return (
@@ -420,7 +448,7 @@ function TabBarNavigation({ state, descriptors, navigation, insets, bottomInset,
       value={state.routes[state.index]?.key}
       onValueChange={(key) => pressRoute(key, false)}
       onReselect={(key) => pressRoute(key, true)}
-      onLongPress={(key) => navigation.emit({ type: 'tabLongPress', target: key })}
+      onLongPress={(key) => emitter.emit({ type: 'tabLongPress', target: key })}
       bottomInset={bottomInset ?? insets?.bottom}
     />
   );
