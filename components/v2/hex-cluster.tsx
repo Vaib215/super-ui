@@ -8,6 +8,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { PixelRatio } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -24,6 +25,15 @@ import { View, useTheme, type ViewProps } from 'tamagui';
 const SQRT3 = Math.sqrt(3);
 const SPRING: WithSpringConfig = { damping: 18, stiffness: 170, mass: 1 };
 const POP: WithSpringConfig = { damping: 11, stiffness: 260, mass: 0.7 };
+/**
+ * The pop for anything holding an SVG (tiles, icons, the check). It never passes 1: iOS
+ * composites an animating SVG as a bitmap at its laid-out size, so scaling above 1 would
+ * upsample it and look soft until it settles.
+ */
+const POP_CLAMPED: WithSpringConfig = { ...POP, overshootClamping: true };
+
+/** Even px, so a box centred with -size / 2 lands on whole pixels. */
+const even = (n: number) => Math.ceil(n / 2) * 2;
 /** Room around each tile's SVG so vertex dots and strokes are not clipped. */
 const PAD = 6;
 
@@ -409,8 +419,9 @@ function PlainTile({
   reducedMotion: boolean;
 }) {
   const { size, r, pitchX, pitchY, iconSize } = geometry;
-  const tx = slot.x * pitchX;
-  const ty = slot.y * pitchY;
+  // Rest on whole device pixels; a fractional offset would resample the tile's SVG.
+  const tx = PixelRatio.roundToNearestPixel(slot.x * pitchX);
+  const ty = PixelRatio.roundToNearestPixel(slot.y * pitchY);
   const x = useSharedValue(tx);
   const y = useSharedValue(ty);
   const shown = useSharedValue(slot.visible ? 1 : 0);
@@ -447,8 +458,8 @@ function PlainTile({
     transform: [{ scale: 0.6 + checked.get() * 0.4 }],
   }));
 
-  const w = size + PAD * 2;
-  const h = r * 2 + PAD * 2;
+  const w = even(size + PAD * 2);
+  const h = even(r * 2 + PAD * 2);
   const centre = { position: 'absolute', left: 0, top: 0, width: w, height: h, alignItems: 'center', justifyContent: 'center' } as const;
 
   return (
@@ -500,13 +511,13 @@ function ActiveTile({
 
   useEffect(() => {
     if (reducedMotion) return;
-    pop.set(withSequence(withTiming(0.92, { duration: 90 }), withSpring(1, POP)));
+    pop.set(withSequence(withTiming(0.92, { duration: 90 }), withSpring(1, POP_CLAMPED)));
   }, [index, checked, reducedMotion, pop]);
 
-  const style = useAnimatedStyle(() => ({ transform: [{ scale: pop.get() }] }));
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: Math.min(pop.get(), 1) }] }));
 
-  const w = size + PAD * 2;
-  const h = r * 2 + PAD * 2;
+  const w = even(size + PAD * 2);
+  const h = even(r * 2 + PAD * 2);
   const dot = Math.max(2.5, size * 0.045);
 
   return (
@@ -565,13 +576,13 @@ function Glyph({
           ? 1
           : 0
         : visible
-          ? withDelay(80, withSpring(1, POP))
+          ? withDelay(80, withSpring(1, POP_CLAMPED))
           : withTiming(0, { duration: 120 })
     );
   }, [visible, reducedMotion, shown]);
   const style = useAnimatedStyle(() => ({
     opacity: Math.min(shown.get(), 1),
-    transform: [{ scale: 0.5 + 0.5 * shown.get() }],
+    transform: [{ scale: 0.5 + 0.5 * Math.min(shown.get(), 1) }],
   }));
   return (
     <Animated.View
