@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { PixelRatio } from 'react-native';
 import Animated, {
+  Easing,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -18,12 +19,14 @@ import Animated, {
   withSpring,
   withTiming,
   type WithSpringConfig,
+  type WithTimingConfig,
 } from 'react-native-reanimated';
 import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 import { View, useTheme, type ViewProps } from 'tamagui';
 
 const SQRT3 = Math.sqrt(3);
-const SPRING: WithSpringConfig = { damping: 18, stiffness: 170, mass: 1 };
+/** Tile slides and the glow's bloom: a smooth glide that never overshoots, so nothing wobbles as it settles. */
+const GLIDE: WithTimingConfig = { duration: 420, easing: Easing.out(Easing.cubic) };
 const POP: WithSpringConfig = { damping: 11, stiffness: 260, mass: 0.7 };
 /**
  * The pop for anything holding an SVG (tiles, icons, the check). It never passes 1: iOS
@@ -380,7 +383,7 @@ function Glow({
   const id = `hexglow${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const grow = useSharedValue(complete ? 1 : 0);
   useEffect(() => {
-    grow.set(reducedMotion ? (complete ? 1 : 0) : withSpring(complete ? 1 : 0, SPRING));
+    grow.set(reducedMotion ? (complete ? 1 : 0) : withTiming(complete ? 1 : 0, GLIDE));
   }, [complete, reducedMotion, grow]);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: 1 + grow.get() * 0.5 }] }));
   const d = size * 2.6;
@@ -435,8 +438,8 @@ function PlainTile({
       checked.set(slot.checked ? 1 : 0);
       return;
     }
-    x.set(withDelay(slot.delay, withSpring(tx, SPRING)));
-    y.set(withDelay(slot.delay, withSpring(ty, SPRING)));
+    x.set(withDelay(slot.delay, withTiming(tx, GLIDE)));
+    y.set(withDelay(slot.delay, withTiming(ty, GLIDE)));
     shown.set(withDelay(slot.delay, withTiming(slot.visible ? 1 : 0, { duration: 260 })));
     checked.set(withTiming(slot.checked ? 1 : 0, { duration: 220 }));
   }, [tx, ty, slot.visible, slot.checked, slot.delay, reducedMotion, x, y, shown, checked]);
