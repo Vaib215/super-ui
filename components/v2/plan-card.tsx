@@ -173,7 +173,12 @@ export type PlanCardProps = Omit<YStackProps, 'children' | 'title'> & {
   badge?: ReactNode;
   /** Selected state. Inside a group the group decides. */
   selected?: boolean;
-  /** Pressing anywhere on the card selects it. Defaults to true. */
+  /**
+   * Pressing anywhere on the card selects it. Defaults to true. With `pressable={false}`
+   * and an `onPress` (e.g. open details), the card is a button for that instead: same
+   * hover and pressed feedback, and on web `role="button"` named after the title, focusable,
+   * with Enter / Space. Select and Details keep their own presses.
+   */
   pressable?: boolean;
   /** Border, badge and button color of the highlighted card. */
   accentColor?: ColorTokens;
@@ -306,6 +311,25 @@ function PlanCardRoot({
         'aria-pressed': selectedProp === undefined ? undefined : selected,
       };
 
+  // The whole card reacts to presses: selecting it (pressable) or its own onPress.
+  const interactive = !disabled && (pressable || onPress != null);
+  // pressable={false} with onPress: the card is a button of its own (web semantics; on
+  // native its Select and Details stay separate screen-reader elements).
+  const cardButton =
+    !pressable && onPress != null && !disabled && Platform.OS === 'web'
+      ? {
+          role: 'button' as const,
+          'aria-label': label,
+          tabIndex: 0,
+          onKeyDown: (e: any) => {
+            // Only the card itself; Enter on Select or Details bubbles up here too.
+            if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
+            e.preventDefault();
+            onPress(e);
+          },
+        }
+      : null;
+
   return (
     <YStack
       position="relative"
@@ -317,11 +341,12 @@ function PlanCardRoot({
       borderRadius={16}
       borderWidth={borderWidth}
       borderColor={
-        (pressable && !disabled && !highlighted ? `${borderColor} hover:color6` : borderColor) as ColorTokens
+        (interactive && !highlighted ? `${borderColor} hover:color6 press:color7` : borderColor) as ColorTokens
       }
       backgroundColor={surface}
       opacity={disabled ? 0.5 : 1}
-      cursor={pressable && !disabled ? 'pointer' : undefined}
+      scale={interactive && !reducedMotion ? 'press:0.985' : undefined}
+      cursor={interactive ? 'pointer' : undefined}
       transition={reducedMotion ? undefined : 'quick'}
       // A mouse or touch convenience; keyboard and screen readers use the Select control.
       onPress={
@@ -332,6 +357,7 @@ function PlanCardRoot({
             }
           : onPress
       }
+      {...cardButton}
       {...rest}
     >
       {badgeNode != null && (

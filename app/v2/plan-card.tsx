@@ -190,6 +190,22 @@ export default function PlanCardShowcase() {
           </ComponentPreview>
 
           <ComponentPreview
+            title="Card opens details"
+            description={'pressable={false} with onPress makes the whole card its own button, e.g. to open details, while Select and Details keep their presses. It gets the same hover border, a darker border and a slight shrink while pressed, and on web role="button" named after the title, focusable, with Enter and Space. No haptic: it navigates.'}
+            code={`<PlanCard
+  pressable={false}
+  onPress={() => openBasket('5l')}
+  onSelect={() => select('5l')}
+  onDetails={() => openBasket('5l')}
+  title="₹5L"
+  caption="2 strategies"
+  stats={stats}
+/>`}
+          >
+            <OpenDemo />
+          </ComponentPreview>
+
+          <ComponentPreview
             title="Minimal and disabled"
             description="Every part but the title is optional. disabled dims the card and ignores presses."
             code={`<PlanCard title="₹50K" caption="1 strategy" meta="Opens Monday" onSelect={select} />
@@ -318,6 +334,31 @@ function SelectedDemo() {
         meta="812 active investors"
         onDetails={noop}
       />
+    </Frame>
+  );
+}
+
+function OpenDemo() {
+  const [opened, setOpened] = useState(0);
+  const [picked, setPicked] = useState(false);
+  return (
+    <Frame>
+      <YStack gap="3">
+        <PlanCard
+          pressable={false}
+          onPress={() => setOpened((n) => n + 1)}
+          selected={picked}
+          onSelect={() => setPicked((v) => !v)}
+          onDetails={() => setOpened((n) => n + 1)}
+          title="₹5L"
+          caption="2 strategies"
+          stats={STATS}
+          meta="812 active investors"
+        />
+        <Text fontSize={13} color="color10">
+          {opened === 0 ? 'Tap the card to open its details.' : `Details opened ${opened}×`}
+        </Text>
+      </YStack>
     </Frame>
   );
 }
