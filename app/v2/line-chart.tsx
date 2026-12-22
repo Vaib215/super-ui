@@ -253,6 +253,28 @@ export default function LineChartShowcase() {
           </ComponentPreview>
 
           <ComponentPreview
+            title="Reveal after the draw"
+            description="The load choreography: the line draws first, then revealEndLabel fades the NOW label and value in and solidifyBaseline turns the dashed start baseline solid. Pair it with Metric's changeVisible (flipped in onAnimationEnd) or changeDelay so the change pill fades in instead of popping. Reduced motion shows everything at once."
+            code={`const [drawn, setDrawn] = useState(false);
+
+<Metric label="Total value" value="₹1,04,820" change="+₹4,820 · 4.82% since 2 sep" changeVisible={drawn} />
+<LineChart
+  data={data}
+  baseline
+  startLabel="STARTED · 2 SEP"
+  endLabel="NOW"
+  endValue="+₹4,820 · 4.82%"
+  revealEndLabel
+  solidifyBaseline
+  onAnimationEnd={() => setDrawn(true)}
+/>`}
+          >
+            <Phone>
+              <RevealDemo />
+            </Phone>
+          </ComponentPreview>
+
+          <ComponentPreview
             title="Area"
             description="area='dots' (default), 'gradient' or 'none'. smoothing rounds the corners of the line."
             code={`<LineChart data={values} area="dots" />
@@ -420,6 +442,46 @@ function Navy() {
         <Rect width="100%" height="100%" fill="url(#lc-navy)" />
       </Svg>
     </View>
+  );
+}
+
+function RevealDemo() {
+  const [run, setRun] = useState(0);
+  const [drawn, setDrawn] = useState(false);
+  return (
+    <YStack gap="4">
+      <Metric
+        label="Total value"
+        value="₹1,04,820"
+        change="+₹4,820 · 4.82% since 2 sep"
+        changeVisible={drawn}
+        changePlacement="below"
+        surface="plain"
+      />
+      <LineChart
+        key={run}
+        data={MONTH}
+        height={150}
+        baseline
+        startLabel="STARTED · 2 SEP"
+        startValue="₹1,00,000"
+        endLabel="NOW"
+        endValue="+₹4,820 · 4.82%"
+        revealEndLabel
+        solidifyBaseline
+        onAnimationEnd={() => setDrawn(true)}
+      />
+      <Button
+        size="sm"
+        variant="secondary"
+        onPress={() => {
+          setDrawn(false);
+          setRun((r) => r + 1);
+        }}
+      >
+        Replay
+      </Button>
+    </YStack>
   );
 }
 

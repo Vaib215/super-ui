@@ -33,6 +33,9 @@ import { Text, View, YStack, useTheme, type ColorTokens, type TextProps, type Vi
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
+const AnimatedLine = Animated.createAnimatedComponent(Line);
+/** Fade of the end label and the baseline swap once the draw-in lands. */
+const REVEAL_MS = 320;
 
 type Color = NonNullable<ViewProps['backgroundColor']> | (string & {});
 
@@ -322,6 +325,13 @@ export type LineChartProps = Omit<ViewProps, 'children'> & {
   delay?: number;
   /** Called when the draw-in finishes (or at once when there is nothing to animate). */
   onAnimationEnd?: () => void;
+  /**
+   * Fade `endLabel` / `endValue` in once the draw-in finishes, instead of showing them from
+   * the first frame. Shown at once with reduced motion or `animate={false}`.
+   */
+  revealEndLabel?: boolean;
+  /** Draw the baseline dashed during the draw-in, then fade it to solid once the line lands. */
+  solidifyBaseline?: boolean;
   /** Formats values for the screen-reader summary. */
   format?: (value: number) => string;
 };
@@ -372,6 +382,8 @@ export function LineChart({
   duration = 1600,
   delay = 120,
   onAnimationEnd,
+  revealEndLabel = false,
+  solidifyBaseline = false,
   format = defaultFormat,
   'aria-label': ariaLabel,
   ...rest
@@ -488,6 +500,8 @@ export function LineChart({
   // ── Animation ──
   const progress = useSharedValue(animate && !reducedMotion ? 0 : 1);
   const halo = useSharedValue(0);
+  /** 0 → 1 after the draw-in lands: drives `revealEndLabel` and `solidifyBaseline`. */
+  const reveal = useSharedValue(animate && !reducedMotion ? 0 : 1);
 
   const onEndRef = useRef(onAnimationEnd);
   useEffect(() => {
@@ -524,23 +538,33 @@ export function LineChart({
     halo.set(0);
     if (!animate || reducedMotion || duration === 0) {
       progress.set(1);
+      reveal.set(1);
       if (looping.get()) halo.set(pulseLoop());
       finish();
     } else {
       progress.set(0);
+      reveal.set(0);
       progress.set(
         withDelay(
           delay,
           withTiming(1, { duration, easing: Easing.inOut(Easing.cubic) }, (done) => {
             if (!done) return;
+            reveal.set(withTiming(1, { duration: REVEAL_MS, easing: Easing.out(Easing.cubic) }));
             if (looping.get()) halo.set(pulseLoop());
             scheduleOnRN(finish);
           })
         )
       );
     }
-    return () => cancelAnimation(progress);
-  }, [geometry, animate, reducedMotion, duration, delay, progress, halo, looping, finish]);
+    return () => {
+      cancelAnimation(progress);
+      cancelAnimation(reveal);
+    };
+  }, [geometry, animate, reducedMotion, duration, delay, progress, reveal, halo, looping, finish]);
+
+  const endLabelStyle = useAnimatedStyle(() => ({ opacity: revealEndLabel ? reveal.get() : 1 }));
+  const dashedBaseProps = useAnimatedProps(() => ({ strokeOpacity: 1 - reveal.get() }));
+  const solidBaseProps = useAnimatedProps(() => ({ strokeOpacity: reveal.get() }));
 
   // ── Colors ──
   const stroke = resolve(color ?? palette.stroke);
@@ -644,7 +668,30 @@ export function LineChart({
             ) : null}
           </Defs>
 
-          {baseY != null ? (
+          {baseY != null && solidifyBaseline && baselineDash ? (
+            <>
+              {/* Dashed while drawing, cross-faded to solid once the line lands. */}
+              <AnimatedLine
+                x1={0}
+                x2={width}
+                y1={baseY}
+                y2={baseY}
+                stroke={baseStroke}
+                strokeWidth={1}
+                strokeDasharray={baselineDash}
+                animatedProps={dashedBaseProps}
+              />
+              <AnimatedLine
+                x1={0}
+                x2={width}
+                y1={baseY}
+                y2={baseY}
+                stroke={baseStroke}
+                strokeWidth={1}
+                animatedProps={solidBaseProps}
+              />
+            </>
+          ) : baseY != null ? (
             <Line
               x1={0}
               x2={width}
@@ -735,21 +782,26 @@ export function LineChart({
       ) : null}
 
       {hasEndLabel && geometry ? (
-        <YStack
-          aria-hidden
-          position="absolute"
-          right={Math.max(0, width - geometry.end.x - dotR)}
-          bottom={height - geometry.end.y + haloR + 6}
-          ai="flex-end"
-          gap={2}
+        <Animated.View
+          pointerEvents="none"
+          style={[{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }, endLabelStyle]}
         >
-          <Caption color={labelTint} font={font} dark={dark}>
-            {endLabel}
-          </Caption>
-          <Value color={endTint} font={font} dark={dark}>
-            {endValue}
-          </Value>
-        </YStack>
+          <YStack
+            aria-hidden
+            position="absolute"
+            right={Math.max(0, width - geometry.end.x - dotR)}
+            bottom={height - geometry.end.y + haloR + 6}
+            ai="flex-end"
+            gap={2}
+          >
+            <Caption color={labelTint} font={font} dark={dark}>
+              {endLabel}
+            </Caption>
+            <Value color={endTint} font={font} dark={dark}>
+              {endValue}
+            </Value>
+          </YStack>
+        </Animated.View>
       ) : null}
     </View>
   );
