@@ -18,7 +18,7 @@ import Animated, {
   withTiming,
   type WithSpringConfig,
 } from 'react-native-reanimated';
-import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 import { View, useTheme, type ViewProps } from 'tamagui';
 
 const SQRT3 = Math.sqrt(3);
@@ -122,8 +122,15 @@ export type HexClusterProps = Omit<ViewProps, 'children'> & {
   tileColor?: string;
   /** Outline of the plain tiles. */
   tileBorderColor?: string;
-  /** Outline of the faint background honeycomb. Set to `transparent` to hide it. */
+  /**
+   * Border of the background honeycomb's glassy cells. Default `rgba(255, 255, 255, 0.95)`.
+   * Set to `transparent` to hide the honeycomb.
+   */
   backgroundTileColor?: string;
+  /** Fill of the background cells. Default `rgba(255, 255, 255, 0.6)`, made for a light tinted page. */
+  backgroundTileFill?: string;
+  /** Soft drop shadow under each background cell (0 4px 12px). Default `rgba(51, 64, 128, 0.05)`. */
+  backgroundTileShadowColor?: string;
   /** Icon shown in the centre once complete. Defaults to a check. */
   completeIcon?: ReactNode;
   'aria-label'?: string;
@@ -141,7 +148,9 @@ export function HexCluster({
   accentColor = 'blue11',
   tileColor = 'color1',
   tileBorderColor = 'blue4',
-  backgroundTileColor = 'color4',
+  backgroundTileColor = 'rgba(255, 255, 255, 0.95)',
+  backgroundTileFill = 'rgba(255, 255, 255, 0.6)',
+  backgroundTileShadowColor = 'rgba(51, 64, 128, 0.05)',
   completeIcon,
   width = '100%',
   height,
@@ -157,6 +166,8 @@ export function HexCluster({
     tile: tileColor,
     tileBorder: tileBorderColor,
     bgTile: backgroundTileColor,
+    bgFill: backgroundTileFill,
+    bgShadow: backgroundTileShadowColor,
   });
 
   const r = size / SQRT3;
@@ -190,61 +201,67 @@ export function HexCluster({
       accessible
       width={width}
       height={height ?? defaultHeight}
-      overflow="hidden"
       onLayout={(e) =>
         setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })
       }
       {...rest}
     >
-      {box.w > 0 && (
+      {box.w > 0 && backgroundTileColor !== 'transparent' && (
         <Honeycomb
           width={box.w}
           height={box.h}
           r={r}
           pitchX={pitchX}
           pitchY={pitchY}
-          fill={colors.tile}
+          fill={colors.bgFill}
           stroke={colors.bgTile}
+          shadow={colors.bgShadow}
         />
       )}
-      {/* Everything below is positioned from the centre of the box. */}
-      <View position="absolute" left="50%" top="50%" width={0} height={0} aria-hidden>
+      {/* The glow isn't clipped: it fades to nothing on its own, so the box never cuts it flat. */}
+      <View position="absolute" left="50%" top="50%" width={0} height={0} aria-hidden pointerEvents="none">
         <Glow size={size} color={colors.from} complete={complete} reducedMotion={reducedMotion} />
-        {items.map((item, i) => {
-          const offset = i - index;
-          let slot: TileSlot;
-          if (complete) {
-            slot =
-              i < RING.length
-                ? { x: RING[i][0], y: RING[i][1], visible: true, checked: false, delay: i * 45 }
-                : { x: 0, y: 0, visible: false, checked: false, delay: 0 };
-          } else if (offset === 0) {
-            slot = { x: 0, y: 0, visible: false, checked: false, delay: 0 };
-          } else if (offset === -1 || offset === 1) {
-            slot = { x: offset, y: 0, visible: true, checked: offset < 0, delay: 0 };
-          } else {
-            slot = { x: Math.sign(offset) * 2, y: 0, visible: false, checked: offset < 0, delay: 0 };
-          }
-          return (
-            <PlainTile
-              key={item.id}
-              item={item}
-              slot={slot}
-              geometry={geometry}
-              colors={colors}
-              reducedMotion={reducedMotion}
-            />
-          );
-        })}
-        <ActiveTile
-          items={items}
-          index={index}
-          checked={complete || activeDone}
-          completeIcon={completeIcon}
-          geometry={geometry}
-          colors={colors}
-          reducedMotion={reducedMotion}
-        />
+      </View>
+      {/* Tiles slide in from outside the box, so their layer is clipped. */}
+      <View position="absolute" left={0} top={0} right={0} bottom={0} overflow="hidden" aria-hidden pointerEvents="none">
+        {/* Everything below is positioned from the centre of the box. */}
+        <View position="absolute" left="50%" top="50%" width={0} height={0}>
+          {items.map((item, i) => {
+            const offset = i - index;
+            let slot: TileSlot;
+            if (complete) {
+              slot =
+                i < RING.length
+                  ? { x: RING[i][0], y: RING[i][1], visible: true, checked: false, delay: i * 45 }
+                  : { x: 0, y: 0, visible: false, checked: false, delay: 0 };
+            } else if (offset === 0) {
+              slot = { x: 0, y: 0, visible: false, checked: false, delay: 0 };
+            } else if (offset === -1 || offset === 1) {
+              slot = { x: offset, y: 0, visible: true, checked: offset < 0, delay: 0 };
+            } else {
+              slot = { x: Math.sign(offset) * 2, y: 0, visible: false, checked: offset < 0, delay: 0 };
+            }
+            return (
+              <PlainTile
+                key={item.id}
+                item={item}
+                slot={slot}
+                geometry={geometry}
+                colors={colors}
+                reducedMotion={reducedMotion}
+              />
+            );
+          })}
+          <ActiveTile
+            items={items}
+            index={index}
+            checked={complete || activeDone}
+            completeIcon={completeIcon}
+            geometry={geometry}
+            colors={colors}
+            reducedMotion={reducedMotion}
+          />
+        </View>
       </View>
     </View>
   );
@@ -258,10 +275,22 @@ type Geometry = {
   iconSize: number;
   activeIconSize: number;
 };
-type Colors = { from: string; to: string; accent: string; tile: string; tileBorder: string; bgTile: string };
+type Colors = {
+  from: string;
+  to: string;
+  accent: string;
+  tile: string;
+  tileBorder: string;
+  bgTile: string;
+  bgFill: string;
+  bgShadow: string;
+};
 type TileSlot = { x: number; y: number; visible: boolean; checked: boolean; delay: number };
 
 // ── Background ───────────────────────────────────────────────────
+
+/** Opacity lost per tile pitch away from the centre (Figma: 0.73, 0.46, 0.19 along the middle row). */
+const CELL_FALLOFF = 0.27;
 
 function Honeycomb({
   width,
@@ -271,6 +300,7 @@ function Honeycomb({
   pitchY,
   fill,
   stroke,
+  shadow,
 }: {
   width: number;
   height: number;
@@ -279,28 +309,32 @@ function Honeycomb({
   pitchY: number;
   fill: string;
   stroke: string;
+  shadow: string;
 }) {
   const cells = useMemo(() => {
     const cx = width / 2;
     const cy = height / 2;
     const rows = Math.ceil(height / 2 / pitchY) + 1;
     const cols = Math.ceil(width / 2 / pitchX) + 1;
-    const reach = Math.hypot(width / 2, height / 2);
-    const out: { d: string; opacity: number }[] = [];
+    const out: { x: number; y: number; opacity: number }[] = [];
     for (let row = -rows; row <= rows; row++) {
       const shift = Math.abs(row) % 2 === 1 ? pitchX / 2 : 0;
+      const y = cy + row * pitchY;
+      // Never cut a cell at the top or bottom edge: rows that don't fit are left out.
+      if (y - r < -0.5 || y + r > height + 0.5) continue;
       for (let col = -cols - 1; col <= cols; col++) {
         const x = cx + col * pitchX + shift;
-        const y = cy + row * pitchY;
-        const dist = Math.hypot(x - cx, (y - cy) * 1.4);
-        const opacity = Math.max(0, 1 - dist / reach) ** 1.2;
+        // Distance in tile pitches, counting each row as one.
+        const dist = Math.hypot((x - cx) / pitchX, row);
+        const opacity = 1 - CELL_FALLOFF * dist;
         if (opacity < 0.04) continue;
-        out.push({ d: hexPath(x, y, r - 0.5, r * 0.18), opacity });
+        out.push({ x, y, opacity: Math.round(opacity * 100) / 100 });
       }
     }
     return out;
   }, [width, height, r, pitchX, pitchY]);
 
+  const corner = r * 0.18;
   return (
     <Svg
       width={width}
@@ -310,7 +344,13 @@ function Honeycomb({
       pointerEvents="none"
     >
       {cells.map((c, i) => (
-        <Path key={i} d={c.d} fill={fill} stroke={stroke} strokeWidth={1} opacity={c.opacity} />
+        <G key={i} opacity={c.opacity}>
+          {/* Stacked offset copies stand in for a 0 4px 12px drop shadow on every platform. */}
+          <Path d={hexPath(c.x, c.y + 4, r + 5, corner + 2)} fill={shadow} opacity={0.34} />
+          <Path d={hexPath(c.x, c.y + 4, r + 2.5, corner + 1)} fill={shadow} opacity={0.33} />
+          <Path d={hexPath(c.x, c.y + 4, r, corner)} fill={shadow} opacity={0.33} />
+          <Path d={hexPath(c.x, c.y, r - 0.5, corner)} fill={fill} stroke={stroke} strokeWidth={1} />
+        </G>
       ))}
     </Svg>
   );

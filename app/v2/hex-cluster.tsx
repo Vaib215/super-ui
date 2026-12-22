@@ -9,6 +9,7 @@ import {
 } from '@tamagui/lucide-icons-2';
 import { useEffect, useState } from 'react';
 import { Platform, ScrollView } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Text, View, XStack, YStack } from 'tamagui';
 
 import { Button } from '@/components/ui/button';
@@ -120,6 +121,22 @@ export default function HexClusterShowcase() {
           </ComponentPreview>
 
           <ComponentPreview
+            title="On a tinted page"
+            description={'The background honeycomb is soft glassy cells: translucent white fill, a near-white border and a faint drop shadow, fading out from the centre (0.73, 0.46, 0.19 along the middle row). It is made for a light tinted page like this one (#F3F5FC fading to white). Cells the box edge would cut are left out, and the glow overflows the box and fades on its own, so nothing ends in a hard line, even at full bloom over white. backgroundTileFill, backgroundTileColor and backgroundTileShadowColor restyle the cells; backgroundTileColor="transparent" hides them.'}
+            code={`<HexCluster
+  items={items}
+  activeIndex={3}
+  complete={complete}
+  height={228}
+  backgroundTileFill="rgba(255, 255, 255, 0.6)"
+  backgroundTileColor="rgba(255, 255, 255, 0.95)"
+  backgroundTileShadowColor="rgba(51, 64, 128, 0.05)"
+/>`}
+          >
+            <TintedDemo />
+          </ComponentPreview>
+
+          <ComponentPreview
             title="Size and colors"
             description="size sets the tile width; activeColors, accentColor and the tile colors take theme tokens or raw colors."
             code={`<HexCluster
@@ -153,6 +170,31 @@ export default function HexClusterShowcase() {
         </YStack>
       </ScrollView>
     </View>
+  );
+}
+
+function TintedDemo() {
+  const [complete, setComplete] = useState(true);
+  return (
+    <YStack width="100%" maxWidth={393} alignSelf="center" gap="3">
+      <View width="100%" height={340} overflow="hidden" borderRadius={12} backgroundColor="white">
+        {/* The page tint: #F3F5FC fading to white by 70%, then white below the cluster. */}
+        <Svg width="100%" height={340} style={{ position: 'absolute', left: 0, top: 0 }}>
+          <Defs>
+            <LinearGradient id="hex-page" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor="#F3F5FC" />
+              <Stop offset="0.7" stopColor="#FFFFFF" />
+            </LinearGradient>
+          </Defs>
+          <Rect x={0} y={0} width="100%" height={340} fill="url(#hex-page)" />
+        </Svg>
+        <View height={40} />
+        <HexCluster items={RING} activeIndex={3} complete={complete} height={228} />
+      </View>
+      <Button size="small" variant="secondary" alignSelf="center" onPress={() => setComplete((c) => !c)}>
+        {complete ? 'Show working' : 'Show complete'}
+      </Button>
+    </YStack>
   );
 }
 
