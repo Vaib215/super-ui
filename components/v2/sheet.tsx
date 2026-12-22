@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -311,10 +312,13 @@ function ModalSheet({
   const drag = useSharedValue(0);
   const height = useSharedValue(window.height);
   const dragStart = useSharedValue(0);
+  // Latest values for the close-animation callback; synced after render (React Compiler safe).
   const openRef = useRef(open);
-  openRef.current = open;
   const onClosedRef = useRef(onClosed);
-  onClosedRef.current = onClosed;
+  useLayoutEffect(() => {
+    openRef.current = open;
+    onClosedRef.current = onClosed;
+  });
 
   const topInset = insets?.top ?? 0;
   const bottomInset = safeArea ? (insets?.bottom ?? 0) : 0;
@@ -358,14 +362,17 @@ function ModalSheet({
     };
   }, [mounted]);
 
+  // Bumped on every close request, so a parent that keeps the sheet open can be detected.
+  const [closeRequests, setCloseRequests] = useState(0);
   const requestClose = useCallback(() => {
     if (!dismissible) return;
     onOpenChange?.(false);
-    // If the parent keeps it open, settle back instead of staying half-dragged.
-    requestAnimationFrame(() => {
-      if (openRef.current) drag.set(withSpring(0, SNAP_BACK));
-    });
-  }, [dismissible, onOpenChange, drag]);
+    setCloseRequests((n) => n + 1);
+  }, [dismissible, onOpenChange]);
+  // If the parent keeps it open, settle back instead of staying half-dragged.
+  useEffect(() => {
+    if (closeRequests > 0 && open) drag.set(withSpring(0, SNAP_BACK));
+  }, [closeRequests, open, drag]);
 
   // Whether the current drag is past the dismiss threshold, so the haptic fires once per crossing.
   const pastThreshold = useSharedValue(false);

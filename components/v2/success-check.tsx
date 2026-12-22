@@ -164,18 +164,14 @@ export function SuccessCheck({
 
   // Success haptic as the stroke starts drawing (after the pop's 160ms lead-in).
   const wasVisible = useRef(start !== 'hidden');
-  const hapticsRef = useRef(haptics);
-  hapticsRef.current = haptics;
   useEffect(() => {
     const shown = state !== 'hidden';
     const appearing = shown && !wasVisible.current;
     wasVisible.current = shown;
-    if (!appearing) return;
-    const timer = setTimeout(() => {
-      if (hapticsRef.current) haptic.success();
-    }, reducedMotion ? 0 : 160);
+    if (!appearing || !haptics) return;
+    const timer = setTimeout(() => haptic.success(), reducedMotion ? 0 : 160);
     return () => clearTimeout(timer);
-  }, [state, reducedMotion]);
+  }, [state, reducedMotion, haptics]);
 
   // Settle callbacks and the automatic collapse.
   const callbacks = useRef({ onDone, onStateChange });
