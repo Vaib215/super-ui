@@ -197,22 +197,24 @@ export function SuccessCheck({
     return () => timers.forEach(clearTimeout);
   }, [state, collapseAfter, reducedMotion, stateProp]);
 
-  // Announce once each time the check appears. The live region starts empty and
-  // is filled after mount, so web screen readers pick up the change.
+  // Announce once each time the check appears. The live region renders empty
+  // first and is filled once the check starts drawing, so web screen readers
+  // pick up the change; hiding empties it again.
   const visible = state !== 'hidden';
   const spoken =
     announcement ??
     (typeof label === 'string' || typeof label === 'number' ? String(label) : 'Success');
-  const [liveText, setLiveText] = useState('');
+  const [announced, setAnnounced] = useState('');
+  const liveText = visible ? announced : '';
   useEffect(() => {
-    if (!visible) {
-      setLiveText('');
-      return;
-    }
-    setLiveText(spoken);
-    // iOS has no live regions.
-    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(spoken);
-  }, [visible, spoken]);
+    if (!visible) return;
+    const timer = setTimeout(() => {
+      setAnnounced(spoken);
+      // iOS has no live regions.
+      if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(spoken);
+    }, reducedMotion ? 0 : 160);
+    return () => clearTimeout(timer);
+  }, [visible, spoken, reducedMotion]);
 
   const circleStyle = useAnimatedStyle(() => {
     const c = compact.get();

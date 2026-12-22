@@ -5,6 +5,7 @@ import {
   isValidElement,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -243,7 +244,9 @@ function VideoSheetContent({
   // preload={false}: play once the source attached by the first press is ready.
   const pendingPlay = useRef(false);
   const onPlayingChangeRef = useRef(onPlayingChange);
-  onPlayingChangeRef.current = onPlayingChange;
+  useLayoutEffect(() => {
+    onPlayingChangeRef.current = onPlayingChange;
+  });
 
   const player = useVideoPlayer(loaded ? source : null, (p) => {
     p.timeUpdateEventInterval = TICK;

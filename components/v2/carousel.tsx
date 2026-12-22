@@ -126,17 +126,21 @@ export function useCarousel({
   const target = useRef(index);
   const requested = useRef(index);
 
-  const moveTo = (position: number, feedback = true) => {
-    if (count === 0) return;
-    const next = loop ? position : Math.min(Math.max(position, 0), count - 1);
-    const nextIndex = mod(next, count);
-    requested.current = next;
-    setMove((m) => m + 1);
-    if (nextIndex === index) return;
-    if (feedback && haptics) haptic.selection();
-    if (indexProp === undefined) setInnerIndex(nextIndex);
-    onIndexChange?.(nextIndex);
-  };
+  // Stable between slide changes, so Carousel.Content's pan gesture can call it directly.
+  const moveTo = useCallback(
+    (position: number, feedback = true) => {
+      if (count === 0) return;
+      const next = loop ? position : Math.min(Math.max(position, 0), count - 1);
+      const nextIndex = mod(next, count);
+      requested.current = next;
+      setMove((m) => m + 1);
+      if (nextIndex === index) return;
+      if (feedback && haptics) haptic.selection();
+      if (indexProp === undefined) setInnerIndex(nextIndex);
+      onIndexChange?.(nextIndex);
+    },
+    [count, loop, index, indexProp, haptics, onIndexChange],
+  );
 
   const springRef = useRef(spring);
   useEffect(() => {
@@ -296,11 +300,8 @@ function CarouselContent({
   const width = useSharedValue(0);
   const dragStart = useSharedValue(0);
 
-  const moveToRef = useRef(moveTo);
-  useEffect(() => {
-    moveToRef.current = moveTo;
-  });
-  const settle = useCallback((position: number) => moveToRef.current(position), []);
+  // No ref here: the React Compiler treats gesture callbacks as render-time code.
+  const settle = useCallback((position: number) => moveTo(position), [moveTo]);
 
   const pan = useMemo(
     () =>
