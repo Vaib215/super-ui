@@ -435,7 +435,7 @@ const [selected, setSelected] = useState<string | null>(null);
       'react-native-svg',
     ],
     description:
-      'Honeycomb progress visual: the active step glows in a gradient hex tile, finished steps slide left with a check, and complete blooms into a seven-tile cluster. Accepts any icon element. Behind it, a honeycomb of soft glassy cells (backgroundTileFill, backgroundTileColor border, backgroundTileShadowColor drop shadow) fades out from the centre for a light tinted page; cells the box edge would cut are left out and the glow overflows the box, so nothing ends in a hard line. backgroundTileColor="transparent" hides the honeycomb.',
+      'Honeycomb progress visual: the active step glows in a gradient hex tile, finished steps slide left with a check, and complete deals the item tiles into a ring: they orbit clockwise from the left slot as one train, each easing into its own place round the checked centre while the lead makes the full lap (reduced motion jumps straight to the ring). Items swapped in the same render as complete orbit too. Accepts any icon element. Behind it, a honeycomb of soft glassy cells (backgroundTileFill, backgroundTileColor border, backgroundTileShadowColor drop shadow) fades out from the centre for a light tinted page; cells the box edge would cut are left out and the glow overflows the box, so nothing ends in a hard line. backgroundTileColor="transparent" hides the honeycomb.',
     example: `import { HexCluster } from '@/components/v2/hex-cluster';
 import { Goal, ShieldCheck, Sparkles } from '@tamagui/lucide-icons-2';
 

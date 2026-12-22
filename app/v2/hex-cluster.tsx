@@ -36,7 +36,7 @@ const RING = [
   { id: 'sparkles', icon: <Sparkles /> },
 ];
 
-/** Two frames per step (working, then checked), then the finished bloom. */
+/** Two frames per step (working, then checked), then the finished ring. */
 const FRAMES = STEPS.length * 2 + 1;
 
 export default function HexClusterShowcase() {
@@ -54,7 +54,7 @@ export default function HexClusterShowcase() {
           </Text>
           <Text fontSize={15} color="color10">
             A honeycomb progress visual. The active step glows in a gradient tile, finished steps
-            slide left with a check, and the final state blooms into a ring of seven tiles. Screen
+            slide left with a check, and at the end the item tiles orbit the centre and drop into a ring, one by one. Screen
             readers hear one summary built from aria-label, such as "Building your plan: step 3 of
             6, setting limits that fit you, in progress".
           </Text>
@@ -77,17 +77,19 @@ export default function HexClusterShowcase() {
         <YStack gap="7">
           <ComponentPreview
             title="Sequence"
-            description="Each step shows its icon, then a check, then slides left as the next one takes the centre. complete blooms the cluster. Paired here with ProgressChecklist."
+            description="Each step shows its icon, then a check, then slides left as the next one takes the centre. On complete the ring tiles orbit clockwise from the left slot and peel off into place; here items swap to a ring set in the same render. Paired here with ProgressChecklist."
             code={`const items = [
   { id: 'answers', icon: <UserCheck />, label: 'reading your answers' },
   { id: 'match', icon: <Goal />, label: 'matching options to your style' },
   { id: 'limits', icon: <ShieldCheck />, label: 'setting limits that fit you' },
   // ...
 ];
+// Up to six tiles dealt round the centre when complete.
+const ring = [{ id: 'goal', icon: <Goal /> }, { id: 'shield', icon: <ShieldCheck /> } /* ... */];
 
 <HexCluster
   aria-label="Building your plan"
-  items={items}
+  items={complete ? ring : items}
   activeIndex={step}
   activeDone={checked}
   complete={complete}
@@ -217,7 +219,7 @@ function SequenceDemo() {
     <YStack width="100%" maxWidth={360} alignSelf="center" gap="4">
       <HexCluster
         aria-label="Building your plan"
-        items={STEPS}
+        items={complete ? RING : STEPS}
         activeIndex={step}
         activeDone={checked}
         complete={complete}

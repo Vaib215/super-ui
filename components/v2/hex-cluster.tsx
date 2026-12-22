@@ -18,6 +18,7 @@ import Animated, {
   withSequence,
   withSpring,
   withTiming,
+  type SharedValue,
   type WithSpringConfig,
   type WithTimingConfig,
 } from 'react-native-reanimated';
@@ -34,6 +35,32 @@ const POP: WithSpringConfig = { damping: 11, stiffness: 260, mass: 0.7 };
  * upsample it and look soft until it settles.
  */
 const POP_CLAMPED: WithSpringConfig = { ...POP, overshootClamping: true };
+
+/**
+ * The completion orbit. The ring tiles start stacked on the left slot and travel clockwise
+ * round the centre as one train; each drops off at its own slot and the lead tile makes the
+ * full lap. Angles are degrees clockwise from the left slot (RING[5]), so RING[i] sits at
+ * (i + 1) × 60.
+ */
+const ORBIT_MS = 1200;
+/** Degrees over which a tile eases into its slot instead of stopping dead. */
+const ORBIT_SETTLE = 36;
+/**
+ * Degrees the stack travels while the tiles under the lead fade in, so their stacked shadows
+ * never read as six tiles. The lead itself shows from the first frame, so the tile sitting on
+ * the left slot never blinks.
+ */
+const ORBIT_FADE = 20;
+
+/**
+ * Smooth minimum of `a` and `b`: equal to min(a, b) once they are `k` apart, and never above
+ * it, so a tile slows into its slot without overshooting.
+ */
+function softMin(a: number, b: number, k: number) {
+  'worklet';
+  const h = Math.max(k - Math.abs(a - b), 0) / k;
+  return Math.min(a, b) - (h * h * k) / 4;
+}
 
 /** Even px, so a box centred with -size / 2 lands on whole pixels. */
 const even = (n: number) => Math.ceil(n / 2) * 2;
@@ -123,7 +150,11 @@ export type HexClusterProps = Omit<ViewProps, 'children'> & {
   activeIndex: number;
   /** Show the centre tile as finished (a check) before moving on to the next step. */
   activeDone?: boolean;
-  /** Bloom into the finished cluster: a checked centre ringed by up to six item tiles. */
+  /**
+   * Finish: the centre shows a check and the item tiles orbit clockwise from the left slot,
+   * each dropping into its place round the centre (up to six). Tiles that mount already
+   * complete orbit too, so `items` can be swapped in the same render.
+   */
   complete?: boolean;
   /** Tile width in px. The cluster scales from it. */
   size?: number;
@@ -196,6 +227,24 @@ export function HexCluster({
 
   const geometry = { size, r, pitchX, pitchY, iconSize, activeIconSize };
 
+  // One progress value drives the whole orbit: 0 is the stack on the left slot, 1 the full ring.
+  const orbitEnd = Math.min(count, RING.length) * 60 + ORBIT_SETTLE;
+  const orbitMs = Math.max(450, Math.round((ORBIT_MS * orbitEnd) / (360 + ORBIT_SETTLE)));
+  const orbit = useSharedValue(complete ? 1 : 0);
+  useEffect(() => {
+    if (!complete) {
+      orbit.set(0);
+      return;
+    }
+    if (reducedMotion) {
+      orbit.set(1);
+      return;
+    }
+    // Already under way or done (a cluster that mounts complete starts at 1 and stays put).
+    if (orbit.get() > 0) return;
+    orbit.set(withTiming(1, { duration: orbitMs, easing: Easing.inOut(Easing.cubic) }));
+  }, [complete, reducedMotion, orbitMs, orbit]);
+
   // One summary for screen readers; the tiles themselves are decorative.
   const stepLabel = items[index]?.label;
   const summary =
@@ -245,20 +294,22 @@ export function HexCluster({
             if (complete) {
               slot =
                 i < RING.length
-                  ? { x: RING[i][0], y: RING[i][1], visible: true, checked: false, delay: i * 45 }
-                  : { x: 0, y: 0, visible: false, checked: false, delay: 0 };
+                  ? { x: RING[i][0], y: RING[i][1], visible: true, checked: false, orbitTo: (i + 1) * 60 }
+                  : { x: 0, y: 0, visible: false, checked: false, orbitTo: 0 };
             } else if (offset === 0) {
-              slot = { x: 0, y: 0, visible: false, checked: false, delay: 0 };
+              slot = { x: 0, y: 0, visible: false, checked: false, orbitTo: 0 };
             } else if (offset === -1 || offset === 1) {
-              slot = { x: offset, y: 0, visible: true, checked: offset < 0, delay: 0 };
+              slot = { x: offset, y: 0, visible: true, checked: offset < 0, orbitTo: 0 };
             } else {
-              slot = { x: Math.sign(offset) * 2, y: 0, visible: false, checked: offset < 0, delay: 0 };
+              slot = { x: Math.sign(offset) * 2, y: 0, visible: false, checked: offset < 0, orbitTo: 0 };
             }
             return (
               <PlainTile
                 key={item.id}
                 item={item}
                 slot={slot}
+                orbit={orbit}
+                orbitEnd={orbitEnd}
                 geometry={geometry}
                 colors={colors}
                 reducedMotion={reducedMotion}
@@ -298,7 +349,14 @@ type Colors = {
   bgFill: string;
   bgShadow: string;
 };
-type TileSlot = { x: number; y: number; visible: boolean; checked: boolean; delay: number };
+type TileSlot = {
+  x: number;
+  y: number;
+  visible: boolean;
+  checked: boolean;
+  /** Degrees this tile travels in the completion orbit; 0 when it isn't orbiting. */
+  orbitTo: number;
+};
 
 // ── Background ───────────────────────────────────────────────────
 
@@ -411,12 +469,16 @@ function Glow({
 function PlainTile({
   item,
   slot,
+  orbit,
+  orbitEnd,
   geometry,
   colors,
   reducedMotion,
 }: {
   item: HexClusterItem;
   slot: TileSlot;
+  orbit: SharedValue<number>;
+  orbitEnd: number;
   geometry: Geometry;
   colors: Colors;
   reducedMotion: boolean;
@@ -430,28 +492,46 @@ function PlainTile({
   const shown = useSharedValue(slot.visible ? 1 : 0);
   const checked = useSharedValue(slot.checked ? 1 : 0);
 
+  const orbitTo = slot.orbitTo;
+
   useEffect(() => {
-    if (reducedMotion) {
+    // The orbit draws an orbiting tile's path, so its resting values jump straight to the
+    // ring slot; leaving complete then glides from there.
+    if (reducedMotion || orbitTo > 0) {
       x.set(tx);
       y.set(ty);
       shown.set(slot.visible ? 1 : 0);
-      checked.set(slot.checked ? 1 : 0);
+      checked.set(reducedMotion ? (slot.checked ? 1 : 0) : withTiming(slot.checked ? 1 : 0, { duration: 220 }));
       return;
     }
-    x.set(withDelay(slot.delay, withTiming(tx, GLIDE)));
-    y.set(withDelay(slot.delay, withTiming(ty, GLIDE)));
-    shown.set(withDelay(slot.delay, withTiming(slot.visible ? 1 : 0, { duration: 260 })));
+    x.set(withTiming(tx, GLIDE));
+    y.set(withTiming(ty, GLIDE));
+    shown.set(withTiming(slot.visible ? 1 : 0, { duration: 260 }));
     checked.set(withTiming(slot.checked ? 1 : 0, { duration: 220 }));
-  }, [tx, ty, slot.visible, slot.checked, slot.delay, reducedMotion, x, y, shown, checked]);
+  }, [tx, ty, slot.visible, slot.checked, orbitTo, reducedMotion, x, y, shown, checked]);
 
-  const tileStyle = useAnimatedStyle(() => ({
-    opacity: shown.get(),
-    transform: [
-      { translateX: x.get() },
-      { translateY: y.get() },
-      { scale: 0.82 + 0.18 * shown.get() },
-    ],
-  }));
+  const tileStyle = useAnimatedStyle(() => {
+    let px = x.get();
+    let py = y.get();
+    let fade = 1;
+    if (orbitTo > 0) {
+      const travelled = orbit.get() * orbitEnd;
+      const angle = softMin(travelled, orbitTo, ORBIT_SETTLE);
+      // On the circle through every ring slot until it lands, then on its pixel-snapped slot.
+      if (angle < orbitTo) {
+        const rad = ((180 + angle) * Math.PI) / 180;
+        px = pitchX * Math.cos(rad);
+        py = pitchX * Math.sin(rad);
+      }
+      const lead = orbitTo + ORBIT_SETTLE >= orbitEnd;
+      fade = lead ? 1 : Math.min(travelled / ORBIT_FADE, 1);
+    }
+    const o = shown.get() * fade;
+    return {
+      opacity: o,
+      transform: [{ translateX: px }, { translateY: py }, { scale: 0.82 + 0.18 * o }],
+    };
+  });
   const iconStyle = useAnimatedStyle(() => ({
     opacity: 1 - checked.get(),
     transform: [{ scale: 1 - checked.get() * 0.4 }],
