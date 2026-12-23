@@ -308,7 +308,11 @@ function DigitColumn({
 
   return (
     <View style={{ height, overflow: 'hidden' }}>
-      <Animated.Text style={[textStyle, colorStyle, stripStyle]}>{STRIP}</Animated.Text>
+      {/* The strip gets its own full height: a text laid out inside the one-line window would be
+          cut to that line on iOS, leaving only the 0 drawn. */}
+      <Animated.View style={[{ height: height * 20 }, stripStyle]}>
+        <Animated.Text style={[textStyle, colorStyle]}>{STRIP}</Animated.Text>
+      </Animated.View>
     </View>
   );
 }
