@@ -132,8 +132,9 @@ export type ButtonProps = Omit<ViewProps, 'children' | 'size' | 'variant' | 'col
    * Liquid Glass (iOS 26+). `primary` and `secondary` keep their fill and outline with glass tinted
    * by the fill on top; `ghost` has no surface at rest and shows a clear glass capsule while
    * pressed. All three take the liquid press: the surface swells under the finger, leans after it
-   * while held and springs back on release (none while disabled or loading). Defaults to the
-   * `GlassProvider` setting (on). Off on Android, web and with Reduce Transparency.
+   * while held and springs back on release (none while disabled or loading). A disabled button has
+   * no glass, only its flat fill. Defaults to the `GlassProvider` setting (on). Off on Android, web
+   * and with Reduce Transparency.
    */
   glass?: boolean;
   children?: ReactNode;
@@ -244,8 +245,9 @@ export function Button({
         // No surface at rest: clear glass materializes while pressed.
         <GlassSurface enabled={glassOn} radius={radius} variant={liquid.held ? 'clear' : 'none'} animate />
       ) : (
+        // Disabled stays flat: glass brightens its light grey fill to near white, hiding the label.
         <GlassSurface
-          enabled={glassOn}
+          enabled={glassOn && !disabled}
           radius={radius}
           inset={1}
           tint={glassTint(rest.backgroundColor, tokens.bg)}

@@ -39,7 +39,7 @@ const carousel = useCarousel({ loop: true });
       'expo-glass-effect',
     ],
     description:
-      'Full-width action button with a near-black fill and small radius. Primary, secondary (outline) and ghost variants, three sizes, leading and trailing icons, and disabled and loading states. Light impact haptic on press (never while disabled or loading); haptics={false} opts out. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide. Liquid Glass on iOS 26+ (expo-glass-effect): primary and secondary keep their fill and outline under glass tinted by the fill, and ghost shows a clear glass capsule only while pressed. All three take the liquid press: it swells under the finger, leans after it while held and springs back on release (none while disabled or loading). glass={false} opts out; GlassProvider enabled={false} from glass.tsx sets the app-wide default. Android, web, iOS before 26 and Reduce Transparency render exactly as before.',
+      'Full-width action button with a near-black fill and small radius. Primary, secondary (outline) and ghost variants, three sizes, leading and trailing icons, and disabled and loading states. Light impact haptic on press (never while disabled or loading); haptics={false} opts out. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide. Liquid Glass on iOS 26+ (expo-glass-effect): primary and secondary keep their fill and outline under glass tinted by the fill, and ghost shows a clear glass capsule only while pressed. All three take the liquid press: it swells under the finger, leans after it while held and springs back on release (none while disabled or loading). A disabled button has no glass, only its flat fill. glass={false} opts out; GlassProvider enabled={false} from glass.tsx sets the app-wide default. Android, web, iOS before 26 and Reduce Transparency render exactly as before.',
     example: `import { ArrowRight } from '@tamagui/lucide-icons-2';
 import { Button } from '@/components/v2/button';
 
@@ -934,5 +934,38 @@ const shake = useRef<ShakeHandle>(null);
 
 <RollingNumber value={total} signed currency="₹" fontSize={30} fontWeight="600" fontFamily="figtree" />
 <RollingNumber value="₹1,04,820" fontSize={17} color="color12" />`,
+  },
+  'story-viewer': {
+    files: [
+      { path: 'components/v2/story-viewer.tsx' },
+      { path: 'components/v2/button.tsx' },
+      { path: 'components/v2/glass.tsx' },
+      { path: 'components/v2/haptics.ts' },
+    ],
+    dependencies: [
+      'tamagui',
+      'expo-image',
+      '@tamagui/lucide-icons-2',
+      'react-native-reanimated',
+      'react-native-worklets',
+      'react-native-gesture-handler',
+      'react-native-safe-area-context',
+      'react-native-svg',
+      'expo-haptics',
+      'expo-glass-effect',
+    ],
+    description:
+      'Full-screen, tap-through story of 1..n slides: a full-bleed picture, serif title and body with an optional button and link, under progress bars, a label and a close button. Slides move on after 5s (duration, or durationMs per slide) on a UI-thread timer; the last one waits. Tap the right two thirds for next (closes on the last slide), the left third for previous (restarts the first), press and hold to pause and hide the bars, label and close button. The timer also stops with paused and in the background. Pictures crossfade over 300ms without showing black, and the next one is preloaded. It fills its parent and never claims vertical pans, so put it on a full-screen route with a native swipe to dismiss. Screen readers get Next, Previous and Close actions, the position (2 of 3) and no auto-advance; Reduce Motion cuts instead of fading. Selection haptic on taps; haptics={false} opts out. Liquid Glass on iOS 26+ (expo-glass-effect): clear glass with the liquid press on the close button; glass={false} opts out.',
+    example: `import { StoryViewer } from '@/components/v2/story-viewer';
+
+<StoryViewer
+  label="Learn · what's a profitable month?"
+  slides={[
+    { id: '1', image: require('./one.jpg'), title: "what's a profitable month?", body: 'A month that ends in profit.' },
+    { id: '2', image: require('./two.jpg'), title: 'no fee in loss months.', actionLabel: 'Got it', linkLabel: "See how it's counted", onLink: openDetails },
+  ]}
+  onComplete={markAsSeen}
+  onClose={router.back}
+/>`,
   },
 };

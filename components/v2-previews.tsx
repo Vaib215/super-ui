@@ -31,6 +31,7 @@ import { PlanCard } from '@/components/v2/plan-card';
 import { TargetProgress } from '@/components/v2/target-progress';
 import { HeroHeader } from '@/components/v2/hero-header';
 import { Sheet } from '@/components/v2/sheet';
+import { StoryViewer } from '@/components/v2/story-viewer';
 import { VideoSheet } from '@/components/v2/video-sheet';
 import { Play as VideoSheetPlay, Ticket as HeroTicket } from '@tamagui/lucide-icons-2';
 import { DetailList } from '@/components/v2/detail-list';
@@ -76,6 +77,34 @@ function TabBarPreview() {
   );
 }
 
+/** A still story: the phone frame at a third of its size. */
+function StoryPreview() {
+  return (
+    <View width={130} height={210} borderRadius={10} overflow="hidden" pointerEvents="none">
+      <View width={325} height={525} transformOrigin="top left" transform={[{ scale: 0.4 }]}>
+        <StoryViewer
+          paused
+          glass={false}
+          label="Learn · what's a profitable month?"
+          slides={STORY_PREVIEW}
+          initialIndex={1}
+          onClose={noop}
+        />
+      </View>
+    </View>
+  );
+}
+const STORY_PREVIEW = [
+  { id: 'a', image: null, title: '' },
+  {
+    id: 'b',
+    image: require('../assets/stories/profitable-month-2.jpg'),
+    title: 'no fee in loss months.',
+    body: "If a month ends in a loss, it isn't counted.",
+  },
+  { id: 'c', image: null, title: '' },
+];
+
 /** Grid items for every v2 component that has a preview, linking under `basePath`. */
 export function v2PreviewItems(basePath: '/' | '/v2/'): PreviewItem[] {
   return COMPONENT_ROUTES_V2.flatMap((route) => {
@@ -118,6 +147,7 @@ const DESIGN_WIDTH: Partial<Record<string, number>> = {
 };
 
 export const V2_PREVIEWS: Partial<Record<string, () => ReactElement>> = {
+  'story-viewer': () => <StoryPreview />,
   'rolling-number': () => <RollingNumberPreview />,
   'segmented-control': () => (
     <YStack gap="4" width="100%">
