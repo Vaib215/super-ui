@@ -251,12 +251,13 @@ const numpad = useNumpad({ maxLength: 10, defaultVisible: true });
 />`,
   },
   'stat-strip': {
-    files: [{ path: 'components/v2/stat-strip.tsx' }],
+    files: [{ path: 'components/v2/stat-strip.tsx' }, { path: 'components/v2/rolling-number.tsx' }],
     dependencies: [
       'tamagui',
+      'react-native-reanimated',
     ],
     description:
-      'Rounded strip of labelled values split by thin dividers. Three sizes (large = a "Key figures" card); per-item value and label colours; label/value size and line height, gap, column padding and divider height can be overridden. Values shrink to fit or wrap on narrow screens. align="start" left-aligns labels and values and lines the first column up with content above the strip.',
+      'Rounded strip of labelled values split by thin dividers. Three sizes (large = a "Key figures" card); per-item value and label colours; label/value size and line height, gap, column padding and divider height can be overridden. Values shrink to fit or wrap on narrow screens. align="start" left-aligns labels and values and lines the first column up with content above the strip. rolling (on the strip or an item) rolls plain values like an odometer when they change, via rolling-number; rolling values keep their full size instead of shrinking to fit.',
     example: `import { StatStrip } from '@/components/v2/stat-strip';
 
 <StatStrip size="medium">
@@ -268,6 +269,13 @@ const numpad = useNumpad({ maxLength: 10, defaultVisible: true });
 <StatStrip size="large">
   <StatStrip.Item label="Annual XIRR" value="60%" valueColor="green10" />
   <StatStrip.Item label="Max Drawdown" value="-20%" valueColor="red10" />
+</StatStrip>
+
+// Values roll to the new period's figures
+<StatStrip align="start" rolling>
+  <StatStrip.Item label="Trades" value={stats.trades} />
+  <StatStrip.Item label="Won" value={stats.won} />
+  <StatStrip.Item label="Biggest loss" value={stats.biggestLoss} valueColor="red10" />
 </StatStrip>`,
   },
   'period-tracker': {
@@ -455,6 +463,7 @@ import { Goal, ShieldCheck, Sparkles } from '@tamagui/lucide-icons-2';
       { path: 'components/v2/plan-card.tsx' },
       { path: 'components/v2/button.tsx' },
       { path: 'components/v2/stat-strip.tsx' },
+      { path: 'components/v2/rolling-number.tsx' },
       { path: 'components/v2/text-link.tsx' },
       { path: 'components/v2/haptics.ts' },
     ],
@@ -530,7 +539,7 @@ import { Goal, ShieldCheck, Sparkles } from '@tamagui/lucide-icons-2';
 />`,
   },
   'metric': {
-    files: [{ path: 'components/v2/metric.tsx' }],
+    files: [{ path: 'components/v2/metric.tsx' }, { path: 'components/v2/rolling-number.tsx' }],
     dependencies: [
       'tamagui',
       'react-native-reanimated',
@@ -538,7 +547,7 @@ import { Goal, ShieldCheck, Sparkles } from '@tamagui/lucide-icons-2';
       '@tamagui/lucide-icons-2',
     ],
     description:
-      'Key number display: small label, big value colored by sign and a change pill or inline delta. Optional header with a tag, value-over-label stats underneath, serif face, dark tone for hero backgrounds and a UI-thread count-up. changeVisible fades the change in or out without remounting (space kept), and changeDelay fades it in after a wait, e.g. once a chart has drawn.',
+      'Key number display: small label, big value colored by sign and a change pill or inline delta. Optional header with a tag, value-over-label stats underneath, serif face, dark tone for hero backgrounds and a UI-thread count-up. changeVisible fades the change in or out without remounting (space kept), and changeDelay fades it in after a wait, e.g. once a chart has drawn. rolling rolls the value like an odometer when it changes (via rolling-number), cross-fading the color when the sign flips; with countUp it counts up on mount, then rolls.',
     example: `import { Metric } from '@/components/v2/metric';
 
 <Metric
@@ -549,7 +558,10 @@ import { Goal, ShieldCheck, Sparkles } from '@tamagui/lucide-icons-2';
   value={1240}
   signed
   change="+11.6%"
-/>`,
+/>
+
+// Rolls to each new value, e.g. on a period switch
+<Metric label="Today" value={periodTotal} signed rolling />`,
   },
   'line-chart': {
     files: [{ path: 'components/v2/line-chart.tsx' }],
@@ -881,5 +893,15 @@ const shake = useRef<ShakeHandle>(null);
   <Input value={email} onChangeText={setEmail} />
 </Shake>
 <Button onPress={() => (valid ? submit() : shake.current?.shake())}>continue</Button>`,
+  },
+  'rolling-number': {
+    files: [{ path: 'components/v2/rolling-number.tsx' }],
+    dependencies: ['tamagui', 'react-native-reanimated'],
+    description:
+      'Odometer-style number. When the value changes only the changed digits roll, staggered from the right: up when it grows, down when it shrinks. Added or removed digits fade while the rest glide (e.g. ₹940 to ₹2,840), and the color cross-fades when the sign flips. Built-in rupee formatting with Indian or western grouping, signed +/− with a real minus, or any string. Takes font size, line height, weight, family (a config font key or raw), letter spacing and color. Runs on the UI thread; instant under reduced motion. Screen readers get the whole value. Used by metric and stat-strip (rolling).',
+    example: `import { RollingNumber } from '@/components/v2/rolling-number';
+
+<RollingNumber value={total} signed currency="₹" fontSize={30} fontWeight="600" fontFamily="figtree" />
+<RollingNumber value="₹1,04,820" fontSize={17} color="color12" />`,
   },
 };

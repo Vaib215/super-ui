@@ -12,6 +12,8 @@ import {
   type YStackProps,
 } from 'tamagui';
 
+import { RollingNumber } from '@/components/v2/rolling-number';
+
 export type StatStripSize = 'small' | 'medium' | 'large';
 export type StatStripAlign = 'center' | 'start';
 
@@ -54,6 +56,7 @@ type StatStripContextValue = {
   gap: number;
   itemPadH: number;
   align: StatStripAlign;
+  rolling: boolean;
 };
 
 const StatStripContext = createContext<StatStripContextValue>({
@@ -69,6 +72,7 @@ const StatStripContext = createContext<StatStripContextValue>({
   gap: SIZES.medium.gap,
   itemPadH: SIZES.medium.itemPadH,
   align: 'center',
+  rolling: false,
 });
 
 /** Each item's column index, so a `start`-aligned strip can line its first column up with the edge. */
@@ -116,6 +120,12 @@ export type StatStripProps = XStackProps & {
    * column's left padding so it lines up with content above the strip.
    */
   align?: StatStripAlign;
+  /**
+   * Roll plain (string or number) values like an odometer when they change, e.g. on a period
+   * switch: only changed digits move, staggered. A rolling value keeps its full size: it does not
+   * shrink to fit (`fit`), so leave it room. Items can override it.
+   */
+  rolling?: boolean;
   /** Font for the labels and values, e.g. "figtree" (a config font key). Defaults to the body font. */
   fontFamily?: string;
 };
@@ -136,6 +146,7 @@ function StatStripRoot({
   itemGap,
   itemPaddingHorizontal,
   align = 'center',
+  rolling = false,
   fontFamily,
   children,
   ...rest
@@ -160,6 +171,7 @@ function StatStripRoot({
         gap: itemGap ?? s.gap,
         itemPadH: itemPaddingHorizontal ?? s.itemPadH,
         align,
+        rolling,
       }}
     >
       <XStack
@@ -203,11 +215,20 @@ export type StatStripItemProps = Omit<YStackProps, 'children'> & {
   valueColor?: ColorTokens;
   /** This column's label color. Defaults to the strip's `labelColor`. */
   labelColor?: ColorTokens;
+  /** Roll this value when it changes. Defaults to the strip's `rolling`. */
+  rolling?: boolean;
 };
 
 const plain = (n: ReactNode) => typeof n === 'string' || typeof n === 'number';
 
-function StatStripItem({ label, value, valueColor: valueColorProp, labelColor: labelColorProp, ...rest }: StatStripItemProps) {
+function StatStripItem({
+  label,
+  value,
+  valueColor: valueColorProp,
+  labelColor: labelColorProp,
+  rolling: rollingProp,
+  ...rest
+}: StatStripItemProps) {
   const ctx = useContext(StatStripContext);
   const index = useContext(StatStripIndexContext);
   const { fit, minScale, font, align } = ctx;
@@ -215,6 +236,7 @@ function StatStripItem({ label, value, valueColor: valueColorProp, labelColor: l
   const ta = start ? 'left' : 'center';
   const labelColor = labelColorProp ?? ctx.labelColor;
   const valueColor = valueColorProp ?? ctx.valueColor;
+  const rolling = rollingProp ?? ctx.rolling;
   // Read as one element, "Member ID: 7539". Native groups the item; the web gets a
   // visually hidden colon so the label and value run together.
   const nativeA11y = isWeb
@@ -259,6 +281,16 @@ function StatStripItem({ label, value, valueColor: valueColorProp, labelColor: l
       )}
       {isValidElement(value) ? (
         value
+      ) : rolling && plain(value) ? (
+        // Shown as written (a number isn't regrouped), where the item's alignment puts it.
+        <RollingNumber
+          value={String(value)}
+          fontSize={ctx.valueSize}
+          lineHeight={ctx.valueLineHeight}
+          fontWeight="600"
+          fontFamily={font as string | undefined}
+          color={valueColor}
+        />
       ) : fit === 'shrink' ? (
         <FitText
           fontSize={ctx.valueSize}

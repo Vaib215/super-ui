@@ -216,6 +216,18 @@ export default function StatStripShowcase() {
           </ComponentPreview>
 
           <ComponentPreview
+            title="Rolling values"
+            description="rolling (on the strip, or per item) rolls plain values like an odometer when they change, e.g. on a period switch: only the changed digits move, staggered. It uses RollingNumber, installed with stat-strip. Rolling values keep their full size: they don't shrink to fit, so leave them room."
+            code={`<StatStrip align="start" rolling itemPaddingHorizontal={16} backgroundColor="transparent" paddingHorizontal={0}>
+  <StatStrip.Item label="Trades" value={p.trades} />
+  <StatStrip.Item label="Won" value={p.won} />
+  <StatStrip.Item label="Biggest loss" value={p.loss} valueColor="red10" />
+</StatStrip>`}
+          >
+            <RollingDemo />
+          </ComponentPreview>
+
+          <ComponentPreview
             title="Custom value"
             description="label and value take any node."
             code={`<StatStrip>
@@ -263,6 +275,36 @@ function Credentials(props: { fit?: 'shrink' | 'wrap' }) {
       <StatStrip.Item label="Member ID" value="7539" />
       <StatStrip.Item label="ISO certified" value="27001:2022" />
     </StatStrip>
+  );
+}
+
+const PERIODS = [
+  { trades: '18', won: '12', loss: '−₹1,120' },
+  { trades: '64', won: '41', loss: '−₹3,480' },
+  { trades: '241', won: '133', loss: '−₹12,400' },
+];
+
+function RollingDemo() {
+  const [i, setI] = useState(0);
+  const p = PERIODS[i];
+  return (
+    <Frame>
+      <YStack gap="4">
+        <StatStrip align="start" rolling itemPaddingHorizontal={16} backgroundColor="transparent" paddingHorizontal={0}>
+          <StatStrip.Item label="Trades" value={p.trades} />
+          <StatStrip.Item label="Won" value={p.won} />
+          <StatStrip.Item label="Biggest loss" value={p.loss} valueColor="red10" />
+        </StatStrip>
+        <StatStrip size="large" rolling>
+          <StatStrip.Item label="Trades" value={p.trades} />
+          <StatStrip.Item label="Won" value={p.won} />
+          <StatStrip.Item label="Biggest loss" value={p.loss} valueColor="red10" />
+        </StatStrip>
+        <Button size="small" variant="secondary" onPress={() => setI((n) => (n + 1) % PERIODS.length)}>
+          Next period
+        </Button>
+      </YStack>
+    </Frame>
   );
 }
 

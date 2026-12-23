@@ -42,6 +42,7 @@ import { ProfileHeader } from '@/components/v2/profile-header';
 import { Shake } from '@/components/v2/shake';
 import { LineChart as V2LineChart } from '@/components/v2/line-chart';
 import { ProgressRing } from '@/components/v2/progress-ring';
+import { RollingNumber } from '@/components/v2/rolling-number';
 import { RangeTrack } from '@/components/v2/range-track';
 import { AmountInput } from '@/components/v2/amount-input';
 import { SegmentedControl } from '@/components/v2/segmented-control';
@@ -117,6 +118,7 @@ const DESIGN_WIDTH: Partial<Record<string, number>> = {
 };
 
 export const V2_PREVIEWS: Partial<Record<string, () => ReactElement>> = {
+  'rolling-number': () => <RollingNumberPreview />,
   'segmented-control': () => (
     <YStack gap="4" width="100%">
       <SegmentedControl
@@ -506,6 +508,18 @@ function NumpadPreview() {
       />
     </YStack>
   );
+}
+
+const ROLLING_VALUES = [2840, 11960, -1120, 940];
+
+/** Rolls to the next value every two seconds. */
+function RollingNumberPreview() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setI((n) => (n + 1) % ROLLING_VALUES.length), 2000);
+    return () => clearInterval(id);
+  }, []);
+  return <RollingNumber value={ROLLING_VALUES[i]} signed currency="₹" fontSize={34} fontWeight="600" />;
 }
 
 const STEPS = ['reading your answers', 'matching your style', 'checking the history', 'putting it together'];

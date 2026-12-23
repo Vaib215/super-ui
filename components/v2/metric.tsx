@@ -35,6 +35,8 @@ import {
   type YStackProps,
 } from 'tamagui';
 
+import { RollingNumber } from '@/components/v2/rolling-number';
+
 const SERIF = Platform.select({
   web: 'ui-serif, Georgia, "Times New Roman", serif',
   ios: 'Georgia',
@@ -217,6 +219,13 @@ export type MetricProps = Omit<YStackProps, 'children' | 'title'> & {
   countFrom?: number;
   /** Count-up length in ms. */
   countDuration?: number;
+  /**
+   * Roll the value like an odometer when it changes (see RollingNumber): only changed digits move,
+   * up when it grows and down when it shrinks, and the color cross-fades when the sign flips.
+   * Works with a number or a plain string. With `countUp` it counts up on mount, then rolls on
+   * later changes.
+   */
+  rolling?: boolean;
   /** Rendered below, e.g. `<Metric.Stats>`. */
   children?: ReactNode;
 };
@@ -259,6 +268,7 @@ function MetricRoot({
   countUp = false,
   countFrom = 0,
   countDuration = 900,
+  rolling = false,
   changeVisible = true,
   changeDelay = 0,
   children,
@@ -298,6 +308,19 @@ function MetricRoot({
     fontVariant: ['tabular-nums'],
   };
 
+  const rollingValue = (shown: string) => (
+    <RollingNumber
+      value={shown}
+      fontSize={s.value}
+      lineHeight={s.valueLine}
+      fontWeight="600"
+      letterSpacing={valueTextProps.letterSpacing as number}
+      fontFamily={valueFont}
+      color={valueColor}
+    />
+  );
+  const settled = text == null ? null : rolling ? rollingValue(text) : <Text {...valueTextProps}>{text}</Text>;
+
   const valueNode = text != null ? (
     countUp && !format ? (
       <CountUp
@@ -310,12 +333,17 @@ function MetricRoot({
         grouping={grouping}
         text={text}
         textProps={valueTextProps}
+        settled={settled}
       />
     ) : (
-      <Text {...valueTextProps}>{text}</Text>
+      settled
     )
   ) : plain(value) ? (
-    <Text {...valueTextProps}>{value as ReactNode}</Text>
+    rolling ? (
+      rollingValue(String(value))
+    ) : (
+      <Text {...valueTextProps}>{value as ReactNode}</Text>
+    )
   ) : (
     (value as ReactNode)
   );
@@ -677,6 +705,7 @@ function CountUp({
   grouping,
   text,
   textProps,
+  settled,
 }: {
   to: number;
   from: number;
@@ -687,11 +716,13 @@ function CountUp({
   grouping: 'indian' | 'western';
   text: string;
   textProps: TextProps;
+  /** Shown once the count is done (or skipped): the plain value, or the rolling one. */
+  settled: ReactNode;
 }) {
   const reducedMotion = useReducedMotion();
   const theme = useTheme();
   const progress = useSharedValue(from);
-  // Counts once, from the values at mount; later value changes just show the new value.
+  // Counts once, from the values at mount; later value changes show (or, with `rolling`, roll to) the new value.
   const [start] = useState(() => ({ from, to, duration }));
   const [done, setDone] = useState(false);
   const running = !done && !reducedMotion && from !== to;
@@ -713,7 +744,7 @@ function CountUp({
     return { text: sign + formatAmount(signed ? Math.abs(v) : v, currency, decimals, grouping) } as any;
   });
 
-  if (!running) return <Text {...textProps}>{text}</Text>;
+  if (!running) return settled;
 
   const fontSize = textProps.fontSize as number;
   return (

@@ -204,6 +204,14 @@ export default function MetricShowcase() {
           </ComponentPreview>
 
           <ComponentPreview
+            title="Rolling"
+            description="rolling rolls the value like an odometer when it changes: only the changed digits move, up when it grows and down when it shrinks, and the green / red cross-fades when the sign flips. It uses RollingNumber, installed with metric. With countUp it counts up on mount, then rolls on later changes."
+            code={`<Metric label="Today" value={pnl} signed rolling change={change} />`}
+          >
+            <RollingDemo />
+          </ComponentPreview>
+
+          <ComponentPreview
             title="Change fade-in"
             description="changeDelay fades the change in after a wait (e.g. once a chart above has drawn), and changeVisible fades it in or out on demand. It never remounts and its space is kept, so nothing pops or shifts."
             code={`<Metric label="Total value" value="₹1,04,820" change="+₹4,820 · 4.82% since 2 sep" changeDelay={1600} />
@@ -272,6 +280,33 @@ function CountUpDemo() {
         />
         <Button size="sm" variant="secondary" fullWidth={false} onPress={() => setRun((r) => r + 1)}>
           Replay
+        </Button>
+      </YStack>
+    </Frame>
+  );
+}
+
+const ROLLING = [
+  { label: 'Today', value: 2840, change: '+1.2%' },
+  { label: 'This week', value: 11960, change: '+4.9%' },
+  { label: 'This month', value: -6215, change: '−2.4%' },
+];
+
+function RollingDemo() {
+  const [i, setI] = useState(0);
+  const p = ROLLING[i];
+  return (
+    <Frame>
+      <YStack gap="4" ai="center">
+        <Metric label={p.label} value={p.value} signed rolling change={p.change} />
+        <Button
+          size="sm"
+          variant="secondary"
+          fullWidth={false}
+          alignSelf="center"
+          onPress={() => setI((n) => (n + 1) % ROLLING.length)}
+        >
+          Next period
         </Button>
       </YStack>
     </Frame>
