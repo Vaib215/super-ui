@@ -17,6 +17,7 @@ import {
   type ViewProps,
   type XStackProps,
 } from 'tamagui';
+import { GlassSurface, glassRadius, useGlass } from '@/components/v2/glass';
 
 export type ChipVariant = 'subtle' | 'outline' | 'solid';
 /** `tag` is a compact uppercase label with small corners, e.g. "BUY". */
@@ -144,6 +145,12 @@ export type ChipProps = Omit<XStackProps, 'children'> & {
   /** Props for the label text. */
   textProps?: TextProps;
   disabled?: boolean;
+  /**
+   * Liquid Glass (iOS 26+) on a pressable chip: the same fill, tinted glass on top and the glass
+   * press response. Static chips stay flat. Defaults to the `GlassProvider` setting (on). Off on
+   * Android, web and with Reduce Transparency.
+   */
+  glass?: boolean;
   /** Label. Strings and `<Chip.Strong>` runs are laid out as one line of text. */
   children?: ReactNode;
 };
@@ -162,11 +169,13 @@ function ChipRoot({
   iconColor,
   textProps,
   disabled = false,
+  glass,
   onPress,
   children,
   ...rest
 }: ChipProps) {
   const theme = useTheme();
+  const glassOn = useGlass(glass);
   const sizing = SIZES[size];
   const toneTokens = tone ? TONES[tone] : null;
   const tokens =
@@ -237,6 +246,13 @@ function ChipRoot({
         outlineOffset={2}
         {...rest}
       >
+        <GlassSurface
+          enabled={glassOn && pressable}
+          radius={glassRadius(rest.borderRadius, isTag ? 4 : 999, rest.height, sizing.height)}
+          inset={1}
+          tint={rest.backgroundColor == null ? tokens.bg : undefined}
+          interactive
+        />
         {lead}
         {children == null ? null : isTextLike(children) ? (
           <Text

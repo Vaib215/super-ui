@@ -11,6 +11,7 @@ import {
   type ViewProps,
   type XStackProps,
 } from 'tamagui';
+import { GlassSurface, glassRadius, useGlass } from '@/components/v2/glass';
 
 export type NavHeaderProps = Omit<XStackProps, 'children'> & {
   /** Shows a round back button on the left and calls this when it's pressed. */
@@ -30,6 +31,11 @@ export type NavHeaderProps = Omit<XStackProps, 'children'> & {
    * own `fontFamily` wins. Defaults to the body font.
    */
   fontFamily?: string;
+  /**
+   * Liquid Glass on the default back button (iOS 26+). Defaults to the `GlassProvider` setting
+   * (on). Off on Android, web and with Reduce Transparency.
+   */
+  glass?: boolean;
 };
 
 // Default font for the parts, set by the header.
@@ -54,12 +60,13 @@ function NavHeaderRoot({
   safeArea = false,
   paddingTop,
   fontFamily,
+  glass,
   ...rest
 }: NavHeaderProps) {
   // Read the context directly so this works without a SafeAreaProvider.
   const insets = useContext(SafeAreaInsetsContext);
   const lead =
-    leading ?? (onBack ? <NavHeaderBack onPress={onBack} aria-label={backLabel} /> : null);
+    leading ?? (onBack ? <NavHeaderBack onPress={onBack} aria-label={backLabel} glass={glass} /> : null);
 
   return (
     <NavHeaderFontContext.Provider value={fontFamily as TextProps['fontFamily']}>
@@ -100,13 +107,19 @@ export type NavHeaderBackProps = Omit<ViewProps, 'children'> & {
   size?: number;
   /** Icon to show instead of the chevron. */
   children?: ReactNode;
+  /**
+   * Liquid Glass (iOS 26+) over the same white fill and border, with the glass press response.
+   * Defaults to the `GlassProvider` setting (on). Off on Android, web and with Reduce Transparency.
+   */
+  glass?: boolean;
 };
 
 /**
  * Round white back button with a hairline border and a left chevron. Labelled
- * "Back" for screen readers; pass `aria-label` when it does something else.
+ * "Back" for screen readers; pass `aria-label` when it does something else. Liquid Glass on iOS 26+.
  */
-function NavHeaderBack({ size = 40, onPress, children, ...rest }: NavHeaderBackProps) {
+function NavHeaderBack({ size = 40, onPress, children, glass, ...rest }: NavHeaderBackProps) {
+  const glassOn = useGlass(glass);
   return (
     <View
       role="button"
@@ -137,6 +150,13 @@ function NavHeaderBack({ size = 40, onPress, children, ...rest }: NavHeaderBackP
       outlineOffset={2}
       {...rest}
     >
+      <GlassSurface
+        enabled={glassOn}
+        radius={glassRadius(rest.borderRadius, size / 2, rest.height, size)}
+        inset={1}
+        tint={rest.backgroundColor == null ? 'color1' : undefined}
+        interactive
+      />
       <View aria-hidden>
         {children ?? (
           <ChevronLeft size={Math.round(size * 0.5)} color="color12" strokeWidth={1.5} />

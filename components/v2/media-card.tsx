@@ -13,6 +13,7 @@ import {
   type TextProps,
   type XStackProps,
 } from 'tamagui';
+import { GlassSurface, useGlass } from '@/components/v2/glass';
 
 const SERIF = Platform.select({
   web: 'ui-serif, Georgia, "Times New Roman", serif',
@@ -62,6 +63,11 @@ export type MediaCardProps = Omit<XStackProps, 'children' | 'title'> & {
   subtitleProps?: TextProps;
   disabled?: boolean;
   /**
+   * Liquid Glass (iOS 26+, clear style) under the default play circle, which keeps its tinted fill.
+   * Defaults to the `GlassProvider` setting (on). Off on Android, web and with Reduce Transparency.
+   */
+  glass?: boolean;
+  /**
    * Accessible name. Defaults to the title and subtitle (plus the duration) when they
    * are strings.
    */
@@ -90,11 +96,13 @@ export function MediaCard({
   titleProps,
   subtitleProps,
   disabled = false,
+  glass,
   onPress,
   'aria-label': ariaLabel,
   ...rest
 }: MediaCardProps) {
   const theme = useTheme();
+  const glassOn = useGlass(glass);
   const reducedMotion = useReducedMotion();
   const pressable = !!onPress && !disabled;
   const font = fontFamily as TextProps['fontFamily'];
@@ -134,6 +142,7 @@ export function MediaCard({
         fill={resolveColor(theme, overlayColor)}
         opacity={overlayOpacity}
         size={overlaySize}
+        glass={glassOn}
       />
       {duration ? (
         <View
@@ -230,16 +239,20 @@ function Overlay({
   fill,
   opacity,
   size,
+  glass,
 }: {
   icon: MediaCardIcon | null | undefined;
   fill: string;
   opacity: number;
   size: number;
+  glass: boolean;
 }) {
   if (icon === null) return null;
   if (isValidElement(icon)) return icon;
   return (
     <View width={size} height={size} ai="center" jc="center">
+      {/* Glass under the fill: the fill's opacity shows the glass through, as it showed the image. */}
+      <GlassSurface enabled={glass} radius={size / 2} variant="clear" colorScheme="dark" />
       {/* The fill sits on its own layer so its opacity doesn't fade the icon. */}
       <View
         position="absolute"

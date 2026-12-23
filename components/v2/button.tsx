@@ -1,6 +1,7 @@
 import { isValidElement, type ComponentType, type ReactNode } from 'react';
 import Animated, { css, useReducedMotion } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
+import { GlassSurface, glassRadius, useGlass } from '@/components/v2/glass';
 import { haptic } from '@/components/v2/haptics';
 import {
   Text,
@@ -123,6 +124,12 @@ export type ButtonProps = Omit<ViewProps, 'children' | 'size' | 'variant' | 'col
   textProps?: TextProps;
   /** Light impact on press (native only; never while disabled or loading). Defaults to true. `setHapticsEnabled(false)` from `haptics.ts` silences it app-wide. */
   haptics?: boolean;
+  /**
+   * Liquid Glass on `secondary` (iOS 26+): the same white fill and outline with tinted glass on top
+   * and the glass press response. `primary` and `ghost` stay flat. Defaults to the `GlassProvider`
+   * setting (on). Off on Android, web and with Reduce Transparency.
+   */
+  glass?: boolean;
   children?: ReactNode;
 };
 
@@ -138,11 +145,13 @@ export function Button({
   color,
   textProps,
   haptics = true,
+  glass,
   onPress,
   children,
   ...rest
 }: ButtonProps) {
   const theme = useTheme();
+  const glassOn = useGlass(glass) && variant === 'secondary';
   const dark = useThemeName().startsWith('dark');
   const reducedMotion = useReducedMotion();
   const sizing = SIZES[size];
@@ -215,7 +224,8 @@ export function Button({
       backgroundColor={
         (inactive ? tokens.bg : `${tokens.bg} hover:${tokens.bgHover}`) as ColorTokens
       }
-      opacity={inactive ? undefined : variant === 'primary' ? 'press:0.88' : 'press:0.7'}
+      // Glass gives its own press response; fading it would blank the glass mid-press.
+      opacity={inactive || glassOn ? undefined : variant === 'primary' ? 'press:0.88' : 'press:0.7'}
       scale={inactive || reducedMotion ? undefined : 'press:0.985'}
       transition={reducedMotion ? undefined : 'quick'}
       cursor={disabled ? 'not-allowed' : loading ? 'progress' : 'pointer'}
@@ -226,6 +236,13 @@ export function Button({
       outlineOffset={2}
       {...rest}
     >
+      <GlassSurface
+        enabled={glassOn}
+        radius={glassRadius(rest.borderRadius, 4, rest.height, sizing.height)}
+        inset={1}
+        tint={rest.backgroundColor == null ? tokens.bg : undefined}
+        interactive={!inactive}
+      />
       {loading ? (
         loadingText ? (
           <XStack ai="center" jc="center" gap={sizing.gap}>

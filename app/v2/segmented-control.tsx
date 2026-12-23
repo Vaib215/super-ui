@@ -283,6 +283,25 @@ export default function SegmentedControlShowcase() {
               <SegmentedControl aria-label="Period" options={PERIODS} />
             </Frame>
           </ComponentPreview>
+
+          <ComponentPreview
+            title="Liquid Glass"
+            description="On iOS 26+ the track thumb is Liquid Glass (expo-glass-effect): the same fill and shadow under glass tinted with the fill, and while dragged it lifts into a clear lens. Android, web, older iOS and Reduce Transparency show the flat thumb, as here. glass={false} opts out; GlassProvider from glass.tsx sets the default for every v2 component. Chip, Button (secondary), NavHeader.Back, HeroHeader, Metric (glass pill), Carousel.Prev / Next, MediaCard and VideoSheet take the same prop."
+            code={`import { GlassProvider } from '@/components/v2/glass';
+
+// Glass thumb on iOS 26+, flat elsewhere; glass={false} keeps it flat.
+<SegmentedControl options={periods} />
+<SegmentedControl glass={false} options={periods} />
+
+// App-wide default. A component's own glass prop wins.
+<GlassProvider enabled={false}>
+  <App />
+</GlassProvider>`}
+          >
+            <Frame>
+              <SegmentedControl aria-label="Period with glass" options={PERIODS} defaultValue="month" />
+            </Frame>
+          </ComponentPreview>
         </YStack>
       </ScrollView>
     </View>

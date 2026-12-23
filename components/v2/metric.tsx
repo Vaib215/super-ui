@@ -34,6 +34,7 @@ import {
   type XStackProps,
   type YStackProps,
 } from 'tamagui';
+import { GlassSurface, useGlass } from '@/components/v2/glass';
 
 import { RollingNumber } from '@/components/v2/rolling-number';
 
@@ -193,6 +194,12 @@ export type MetricProps = Omit<YStackProps, 'children' | 'title'> & {
   /** Arrow before the change. Defaults to on for `glass`. */
   changeArrow?: boolean;
   /**
+   * Liquid Glass (iOS 26+, clear style) under the `glass` change pill, which keeps its translucent
+   * fill and border. Defaults to the `GlassProvider` setting (on). Off on Android, web and with
+   * Reduce Transparency.
+   */
+  glass?: boolean;
+  /**
    * Fades the change in (true) or out (false) without remounting it, e.g. once a chart above
    * has drawn. Its space is kept, so nothing shifts. Default true.
    */
@@ -258,6 +265,7 @@ function MetricRoot({
   changeVariant,
   changePlacement,
   changeArrow,
+  glass,
   title,
   subtitle,
   trailing,
@@ -280,6 +288,7 @@ function MetricRoot({
   const s = SIZES[size];
   const centered = align === 'center';
   const variant: MetricChangeVariant = changeVariant ?? (dark ? 'glass' : 'pill');
+  const glassOn = useGlass(glass);
   const placement = changePlacement ?? (centered ? 'below' : 'end');
   const card = surface === 'card';
   const hasHeader = title != null || subtitle != null || trailing != null;
@@ -360,6 +369,8 @@ function MetricRoot({
           font={font}
           color={changeColor}
           backgroundColor={changeBackgroundColor}
+          liquidGlass={glassOn}
+          dark={dark}
         >
           {change}
         </Change>
@@ -500,6 +511,8 @@ function Change({
   font,
   color,
   backgroundColor,
+  liquidGlass,
+  dark,
   children,
 }: {
   tone: MetricTone;
@@ -510,6 +523,8 @@ function Change({
   font: TextProps['fontFamily'];
   color?: string;
   backgroundColor?: string;
+  liquidGlass: boolean;
+  dark: boolean;
   children: ReactNode;
 }) {
   const theme = useTheme();
@@ -560,6 +575,13 @@ function Change({
       borderWidth={glass ? 1 : 0}
       borderColor={(glass ? 'rgba(255,255,255,0.22)' : 'transparent') as ColorTokens}
     >
+      <GlassSurface
+        enabled={liquidGlass && glass}
+        radius={fontSize * 1.25}
+        inset={1}
+        variant="clear"
+        colorScheme={dark ? 'dark' : 'light'}
+      />
       {content}
     </XStack>
   );

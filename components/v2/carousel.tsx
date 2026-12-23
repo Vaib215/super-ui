@@ -23,6 +23,7 @@ import Animated, {
   type WithSpringConfig,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
+import { GlassSurface, glassRadius, useGlass } from '@/components/v2/glass';
 import { haptic } from '@/components/v2/haptics';
 import { View, XStack, YStack, type ViewProps, type XStackProps, type YStackProps } from 'tamagui';
 
@@ -571,14 +572,23 @@ function Dot({
 
 // ── Prev / Next ──────────────────────────────────────────────────
 
-export type CarouselButtonProps = ViewProps;
+export type CarouselButtonProps = ViewProps & {
+  /**
+   * Liquid Glass (iOS 26+) over the same grey fill, with the glass press response; off while
+   * disabled. Defaults to the `GlassProvider` setting (on). Off on Android, web and with Reduce
+   * Transparency.
+   */
+  glass?: boolean;
+};
 
 function ControlButton({
   disabled,
   onMove,
+  glass,
   children,
   ...rest
 }: CarouselButtonProps & { disabled: boolean; onMove: () => void }) {
+  const glassOn = useGlass(glass);
   return (
     <View
       role="button"
@@ -601,6 +611,12 @@ function ControlButton({
       }}
       {...rest}
     >
+      <GlassSurface
+        enabled={glassOn && !disabled}
+        radius={glassRadius(rest.borderRadius, 18, rest.height, 36)}
+        tint={rest.backgroundColor == null ? 'color3' : undefined}
+        interactive
+      />
       {children}
     </View>
   );

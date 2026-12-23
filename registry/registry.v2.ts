@@ -3,7 +3,7 @@ import type { RegistryEntry } from '@/registry/registry';
 /** v2 components. `bun run new <name>` adds an entry here. */
 export const REGISTRY_V2: Record<string, RegistryEntry> = {
   'carousel': {
-    files: [{ path: 'components/v2/carousel.tsx' }, { path: 'components/v2/haptics.ts' }],
+    files: [{ path: 'components/v2/carousel.tsx' }, { path: 'components/v2/haptics.ts' }, { path: 'components/v2/glass.tsx' }],
     dependencies: [
       'tamagui',
       'react-native-gesture-handler',
@@ -11,8 +11,9 @@ export const REGISTRY_V2: Record<string, RegistryEntry> = {
       'react-native-worklets',
       '@tamagui/lucide-icons-2',
       'expo-haptics',
+      'expo-glass-effect',
     ],
-    description: 'Swipeable, animated carousel with a pagination pill that tracks the drag. Controlled, uncontrolled, or driven by the useCarousel hook; supports loop, autoplay, peek, and slide / fade / scale effects. Selection haptic when a swipe, arrow, dot or key lands on a new slide (autoplay stays silent); haptics={false} opts out. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
+    description: 'Swipeable, animated carousel with a pagination pill that tracks the drag. Controlled, uncontrolled, or driven by the useCarousel hook; supports loop, autoplay, peek, and slide / fade / scale effects. Selection haptic when a swipe, arrow, dot or key lands on a new slide (autoplay stays silent); haptics={false} opts out. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide. Liquid Glass on iOS 26+ (expo-glass-effect): Carousel.Prev and Carousel.Next keep their grey fill under tinted, interactive glass (off while disabled); the dots stay flat. glass={false} opts out; GlassProvider enabled={false} from glass.tsx sets the app-wide default. Android, web, iOS before 26 and Reduce Transparency render exactly as before.',
     example: `import { Carousel, useCarousel } from '@/components/v2/carousel';
 
 const carousel = useCarousel({ loop: true });
@@ -27,15 +28,16 @@ const carousel = useCarousel({ loop: true });
 <Button onPress={carousel.next}>Next</Button>`,
   },
   'button': {
-    files: [{ path: 'components/v2/button.tsx' }, { path: 'components/v2/haptics.ts' }],
+    files: [{ path: 'components/v2/button.tsx' }, { path: 'components/v2/haptics.ts' }, { path: 'components/v2/glass.tsx' }],
     dependencies: [
       'tamagui',
       'react-native-reanimated',
       'react-native-svg',
       'expo-haptics',
+      'expo-glass-effect',
     ],
     description:
-      'Full-width action button with a near-black fill and small radius. Primary, secondary (outline) and ghost variants, three sizes, leading and trailing icons, and disabled and loading states. Light impact haptic on press (never while disabled or loading); haptics={false} opts out. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
+      'Full-width action button with a near-black fill and small radius. Primary, secondary (outline) and ghost variants, three sizes, leading and trailing icons, and disabled and loading states. Light impact haptic on press (never while disabled or loading); haptics={false} opts out. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide. Liquid Glass on iOS 26+ (expo-glass-effect): secondary keeps its white fill and outline under tinted, interactive glass; primary and ghost stay flat. glass={false} opts out; GlassProvider enabled={false} from glass.tsx sets the app-wide default. Android, web, iOS before 26 and Reduce Transparency render exactly as before.',
     example: `import { ArrowRight } from '@tamagui/lucide-icons-2';
 import { Button } from '@/components/v2/button';
 
@@ -56,14 +58,15 @@ import { Button } from '@/components/v2/button';
 <TextLink onPress={openExplainer}>How it's counted</TextLink>`,
   },
   'chip': {
-    files: [{ path: 'components/v2/chip.tsx' }],
+    files: [{ path: 'components/v2/chip.tsx' }, { path: 'components/v2/glass.tsx' }],
     dependencies: [
       'tamagui',
       'react-native-reanimated',
       '@tamagui/lucide-icons-2',
+      'expo-glass-effect',
     ],
     description:
-      'Rounded pill for status and metadata. Leading icon, image, colored dot (optionally pulsing) or check circle, mixed-weight labels, tinted tones, subtle / outline / solid variants, three sizes plus a compact uppercase tag, and a round icon-only form. Becomes a button when given onPress.',
+      'Rounded pill for status and metadata. Leading icon, image, colored dot (optionally pulsing) or check circle, mixed-weight labels, tinted tones, subtle / outline / solid variants, three sizes plus a compact uppercase tag, and a round icon-only form. Becomes a button when given onPress. Liquid Glass on iOS 26+ (expo-glass-effect): a pressable chip keeps its fill and border under tinted, interactive glass; static chips stay flat. glass={false} opts out; GlassProvider enabled={false} from glass.tsx sets the app-wide default. Android, web, iOS before 26 and Reduce Transparency render exactly as before.',
     example: `import { Bell, Clock } from '@tamagui/lucide-icons-2';
 import { Chip } from '@/components/v2/chip';
 
@@ -77,14 +80,15 @@ import { Chip } from '@/components/v2/chip';
 <Chip variant="outline" icon={Bell} aria-label="Notifications" onPress={openInbox} />`,
   },
   'nav-header': {
-    files: [{ path: 'components/v2/nav-header.tsx' }],
+    files: [{ path: 'components/v2/nav-header.tsx' }, { path: 'components/v2/glass.tsx' }],
     dependencies: [
       'tamagui',
       '@tamagui/lucide-icons-2',
       'react-native-safe-area-context',
+      'expo-glass-effect',
     ],
     description:
-      'In-content header row with a round back button, an optional centered title, and a trailing text action or step counter. Optional top safe-area inset.',
+      'In-content header row with a round back button, an optional centered title, and a trailing text action or step counter. Optional top safe-area inset. Liquid Glass on iOS 26+ (expo-glass-effect): the back button keeps its white fill and border under tinted, interactive glass. glass={false} opts out; GlassProvider enabled={false} from glass.tsx sets the app-wide default. Android, web, iOS before 26 and Reduce Transparency render exactly as before.',
     example: `import { NavHeader } from '@/components/v2/nav-header';
 
 <NavHeader onBack={router.back} trailing={<NavHeader.Step current={5} total={6} />} />
@@ -466,6 +470,7 @@ import { Goal, ShieldCheck, Sparkles } from '@tamagui/lucide-icons-2';
       { path: 'components/v2/rolling-number.tsx' },
       { path: 'components/v2/text-link.tsx' },
       { path: 'components/v2/haptics.ts' },
+      { path: 'components/v2/glass.tsx' },
     ],
     dependencies: [
       'tamagui',
@@ -473,6 +478,7 @@ import { Goal, ShieldCheck, Sparkles } from '@tamagui/lucide-icons-2';
       'react-native-svg',
       '@tamagui/lucide-icons-2',
       'expo-haptics',
+      'expo-glass-effect',
     ],
     description:
       'Plan or amount option card: big title with a caption, a Select button, a stats row tinted by sign and a footer with meta text and a details link. A recommended state adds an accent border and a badge on the top edge; PlanCard.Group makes a radio group with arrow keys. pressable={false} with onPress makes the card its own button (e.g. open details) with hover and pressed feedback, and role="button" named after the title on web, while Select and Details keep their presses. Brand colours are props: accentColor / accentTint / accentDividerColor, statsTint / statDividerColor, positiveColor / negativeColor, linkColor, buttonColor. Haptics: PlanCard.Group fires a selection haptic when the plan changes; a standalone card\'s Select button fires a light impact. haptics={false} on either opts out. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
@@ -518,16 +524,17 @@ import { Goal, ShieldCheck, Sparkles } from '@tamagui/lucide-icons-2';
 />`,
   },
   'hero-header': {
-    files: [{ path: 'components/v2/hero-header.tsx' }, { path: 'components/v2/nav-header.tsx' }],
+    files: [{ path: 'components/v2/hero-header.tsx' }, { path: 'components/v2/nav-header.tsx' }, { path: 'components/v2/glass.tsx' }],
     dependencies: [
       'tamagui',
       'expo-image',
       'react-native-svg',
       'react-native-safe-area-context',
       '@tamagui/lucide-icons-2',
+      'expo-glass-effect',
     ],
     description:
-      'Screen hero with a small uppercase eyebrow, large serif title and muted subtitle, over full-width artwork that fades into the page or under a centered illustration. Optional back button, trailing action and top safe-area inset.',
+      'Screen hero with a small uppercase eyebrow, large serif title and muted subtitle, over full-width artwork that fades into the page or under a centered illustration. Optional back button, trailing action and top safe-area inset. Liquid Glass on iOS 26+ (expo-glass-effect): the back button keeps its white fill and border under tinted, interactive glass. glass={false} opts out; GlassProvider enabled={false} from glass.tsx sets the app-wide default. Android, web, iOS before 26 and Reduce Transparency render exactly as before.',
     example: `import { HeroHeader } from '@/components/v2/hero-header';
 
 <HeroHeader
@@ -539,15 +546,16 @@ import { Goal, ShieldCheck, Sparkles } from '@tamagui/lucide-icons-2';
 />`,
   },
   'metric': {
-    files: [{ path: 'components/v2/metric.tsx' }, { path: 'components/v2/rolling-number.tsx' }],
+    files: [{ path: 'components/v2/metric.tsx' }, { path: 'components/v2/rolling-number.tsx' }, { path: 'components/v2/glass.tsx' }],
     dependencies: [
       'tamagui',
       'react-native-reanimated',
       'react-native-worklets',
       '@tamagui/lucide-icons-2',
+      'expo-glass-effect',
     ],
     description:
-      'Key number display: small label, big value colored by sign and a change pill or inline delta. Optional header with a tag, value-over-label stats underneath, serif face, dark tone for hero backgrounds and a UI-thread count-up. changeVisible fades the change in or out without remounting (space kept), and changeDelay fades it in after a wait, e.g. once a chart has drawn. rolling rolls the value like an odometer when it changes (via rolling-number), cross-fading the color when the sign flips; with countUp it counts up on mount, then rolls.',
+      'Key number display: small label, big value colored by sign and a change pill or inline delta. Optional header with a tag, value-over-label stats underneath, serif face, dark tone for hero backgrounds and a UI-thread count-up. changeVisible fades the change in or out without remounting (space kept), and changeDelay fades it in after a wait, e.g. once a chart has drawn. rolling rolls the value like an odometer when it changes (via rolling-number), cross-fading the color when the sign flips; with countUp it counts up on mount, then rolls. Liquid Glass on iOS 26+ (expo-glass-effect): the glass change pill keeps its translucent fill and border over clear glass. glass={false} opts out; GlassProvider enabled={false} from glass.tsx sets the app-wide default. Android, web, iOS before 26 and Reduce Transparency render exactly as before.',
     example: `import { Metric } from '@/components/v2/metric';
 
 <Metric
@@ -602,10 +610,10 @@ import { Goal, ShieldCheck, Sparkles } from '@tamagui/lucide-icons-2';
 />`,
   },
   'media-card': {
-    files: [{ path: 'components/v2/media-card.tsx' }],
-    dependencies: ['tamagui', 'expo-image', 'react-native-reanimated', 'react-native-svg'],
+    files: [{ path: 'components/v2/media-card.tsx' }, { path: 'components/v2/glass.tsx' }],
+    dependencies: ['tamagui', 'expo-image', 'react-native-reanimated', 'react-native-svg', 'expo-glass-effect'],
     description:
-      'Pressable grey card with a serif title and subtitle beside a thumbnail with a translucent play button. Image source or any element as the thumbnail, swappable overlay icon and colour, duration badge, and left or right placement.',
+      'Pressable grey card with a serif title and subtitle beside a thumbnail with a translucent play button. Image source or any element as the thumbnail, swappable overlay icon and colour, duration badge, and left or right placement. Liquid Glass on iOS 26+ (expo-glass-effect): the default play circle keeps its tinted fill over clear glass. glass={false} opts out; GlassProvider enabled={false} from glass.tsx sets the app-wide default. Android, web, iOS before 26 and Reduce Transparency render exactly as before.',
     example: `import { MediaCard } from '@/components/v2/media-card';
 
 <MediaCard
@@ -622,6 +630,7 @@ import { Goal, ShieldCheck, Sparkles } from '@tamagui/lucide-icons-2';
       { path: 'components/v2/sheet.tsx' },
       { path: 'components/v2/button.tsx' },
       { path: 'components/v2/haptics.ts' },
+      { path: 'components/v2/glass.tsx' },
     ],
     dependencies: [
       'tamagui',
@@ -635,9 +644,10 @@ import { Goal, ShieldCheck, Sparkles } from '@tamagui/lucide-icons-2';
       'react-native-safe-area-context',
       'react-native-svg',
       'expo-haptics',
+      'expo-glass-effect',
     ],
     description:
-      'Bottom sheet that plays a short video: rounded 16:9 player with a thin, seekable scrub bar, serif title, verified-style caption and a play / pause button. The player loads when the sheet opens, pauses as it closes and is released after. With hideButton, tapping the video plays and pauses and a round play glyph shows while paused. The play button has no haptic (playback control). setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
+      'Bottom sheet that plays a short video: rounded 16:9 player with a thin, seekable scrub bar, serif title, verified-style caption and a play / pause button. The player loads when the sheet opens, pauses as it closes and is released after. With hideButton, tapping the video plays and pauses and a round play glyph shows while paused. The play button has no haptic (playback control). setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide. Liquid Glass on iOS 26+ (expo-glass-effect): the play glyph and mute button keep their dark translucent fill over clear glass, and a secondary play button gets the Button glass. glass={false} opts out; GlassProvider enabled={false} from glass.tsx sets the app-wide default. Android, web, iOS before 26 and Reduce Transparency render exactly as before.',
     example: `import { VideoSheet } from '@/components/v2/video-sheet';
 
 <VideoSheet
@@ -714,16 +724,17 @@ import { IconList } from '@/components/v2/icon-list';
 </IconList>`,
   },
   'segmented-control': {
-    files: [{ path: 'components/v2/segmented-control.tsx' }, { path: 'components/v2/haptics.ts' }],
+    files: [{ path: 'components/v2/segmented-control.tsx' }, { path: 'components/v2/haptics.ts' }, { path: 'components/v2/glass.tsx' }],
     dependencies: [
       'tamagui',
       'react-native-reanimated',
       'react-native-worklets',
       'react-native-gesture-handler',
       'expo-haptics',
+      'expo-glass-effect',
     ],
     description:
-      'Mutually exclusive options as a grey track with a sliding white thumb, or as separate pills that scroll sideways when they overflow. The track thumb can be dragged like iOS: the segment under it lights up with a tick on each crossing and it selects the nearest on release (vertical moves still scroll a parent). Sizes, icons, disabled options, tab or radio semantics and arrow-key navigation. Selection haptic on change; haptics={false} opts out. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
+      'Mutually exclusive options as a grey track with a sliding white thumb, or as separate pills that scroll sideways when they overflow. The track thumb can be dragged like iOS: the segment under it lights up with a tick on each crossing and it selects the nearest on release (vertical moves still scroll a parent). Sizes, icons, disabled options, tab or radio semantics and arrow-key navigation. Selection haptic on change; haptics={false} opts out. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide. Liquid Glass on iOS 26+ (expo-glass-effect): the track thumb keeps its fill and shadow under tinted glass, and lifts into a clear lens while dragged. glass={false} opts out; GlassProvider enabled={false} from glass.tsx sets the app-wide default. Android, web, iOS before 26 and Reduce Transparency render exactly as before.',
     example: `import { SegmentedControl } from '@/components/v2/segmented-control';
 
 <SegmentedControl
@@ -742,12 +753,14 @@ import { IconList } from '@/components/v2/icon-list';
       { path: 'components/v2/amount-input.tsx' },
       { path: 'components/v2/chip.tsx' },
       { path: 'components/v2/haptics.ts' },
+      { path: 'components/v2/glass.tsx' },
     ],
     dependencies: [
       'tamagui',
       'react-native-reanimated',
       'expo-haptics',
       '@tamagui/lucide-icons-2',
+      'expo-glass-effect',
     ],
     description:
       'Large centred amount with an underline that formats as you type (Indian grouping by default), shrinks to fit, checks a min and max, and offers quick-pick chips that set or add. Types with the system number pad or a bound Numpad. Light impact on keypad input and a warning notification haptic when the amount crosses max; haptics={false} opts out. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
@@ -761,8 +774,8 @@ import { IconList } from '@/components/v2/icon-list';
 />`,
   },
   'list-group': {
-    files: [{ path: 'components/v2/list-group.tsx' }, { path: 'components/v2/button.tsx' }, { path: 'components/v2/haptics.ts' }],
-    dependencies: ['tamagui', '@tamagui/lucide-icons-2', 'react-native-reanimated', 'react-native-svg', 'expo-haptics'],
+    files: [{ path: 'components/v2/list-group.tsx' }, { path: 'components/v2/button.tsx' }, { path: 'components/v2/haptics.ts' }, { path: 'components/v2/glass.tsx' }],
+    dependencies: ['tamagui', '@tamagui/lucide-icons-2', 'react-native-reanimated', 'react-native-svg', 'expo-haptics', 'expo-glass-effect'],
     description:
       'Grouped rows with a header, total or link. Leading icons or step markers, subtitles, colored values, small trailing buttons and chevrons; inset, outlined or plain with solid or dashed dividers. Pressable, memoised rows. Rows have no haptic; the action button gives a light impact. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
     example: `import { Landmark, User } from '@tamagui/lucide-icons-2';
@@ -811,13 +824,14 @@ import { ProfileHeader } from '@/components/v2/profile-header';
 <ProgressRing segmented={false} total={100} value={68} caption="complete" />`,
   },
   'callout': {
-    files: [{ path: 'components/v2/callout.tsx' }, { path: 'components/v2/button.tsx' }, { path: 'components/v2/haptics.ts' }],
+    files: [{ path: 'components/v2/callout.tsx' }, { path: 'components/v2/button.tsx' }, { path: 'components/v2/haptics.ts' }, { path: 'components/v2/glass.tsx' }],
     dependencies: [
       'tamagui',
       '@tamagui/lucide-icons-2',
       'react-native-reanimated',
       'react-native-svg',
       'expo-haptics',
+      'expo-glass-effect',
     ],
     description:
       'Tinted box for a tip, a notice or a key fact: a card with a full-width action, a banner with a pill action at the end, or a label-and-value row. Five tones, optional dismiss, and opt-in live announcements. Action buttons give a light impact haptic. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',

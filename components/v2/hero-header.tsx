@@ -72,6 +72,11 @@ export type HeroHeaderProps = Omit<YStackProps, 'children' | 'title'> & {
   onBack?: () => void;
   /** Accessible label for the back button. Default "Back". */
   backLabel?: string;
+  /**
+   * Liquid Glass on the back button (iOS 26+). Defaults to the `GlassProvider` setting (on). Off on
+   * Android, web and with Reduce Transparency.
+   */
+  glass?: boolean;
   /** Right side of the top row, e.g. `<NavHeader.Action>`. */
   trailing?: ReactNode;
   /** Add the top safe-area inset above the back button row. */
@@ -112,6 +117,7 @@ export function HeroHeader({
   contentOffset,
   onBack,
   backLabel,
+  glass,
   trailing,
   safeArea = false,
   titleFontFamily,
@@ -179,7 +185,7 @@ export function HeroHeader({
           paddingHorizontal={16}
           leading={
             onBack ? (
-              <NavHeader.Back size={ROW_HEIGHT} onPress={onBack} aria-label={backLabel ?? 'Back'} />
+              <NavHeader.Back size={ROW_HEIGHT} onPress={onBack} aria-label={backLabel ?? 'Back'} glass={glass} />
             ) : undefined
           }
           trailing={trailing}

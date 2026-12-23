@@ -29,6 +29,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { Text, View, XStack, YStack, type ColorTokens, type TextProps, type ViewProps } from 'tamagui';
 
 import { Button, type ButtonProps } from '@/components/v2/button';
+import { GlassSurface, useGlass } from '@/components/v2/glass';
 import { Sheet, type SheetProps } from '@/components/v2/sheet';
 
 /** Seconds between progress events from the player. The bar eases between them. */
@@ -93,6 +94,12 @@ export type VideoSheetProps = Omit<SheetProps, 'children' | 'title'> & {
    * its serif unless `titleProps` sets one. Defaults to the body font.
    */
   fontFamily?: string;
+  /**
+   * Liquid Glass (iOS 26+, clear style) under the play glyph and the mute button, which keep their
+   * dark translucent fill, and on a `secondary` play button. Defaults to the `GlassProvider` setting
+   * (on). Off on Android, web and with Reduce Transparency.
+   */
+  glass?: boolean;
   /** Extra content between the caption and the button. */
   children?: ReactNode;
 };
@@ -124,6 +131,7 @@ export function VideoSheet({
   titleProps,
   buttonProps,
   fontFamily,
+  glass,
   children,
   open = false,
   presentation,
@@ -170,6 +178,7 @@ export function VideoSheet({
         titleProps={titleProps}
         buttonProps={buttonProps}
         fontFamily={fontFamily}
+        glass={glass}
         videoTop={Math.max(0, VIDEO_TOP - handleStrip)}
       >
         {children}
@@ -205,6 +214,7 @@ type ContentProps = Required<
     | 'titleProps'
     | 'buttonProps'
     | 'fontFamily'
+    | 'glass'
     | 'children'
   > & { active: boolean; videoTop: number };
 
@@ -230,10 +240,12 @@ function VideoSheetContent({
   titleProps,
   buttonProps,
   fontFamily,
+  glass,
   children,
   videoTop,
 }: ContentProps) {
   const font = fontFamily as TextProps['fontFamily'];
+  const glassOn = useGlass(glass);
   const [loaded, setLoaded] = useState(preload);
   const [muted, setMuted] = useState(mutedProp);
   const [firstFrame, setFirstFrame] = useState(false);
@@ -395,6 +407,7 @@ function VideoSheetContent({
           ) : null}
           {hideButton ? (
             <PlayGlyph
+              glass={glassOn}
               visible={!playing}
               // Give autoPlay a moment to start before offering a play button it doesn't need.
               delay={autoPlay && !firstFrame ? 800 : 0}
@@ -450,6 +463,7 @@ function VideoSheetContent({
               outlineWidth="focus-visible:2px"
               outlineColor="focus-visible:blue8"
             >
+              <GlassSurface enabled={glassOn} radius={16} variant="clear" colorScheme="dark" interactive />
               <View aria-hidden>
                 {muted ? <VolumeX size={16} color="white" /> : <Volume2 size={16} color="white" />}
               </View>
@@ -497,6 +511,7 @@ function VideoSheetContent({
             aria-pressed={playing}
             // Playback control: no haptic (HIG), unless buttonProps opts back in.
             haptics={false}
+            glass={glass}
             {...buttonProps}
             onPress={toggle}
             textProps={{
@@ -523,7 +538,7 @@ function VideoSheetContent({
  * With `hideButton`, the only control is a tap on the video: a round play glyph sits in the
  * middle while paused, so tapping shows something, and fades away as playback resumes.
  */
-function PlayGlyph({ visible, delay }: { visible: boolean; delay: number }) {
+function PlayGlyph({ visible, delay, glass }: { visible: boolean; delay: number; glass: boolean }) {
   const reducedMotion = useReducedMotion();
   const shown = useSharedValue(0);
 
@@ -541,6 +556,7 @@ function PlayGlyph({ visible, delay }: { visible: boolean; delay: number }) {
   return (
     <View position="absolute" top={0} left={0} right={0} bottom={SCRUB_HIT} ai="center" jc="center" pointerEvents="none" aria-hidden>
       <Animated.View style={[styles.glyph, style]}>
+        <GlassSurface enabled={glass} radius={28} variant="clear" colorScheme="dark" />
         <Play size={24} color="white" fill="white" style={{ marginLeft: 3 }} />
       </Animated.View>
     </View>

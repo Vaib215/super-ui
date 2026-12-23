@@ -18,10 +18,12 @@ import Animated, {
   withDelay,
   withSpring,
   withTiming,
+  type SharedValue,
 } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Text, View, XStack, useTheme, useThemeName, type ColorTokens, type TextProps, type XStackProps } from 'tamagui';
+import { GlassSurface, useGlass } from '@/components/v2/glass';
 import { haptic } from '@/components/v2/haptics';
 
 const isWeb = Platform.OS === 'web';
@@ -31,6 +33,9 @@ const nativeGroup = isWeb ? null : { accessible: true };
 const THUMB_SPRING = { damping: 22, stiffness: 260, mass: 0.9 };
 /** Stiff spring for the thumb chasing a dragging finger: tracks closely, no jump when the drag starts. */
 const FOLLOW_SPRING = { damping: 40, stiffness: 700, mass: 0.6 };
+/** Liquid Glass thumb: how much it grows while dragged, and the spring it lifts and settles on. */
+const LIFT_SCALE = 0.1;
+const LIFT_SPRING = { damping: 18, stiffness: 320, mass: 0.7 };
 
 export type SegmentedControlVariant = 'track' | 'pills';
 export type SegmentedControlSize = 'sm' | 'md' | 'lg';
@@ -146,6 +151,11 @@ export type SegmentedControlProps<T extends string = string> = Omit<XStackProps,
   inactiveTextColor?: ColorTokens;
   /** Font for the option labels, e.g. "figtree" (a config font key). Defaults to the body font. */
   fontFamily?: string;
+  /**
+   * Track: a Liquid Glass thumb on iOS 26+, which lifts into a clear lens while dragged. Defaults
+   * to the `GlassProvider` setting (on). Off on Android, web and with Reduce Transparency.
+   */
+  glass?: boolean;
 };
 
 type Layout = { x: number; w: number };
@@ -167,12 +177,14 @@ function SegmentedControlInner<T extends string>({
   activeTextColor,
   inactiveTextColor,
   fontFamily,
+  glass,
   'aria-label': ariaLabel,
   ...rest
 }: SegmentedControlProps<T>) {
   const dark = useThemeName().startsWith('dark');
   const reducedMotion = useReducedMotion();
   const pills = variant === 'pills';
+  const glassOn = useGlass(glass) && !pills;
   const stretch = fullWidth ?? !pills;
   const sizing = SIZES[size];
 
@@ -267,6 +279,8 @@ function SegmentedControlInner<T extends string>({
   const xs = useSharedValue<number[]>([]);
   const ws = useSharedValue<number[]>([]);
   const progress = useSharedValue(Math.max(0, selectedIndex));
+  // 0 at rest, 1 while dragging: the glass thumb's lift and lens (unused without glass).
+  const lift = useSharedValue(0);
   const mounted = useRef(false);
 
   useEffect(() => {
@@ -304,10 +318,15 @@ function SegmentedControlInner<T extends string>({
     const input: number[] = [];
     for (let i = 0; i < n; i++) input.push(i);
     const p = progress.get();
+    const translateX = n === 1 ? x[0] : interpolate(p, input, x);
     return {
       opacity: 1,
       width: n === 1 ? w[0] : interpolate(p, input, w),
-      transform: [{ translateX: n === 1 ? x[0] : interpolate(p, input, x) }],
+      // Glass: the thumb lifts while dragged, like iOS 26. It holds no SVG, so growing it is fine.
+      transform:
+        glassOn && !reducedMotion
+          ? [{ translateX }, { scale: 1 + LIFT_SCALE * lift.get() }]
+          : [{ translateX }],
     };
   });
 
@@ -380,6 +399,7 @@ function SegmentedControlInner<T extends string>({
         dragging.set(true);
         lastDragIndex.set(-1);
         progress.set(withSpring(p, FOLLOW_SPRING));
+        lift.set(reducedMotion ? 1 : withSpring(1, LIFT_SPRING));
       })
       .onUpdate((e) => {
         if (!dragging.get()) return;
@@ -407,8 +427,9 @@ function SegmentedControlInner<T extends string>({
       })
       .onFinalize(() => {
         dragging.set(false);
+        lift.set(reducedMotion ? 0 : withSpring(0, LIFT_SPRING));
       });
-  }, [disabled, pills, xs, ws, progress, dragging, lastDragIndex, justDragged, onDragCross, onDragEnd]);
+  }, [disabled, pills, reducedMotion, xs, ws, progress, dragging, lastDragIndex, justDragged, lift, onDragCross, onDragEnd]);
 
   // Pills: keep the selected pill in view.
   useEffect(() => {
@@ -511,7 +532,17 @@ function SegmentedControlInner<T extends string>({
             thumbStyle,
           ]}
         >
-          <Thumb color={colors.thumb as ColorTokens} dark={dark} />
+          {glassOn ? (
+            <GlassThumb
+              color={colors.thumb}
+              dark={dark}
+              radius={(sizing.track - 2 * sizing.pad) / 2}
+              lens={dragIndex != null}
+              lift={lift}
+            />
+          ) : (
+            <Thumb color={colors.thumb as ColorTokens} dark={dark} />
+          )}
         </Animated.View>
         {segments}
       </XStack>
@@ -529,6 +560,52 @@ function Thumb({ color, dark }: { color: ColorTokens; dark: boolean }) {
         dark ? '0 1px 2px rgba(0,0,0,0.4)' : '0 1px 3px rgba(0,0,0,0.08), 0 1px 1px rgba(0,0,0,0.04)'
       }
     />
+  );
+}
+
+/**
+ * The thumb in Liquid Glass: the same fill, radius and shadow as `Thumb`, with glass tinted by the
+ * fill on top. While dragged (`lens`) the fill fades out and the glass turns clear, so the thumb
+ * reads as a lens over the track, then it settles back.
+ */
+function GlassThumb({
+  color,
+  dark,
+  radius,
+  lens,
+  lift,
+}: {
+  color: string;
+  dark: boolean;
+  radius: number;
+  lens: boolean;
+  lift: SharedValue<number>;
+}) {
+  const theme = useTheme();
+  const fill = resolveColor(theme, color);
+  const fillStyle = useAnimatedStyle(() => ({ opacity: 1 - lift.get() }));
+  return (
+    <View
+      flex={1}
+      borderRadius={999}
+      boxShadow={
+        dark ? '0 1px 2px rgba(0,0,0,0.4)' : '0 1px 3px rgba(0,0,0,0.08), 0 1px 1px rgba(0,0,0,0.04)'
+      }
+    >
+      <Animated.View
+        style={[
+          { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius, backgroundColor: fill },
+          fillStyle,
+        ]}
+      />
+      <GlassSurface
+        enabled
+        radius={radius}
+        tint={lens ? undefined : color}
+        variant={lens ? 'clear' : 'regular'}
+        animate
+      />
+    </View>
   );
 }
 
