@@ -160,6 +160,35 @@ export default function VideoSheetShowcase() {
           </ComponentPreview>
 
           <ComponentPreview
+            title="Tap to play, no button"
+            description="hideButton drops the button under the video; tapping the video plays and pauses. A round play glyph sits in the middle while paused and fades as playback resumes. With autoPlay it waits a moment, so it doesn't flash before the video starts."
+            code={`<VideoSheet
+  open={open}
+  onOpenChange={setOpen}
+  source={videoUrl}
+  autoPlay
+  muted
+  hideButton
+  title="how it trades for you"
+  caption="Registered research provider"
+/>`}
+          >
+            <ModalOnly
+              render={(p) => (
+                <VideoSheet
+                  {...p}
+                  source={VIDEO}
+                  autoPlay
+                  muted
+                  hideButton
+                  title="how it trades for you"
+                  caption="Registered research provider"
+                />
+              )}
+            />
+          </ComponentPreview>
+
+          <ComponentPreview
             title="Figma match"
             description='The "Video Sheet" frame. Defaults give the 28px top radius, 40×4 handle 6px from the top, 16px side padding, a 361×204 video with a 20px radius, the 3px progress track inset 10px, gaps of 22 / 14 / 22, a 26/32 SemiBold serif title, a 14/20 Medium trust line with an 18px shield and a 52px button with a 16/20 SemiBold label. The shield and the text take two different brand blues, set separately with captionIconColor and captionColor. Pass the display serif through titleFontFamily.'
             code={`<VideoSheet

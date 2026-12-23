@@ -625,7 +625,7 @@ import { Goal, ShieldCheck, Sparkles } from '@tamagui/lucide-icons-2';
       'expo-haptics',
     ],
     description:
-      'Bottom sheet that plays a short video: rounded 16:9 player with a thin, seekable scrub bar, serif title, verified-style caption and a play / pause button. The player loads when the sheet opens, pauses as it closes and is released after. The play button has no haptic (playback control). setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
+      'Bottom sheet that plays a short video: rounded 16:9 player with a thin, seekable scrub bar, serif title, verified-style caption and a play / pause button. The player loads when the sheet opens, pauses as it closes and is released after. With hideButton, tapping the video plays and pauses and a round play glyph shows while paused. The play button has no haptic (playback control). setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
     example: `import { VideoSheet } from '@/components/v2/video-sheet';
 
 <VideoSheet

@@ -1,4 +1,4 @@
-import { ShieldCheck, Volume2, VolumeX } from '@tamagui/lucide-icons-2';
+import { Play, ShieldCheck, Volume2, VolumeX } from '@tamagui/lucide-icons-2';
 import { Image, type ImageProps } from 'expo-image';
 import { useVideoPlayer, VideoView, type VideoSource } from 'expo-video';
 import {
@@ -9,6 +9,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ComponentType,
   type ReactElement,
   type ReactNode,
@@ -18,7 +19,9 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
+  withDelay,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
@@ -232,7 +235,6 @@ function VideoSheetContent({
 }: ContentProps) {
   const font = fontFamily as TextProps['fontFamily'];
   const [loaded, setLoaded] = useState(preload);
-  const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(mutedProp);
   const [firstFrame, setFirstFrame] = useState(false);
   const [duration, setDuration] = useState(0);
@@ -255,6 +257,24 @@ function VideoSheetContent({
     if (autoPlay && active) p.play();
   });
 
+  // Read from the player itself: autoPlay starts it in the setup callback above, before any
+  // listener exists, and React re-reads the snapshot after subscribing, so that first
+  // playingChange isn't lost (a listener alone left this false while the video played).
+  const subscribePlaying = useCallback(
+    (onChange: () => void) => {
+      const sub = player.addListener('playingChange', onChange);
+      return () => sub.remove();
+    },
+    [player],
+  );
+  const playing = useSyncExternalStore(subscribePlaying, () => player.playing, () => false);
+  const reportedPlaying = useRef(false);
+  useEffect(() => {
+    if (playing === reportedPlaying.current) return;
+    reportedPlaying.current = playing;
+    onPlayingChangeRef.current?.(playing);
+  }, [playing]);
+
   useEffect(() => {
     // sourceLoad can fire before this subscribes, or without a duration (web), so
     // also pick the duration up from the player once it knows it.
@@ -267,10 +287,6 @@ function VideoSheetContent({
     };
     syncDuration();
     const subs = [
-      player.addListener('playingChange', ({ isPlaying }) => {
-        setPlaying(isPlaying);
-        onPlayingChangeRef.current?.(isPlaying);
-      }),
       player.addListener('sourceLoad', ({ duration: d }) => {
         if (d > 0) {
           durationRef.current = d;
@@ -278,6 +294,9 @@ function VideoSheetContent({
         } else syncDuration();
       }),
       player.addListener('timeUpdate', ({ currentTime }) => {
+        // onFirstFrameRender doesn't always fire on iOS (seen with autoPlay), which left the
+        // poster over a playing video. Time moving means frames are on screen.
+        if (currentTime > 0) setFirstFrame(true);
         if (!durationRef.current) syncDuration();
         const d = durationRef.current;
         if (!d || scrubbing.get()) return;
@@ -373,6 +392,13 @@ function VideoSheetContent({
                 <Image source={poster as ImageProps['source']} contentFit="cover" style={StyleSheet.absoluteFill} />
               )}
             </View>
+          ) : null}
+          {hideButton ? (
+            <PlayGlyph
+              visible={!playing}
+              // Give autoPlay a moment to start before offering a play button it doesn't need.
+              delay={autoPlay && !firstFrame ? 800 : 0}
+            />
           ) : null}
           {/* Tap anywhere above the scrub bar to play or pause. */}
           <View
@@ -491,6 +517,36 @@ function VideoSheetContent({
   );
 }
 
+// ── Play glyph ───────────────────────────────────────────────────
+
+/**
+ * With `hideButton`, the only control is a tap on the video: a round play glyph sits in the
+ * middle while paused, so tapping shows something, and fades away as playback resumes.
+ */
+function PlayGlyph({ visible, delay }: { visible: boolean; delay: number }) {
+  const reducedMotion = useReducedMotion();
+  const shown = useSharedValue(0);
+
+  useEffect(() => {
+    const to = visible ? 1 : 0;
+    if (reducedMotion) shown.set(to);
+    else shown.set(withDelay(visible ? delay : 0, withTiming(to, { duration: visible ? 160 : 260 })));
+  }, [visible, delay, reducedMotion, shown]);
+
+  const style = useAnimatedStyle(() => ({
+    opacity: shown.get(),
+    transform: [{ scale: 0.9 + 0.1 * shown.get() }],
+  }));
+
+  return (
+    <View position="absolute" top={0} left={0} right={0} bottom={SCRUB_HIT} ai="center" jc="center" pointerEvents="none" aria-hidden>
+      <Animated.View style={[styles.glyph, style]}>
+        <Play size={24} color="white" fill="white" style={{ marginLeft: 3 }} />
+      </Animated.View>
+    </View>
+  );
+}
+
 // ── Scrub bar ────────────────────────────────────────────────────
 
 function formatTime(s: number) {
@@ -603,6 +659,14 @@ function Scrubber({
 }
 
 const styles = StyleSheet.create({
+  glyph: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   track: {
     width: '100%',
     borderRadius: 2,
