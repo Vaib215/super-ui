@@ -12,6 +12,7 @@ import {
 import { Platform, ScrollView, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
 import Animated, {
   interpolate,
+  interpolateColor,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -33,9 +34,50 @@ const nativeGroup = isWeb ? null : { accessible: true };
 const THUMB_SPRING = { damping: 22, stiffness: 260, mass: 0.9 };
 /** Stiff spring for the thumb chasing a dragging finger: tracks closely, no jump when the drag starts. */
 const FOLLOW_SPRING = { damping: 40, stiffness: 700, mass: 0.6 };
-/** Liquid Glass thumb: how much it grows while dragged, and the spring it lifts and settles on. */
-const LIFT_SCALE = 0.1;
+/**
+ * Liquid Glass drag lens (iOS 26+). While dragged, a clear glass lens rises above the labels, a
+ * little wider and taller than the thumb, and magnifies the labels it passes over; on release it
+ * shrinks back into the resting thumb. LIFT_SPRING drives the rise and the settle.
+ */
 const LIFT_SPRING = { damping: 18, stiffness: 320, mass: 0.7 };
+/** How far the lens grows past the thumb on each side, and how far it pokes out of the track. */
+const LENS_GROW_X = 8;
+const LENS_POP = 2;
+/** Magnification of the labels seen through the lens. */
+const LENS_MAG = 1.18;
+/**
+ * Width of the lens's glass rim (pt, at full lift). Glass over a light track renders near white, so
+ * the glass shows only as this rim, around a body in LENS_BODY: that far from the track's color
+ * toward the thumb's.
+ */
+const LENS_RING = 2;
+const LENS_BODY = 0.35;
+
+/** The thumb's x and width at fractional segment index `p`, or null until every segment has laid out. */
+function thumbFrame(x: number[], w: number[], p: number, count: number) {
+  'worklet';
+  const n = x.length;
+  if (n !== count || n === 0) return null;
+  for (let i = 0; i < n; i++) if (w[i] === undefined) return null;
+  if (n === 1) return { x: x[0], w: w[0] };
+  // A plain loop: the compiler hoists an Array.from callback out of the worklet, and calling it
+  // on the UI thread throws.
+  const input: number[] = [];
+  for (let i = 0; i < n; i++) input.push(i);
+  return { x: interpolate(p, input, x), w: interpolate(p, input, w) };
+}
+
+/**
+ * The lens frame for a thumb frame and lift (0 at rest, 1 dragged). The lens is laid out at its
+ * full height and scaled uniformly, so the glass keeps a true capsule at every size (its corner
+ * radius is fixed). `wl` is its layout width, `s` its scale, `k` the label scale inside it.
+ */
+function lensFrame(tx: number, tw: number, lift: number, restH: number, maxH: number, growY: number) {
+  'worklet';
+  const s = (restH + 2 * growY * lift) / maxH;
+  const m = 1 + (LENS_MAG - 1) * lift;
+  return { cx: tx + tw / 2, s, wl: (tw + 2 * LENS_GROW_X * lift) / s, k: m / s };
+}
 
 export type SegmentedControlVariant = 'track' | 'pills';
 export type SegmentedControlSize = 'sm' | 'md' | 'lg';
@@ -152,7 +194,8 @@ export type SegmentedControlProps<T extends string = string> = Omit<XStackProps,
   /** Font for the option labels, e.g. "figtree" (a config font key). Defaults to the body font. */
   fontFamily?: string;
   /**
-   * Track: a Liquid Glass thumb on iOS 26+, which lifts into a clear lens while dragged. Defaults
+   * Track: a Liquid Glass thumb on iOS 26+; while dragged it rises above the labels as a lens that
+   * magnifies them. Defaults
    * to the `GlassProvider` setting (on). Off on Android, web and with Reduce Transparency.
    */
   glass?: boolean;
@@ -306,29 +349,14 @@ function SegmentedControlInner<T extends string>({
   );
 
   const thumbStyle = useAnimatedStyle(() => {
-    const x = xs.get();
-    const w = ws.get();
-    const n = x.length;
     // Wait until every segment has reported its layout.
-    let ready = n === count && n > 0;
-    for (let i = 0; ready && i < n; i++) if (w[i] === undefined) ready = false;
-    if (!ready) return { opacity: 0, width: 0, transform: [{ translateX: 0 }] };
-    // A plain loop: the compiler hoists an Array.from callback out of the worklet, and calling it
-    // on the UI thread throws.
-    const input: number[] = [];
-    for (let i = 0; i < n; i++) input.push(i);
-    const p = progress.get();
-    const translateX = n === 1 ? x[0] : interpolate(p, input, x);
-    return {
-      opacity: 1,
-      width: n === 1 ? w[0] : interpolate(p, input, w),
-      // Glass: the thumb lifts while dragged, like iOS 26. It holds no SVG, so growing it is fine.
-      transform:
-        glassOn && !reducedMotion
-          ? [{ translateX }, { scale: 1 + LIFT_SCALE * lift.get() }]
-          : [{ translateX }],
-    };
+    const t = thumbFrame(xs.get(), ws.get(), progress.get(), count);
+    if (!t) return { opacity: 0, width: 0, transform: [{ translateX: 0 }] };
+    return { opacity: 1, width: t.w, transform: [{ translateX: t.x }] };
   });
+
+  // Glass drag lens: mounted from the start of a drag until it has settled back into the thumb.
+  const [lens, setLens] = useState(false);
 
   // ── Drag (track) ──
   // Like iOS: drag the thumb across the track; the label under it lights up with a haptic tick as it
@@ -399,7 +427,10 @@ function SegmentedControlInner<T extends string>({
         dragging.set(true);
         lastDragIndex.set(-1);
         progress.set(withSpring(p, FOLLOW_SPRING));
-        lift.set(reducedMotion ? 1 : withSpring(1, LIFT_SPRING));
+        if (glassOn) {
+          scheduleOnRN(setLens, true);
+          lift.set(reducedMotion ? 1 : withSpring(1, LIFT_SPRING));
+        }
       })
       .onUpdate((e) => {
         if (!dragging.get()) return;
@@ -426,10 +457,37 @@ function SegmentedControlInner<T extends string>({
         scheduleOnRN(onDragEnd, nearest);
       })
       .onFinalize(() => {
+        const dragged = dragging.get();
         dragging.set(false);
-        lift.set(reducedMotion ? 0 : withSpring(0, LIFT_SPRING));
+        if (!glassOn || !dragged) return;
+        if (reducedMotion) {
+          lift.set(0);
+          scheduleOnRN(setLens, false);
+          return;
+        }
+        // Unmount the lens once it has shrunk back into the thumb (not if a new drag took over).
+        lift.set(
+          withSpring(0, LIFT_SPRING, (finished) => {
+            'worklet';
+            if (finished) scheduleOnRN(setLens, false);
+          }),
+        );
       });
-  }, [disabled, pills, reducedMotion, xs, ws, progress, dragging, lastDragIndex, justDragged, lift, onDragCross, onDragEnd]);
+  }, [
+    disabled,
+    pills,
+    glassOn,
+    reducedMotion,
+    xs,
+    ws,
+    progress,
+    dragging,
+    lastDragIndex,
+    justDragged,
+    lift,
+    onDragCross,
+    onDragEnd,
+  ]);
 
   // Pills: keep the selected pill in view.
   useEffect(() => {
@@ -533,18 +591,28 @@ function SegmentedControlInner<T extends string>({
           ]}
         >
           {glassOn ? (
-            <GlassThumb
-              color={colors.thumb}
-              dark={dark}
-              radius={(sizing.track - 2 * sizing.pad) / 2}
-              lens={dragIndex != null}
-              lift={lift}
-            />
+            <GlassThumb color={colors.thumb} dark={dark} radius={(sizing.track - 2 * sizing.pad) / 2} />
           ) : (
             <Thumb color={colors.thumb as ColorTokens} dark={dark} />
           )}
         </Animated.View>
         {segments}
+        {glassOn && lens ? (
+          <GlassLens
+            options={options}
+            activeIndex={dragIndex ?? selectedIndex}
+            disabled={disabled}
+            sizing={sizing}
+            colors={colors}
+            font={fontFamily as TextProps['fontFamily']}
+            dark={dark}
+            count={count}
+            xs={xs}
+            ws={ws}
+            progress={progress}
+            lift={lift}
+          />
+        ) : null}
       </XStack>
     </GestureDetector>
   );
@@ -564,48 +632,212 @@ function Thumb({ color, dark }: { color: ColorTokens; dark: boolean }) {
 }
 
 /**
- * The thumb in Liquid Glass: the same fill, radius and shadow as `Thumb`, with glass tinted by the
- * fill on top. While dragged (`lens`) the fill fades out and the glass turns clear, so the thumb
- * reads as a lens over the track, then it settles back.
+ * The resting thumb in Liquid Glass: the same fill, radius and shadow as `Thumb`, with glass tinted
+ * by the fill on top. While dragged, `GlassLens` covers it.
  */
-function GlassThumb({
-  color,
-  dark,
-  radius,
-  lens,
-  lift,
-}: {
-  color: string;
-  dark: boolean;
-  radius: number;
-  lens: boolean;
-  lift: SharedValue<number>;
-}) {
+function GlassThumb({ color, dark, radius }: { color: string; dark: boolean; radius: number }) {
   const theme = useTheme();
-  const fill = resolveColor(theme, color);
-  const fillStyle = useAnimatedStyle(() => ({ opacity: 1 - lift.get() }));
   return (
     <View
       flex={1}
       borderRadius={999}
+      backgroundColor={resolveColor(theme, color)}
       boxShadow={
         dark ? '0 1px 2px rgba(0,0,0,0.4)' : '0 1px 3px rgba(0,0,0,0.08), 0 1px 1px rgba(0,0,0,0.04)'
       }
     >
+      <GlassSurface enabled radius={radius} tint={color} />
+    </View>
+  );
+}
+
+type GlassLensProps = {
+  options: readonly SegmentedControlOption<any>[];
+  /** The segment drawn active inside the lens: the one under its centre. */
+  activeIndex: number;
+  disabled: boolean;
+  sizing: (typeof SIZES)[SegmentedControlSize];
+  colors: SegmentColors;
+  font: TextProps['fontFamily'];
+  dark: boolean;
+  count: number;
+  xs: SharedValue<number[]>;
+  ws: SharedValue<number[]>;
+  progress: SharedValue<number>;
+  lift: SharedValue<number>;
+};
+
+/**
+ * The drag lens, drawn above the labels like iOS 26's segmented control: clear glass, a little
+ * wider and taller than the thumb, over a magnified copy of the labels that slides through it as
+ * it moves. At lift 0 it matches the resting thumb (same frame, fill and label size), so it can
+ * mount when a drag starts and unmount once it has settled, with no jump either way.
+ */
+function GlassLens({
+  options,
+  activeIndex,
+  disabled,
+  sizing,
+  colors,
+  font,
+  dark,
+  count,
+  xs,
+  ws,
+  progress,
+  lift,
+}: GlassLensProps) {
+  const theme = useTheme();
+  const thumbFill = resolveColor(theme, colors.thumb);
+  const trackFill = resolveColor(theme, colors.track);
+  const restH = sizing.track - 2 * sizing.pad;
+  const growY = sizing.pad + LENS_POP;
+  const maxH = restH + 2 * growY;
+
+  const frameStyle = useAnimatedStyle(() => {
+    const t = thumbFrame(xs.get(), ws.get(), progress.get(), count);
+    if (!t) return { opacity: 0, width: 0, transform: [{ translateX: 0 }, { scale: 1 }] };
+    const f = lensFrame(t.x, t.w, lift.get(), restH, maxH, growY);
+    return { opacity: 1, width: f.wl, transform: [{ translateX: f.cx - f.wl / 2 }, { scale: f.s }] };
+  });
+  // The body: the thumb's fill at rest, close to the track's while lifted. It hides the real labels
+  // under the lens, so only the magnified copy shows; it shrinks inside the glass rim as it lifts.
+  const bodyStyle = useAnimatedStyle(() => {
+    const l = lift.get();
+    const t = thumbFrame(xs.get(), ws.get(), progress.get(), count);
+    const d = t ? (LENS_RING * l) / lensFrame(t.x, t.w, l, restH, maxH, growY).s : 0;
+    const body = interpolateColor(LENS_BODY, [0, 1], [trackFill, thumbFill]);
+    return {
+      top: d,
+      left: d,
+      right: d,
+      bottom: d,
+      backgroundColor: interpolateColor(l, [0, 1], [thumbFill, body]),
+    };
+  });
+  const edgeStyle = useAnimatedStyle(() => ({ opacity: lift.get() }));
+
+  const r = maxH / 2;
+  const fill = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: r } as const;
+  return (
+    <Animated.View
+      aria-hidden
+      accessible={false}
+      pointerEvents="none"
+      style={[{ position: 'absolute', left: 0, top: (sizing.track - maxH) / 2, height: maxH }, frameStyle]}
+    >
+      {/* The lifted edge: a soft drop shadow and a hairline, so the lens reads on a light track. */}
       <Animated.View
         style={[
-          { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius, backgroundColor: fill },
-          fillStyle,
+          fill,
+          {
+            backgroundColor: trackFill,
+            boxShadow: dark
+              ? '0 4px 14px rgba(0,0,0,0.55), 0 0 0 0.5px rgba(255,255,255,0.14)'
+              : '0 4px 14px rgba(0,0,0,0.14), 0 1px 3px rgba(0,0,0,0.08), 0 0 0 0.5px rgba(0,0,0,0.08)',
+          },
+          edgeStyle,
         ]}
       />
-      <GlassSurface
-        enabled
-        radius={radius}
-        tint={lens ? undefined : color}
-        variant={lens ? 'clear' : 'regular'}
-        animate
-      />
-    </View>
+      <GlassSurface enabled radius={r} variant="clear" />
+      <Animated.View style={[fill, { overflow: 'hidden' }, bodyStyle]}>
+        {options.map((option, index) => (
+          <LensLabel
+            key={option.value}
+            index={index}
+            option={option}
+            highlighted={index === activeIndex}
+            disabled={disabled || !!option.disabled}
+            sizing={sizing}
+            colors={colors}
+            font={font}
+            count={count}
+            xs={xs}
+            ws={ws}
+            progress={progress}
+            lift={lift}
+            restH={restH}
+            maxH={maxH}
+            growY={growY}
+          />
+        ))}
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
+/**
+ * One label inside the lens, drawn at LENS_MAG size and scaled into place, so the text stays sharp.
+ * A label at track x shows at lens centre + magnification x (x - lens centre): magnified in place.
+ */
+function LensLabel({
+  index,
+  option,
+  highlighted,
+  disabled,
+  sizing,
+  colors,
+  font,
+  count,
+  xs,
+  ws,
+  progress,
+  lift,
+  restH,
+  maxH,
+  growY,
+}: Omit<GlassLensProps, 'options' | 'activeIndex' | 'dark'> & {
+  index: number;
+  option: SegmentedControlOption<any>;
+  highlighted: boolean;
+  restH: number;
+  maxH: number;
+  growY: number;
+}) {
+  const boxH = restH * LENS_MAG;
+  const style = useAnimatedStyle(() => {
+    const x = xs.get();
+    const w = ws.get();
+    const t = thumbFrame(x, w, progress.get(), count);
+    if (!t) return { opacity: 0, left: 0, top: 0, width: 0, transform: [{ scale: 1 }] };
+    const f = lensFrame(t.x, t.w, lift.get(), restH, maxH, growY);
+    // Inside the body, which is inset by the rim.
+    const d = (LENS_RING * lift.get()) / f.s;
+    const boxW = w[index] * LENS_MAG;
+    const centre = f.wl / 2 + f.k * (x[index] + w[index] / 2 - f.cx);
+    return {
+      opacity: 1,
+      left: centre - boxW / 2 - d,
+      top: (maxH - boxH) / 2 - d,
+      width: boxW,
+      transform: [{ scale: f.k / LENS_MAG }],
+    };
+  });
+  return (
+    <Animated.View
+      style={[
+        {
+          position: 'absolute',
+          height: boxH,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+        style,
+      ]}
+    >
+      <View flexDirection="row" ai="center" gap={6 * LENS_MAG} opacity={disabled ? 0.4 : 1}>
+        <SegmentLabel
+          option={option}
+          highlighted={highlighted}
+          pills={false}
+          sizing={sizing}
+          colors={colors}
+          font={font}
+          scale={LENS_MAG}
+        />
+      </View>
+    </Animated.View>
   );
 }
 
@@ -656,12 +888,7 @@ const Segment = memo(function Segment({
   setNode,
   onSegmentLayout,
 }: SegmentProps) {
-  const theme = useTheme();
-  const textColor = (highlighted ? colors.active : colors.inactive) as ColorTokens;
   const label = option.accessibilityLabel ?? (typeof option.label === 'string' ? option.label : undefined);
-  const iconNode = option.icon
-    ? renderIcon(option.icon, sizing.icon, resolveColor(theme, highlighted ? colors.active : colors.inactive))
-    : null;
   const pillBg = (selected ? colors.thumb : colors.track) as string;
 
   return (
@@ -707,12 +934,42 @@ const Segment = memo(function Segment({
       outlineColor="focus-visible:blue8"
       outlineOffset={pills ? 2 : 0}
     >
+      <SegmentLabel
+        option={option}
+        highlighted={highlighted}
+        pills={pills}
+        sizing={sizing}
+        colors={colors}
+        font={font}
+      />
+    </XStack>
+  );
+});
+
+/** A segment's icon and label. `scale` draws them larger (the glass lens's magnified copy). */
+function SegmentLabel({
+  option,
+  highlighted,
+  pills,
+  sizing,
+  colors,
+  font,
+  scale = 1,
+}: Pick<SegmentProps, 'option' | 'highlighted' | 'pills' | 'sizing' | 'colors' | 'font'> & { scale?: number }) {
+  const theme = useTheme();
+  const textColor = (highlighted ? colors.active : colors.inactive) as ColorTokens;
+  const iconNode = option.icon
+    ? renderIcon(option.icon, sizing.icon * scale, resolveColor(theme, highlighted ? colors.active : colors.inactive))
+    : null;
+  const lineHeight = pills ? sizing.pillLineHeight : sizing.lineHeight;
+  return (
+    <>
       {iconNode ? <View aria-hidden>{iconNode}</View> : null}
       {option.label != null && (
         <Text
           fontFamily={font}
-          fontSize={pills ? sizing.pillFontSize : sizing.fontSize}
-          lineHeight={pills ? sizing.pillLineHeight : sizing.lineHeight}
+          fontSize={(pills ? sizing.pillFontSize : sizing.fontSize) * scale}
+          lineHeight={scale === 1 ? lineHeight : `${parseFloat(lineHeight) * scale}px`}
           fontWeight={pills || highlighted ? '500' : '400'}
           color={textColor}
           numberOfLines={1}
@@ -721,9 +978,9 @@ const Segment = memo(function Segment({
           {option.label}
         </Text>
       )}
-    </XStack>
+    </>
   );
-});
+}
 
 function renderIcon(icon: SegmentedControlIcon, size: number, color: string) {
   if (icon == null || icon === false) return null;
