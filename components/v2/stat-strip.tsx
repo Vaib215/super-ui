@@ -13,6 +13,7 @@ import {
 } from 'tamagui';
 
 export type StatStripSize = 'small' | 'medium' | 'large';
+export type StatStripAlign = 'center' | 'start';
 
 // `medium` matches the design: about 52-54px tall, three credentials across a phone
 // screen without clipping a label. `large` is the "Key figures" card: 12/16 labels,
@@ -52,6 +53,7 @@ type StatStripContextValue = {
   valueLineHeight: number;
   gap: number;
   itemPadH: number;
+  align: StatStripAlign;
 };
 
 const StatStripContext = createContext<StatStripContextValue>({
@@ -66,7 +68,11 @@ const StatStripContext = createContext<StatStripContextValue>({
   valueLineHeight: SIZES.medium.valueLh,
   gap: SIZES.medium.gap,
   itemPadH: SIZES.medium.itemPadH,
+  align: 'center',
 });
+
+/** Each item's column index, so a `start`-aligned strip can line its first column up with the edge. */
+const StatStripIndexContext = createContext(0);
 
 // ── Root ─────────────────────────────────────────────────────────
 
@@ -105,6 +111,11 @@ export type StatStripProps = XStackProps & {
    * pass `paddingLeft` / `paddingRight` to the items.
    */
   itemPaddingHorizontal?: number;
+  /**
+   * Where each column's label and value sit. `start` left-aligns them, and drops the first
+   * column's left padding so it lines up with content above the strip.
+   */
+  align?: StatStripAlign;
   /** Font for the labels and values, e.g. "figtree" (a config font key). Defaults to the body font. */
   fontFamily?: string;
 };
@@ -124,6 +135,7 @@ function StatStripRoot({
   valueLineHeight,
   itemGap,
   itemPaddingHorizontal,
+  align = 'center',
   fontFamily,
   children,
   ...rest
@@ -147,6 +159,7 @@ function StatStripRoot({
         valueLineHeight: valueLineHeight ?? s.valueLh,
         gap: itemGap ?? s.gap,
         itemPadH: itemPaddingHorizontal ?? s.itemPadH,
+        align,
       }}
     >
       <XStack
@@ -171,7 +184,7 @@ function StatStripRoot({
                 backgroundColor={dividerColor}
               />
             )}
-            {item}
+            <StatStripIndexContext.Provider value={i}>{item}</StatStripIndexContext.Provider>
           </Fragment>
         ))}
       </XStack>
@@ -196,7 +209,10 @@ const plain = (n: ReactNode) => typeof n === 'string' || typeof n === 'number';
 
 function StatStripItem({ label, value, valueColor: valueColorProp, labelColor: labelColorProp, ...rest }: StatStripItemProps) {
   const ctx = useContext(StatStripContext);
-  const { fit, minScale, font } = ctx;
+  const index = useContext(StatStripIndexContext);
+  const { fit, minScale, font, align } = ctx;
+  const start = align === 'start';
+  const ta = start ? 'left' : 'center';
   const labelColor = labelColorProp ?? ctx.labelColor;
   const valueColor = valueColorProp ?? ctx.valueColor;
   // Read as one element, "Member ID: 7539". Native groups the item; the web gets a
@@ -216,10 +232,11 @@ function StatStripItem({ label, value, valueColor: valueColorProp, labelColor: l
       flexShrink={1}
       flexBasis="auto"
       minWidth={0}
-      ai="center"
+      ai={start ? 'flex-start' : 'center'}
       jc="center"
       gap={ctx.gap}
       paddingHorizontal={ctx.itemPadH}
+      {...(start && index === 0 ? { paddingLeft: 0 } : null)}
       {...rest}
     >
       {isValidElement(label) ? (
@@ -230,7 +247,7 @@ function StatStripItem({ label, value, valueColor: valueColorProp, labelColor: l
           fontSize={ctx.labelSize}
           lineHeight={`${ctx.labelLineHeight}px`}
           color={labelColor}
-          ta="center"
+          ta={ta}
         >
           {label}
           {isWeb ? (
@@ -249,6 +266,7 @@ function StatStripItem({ label, value, valueColor: valueColorProp, labelColor: l
           minScale={minScale}
           color={valueColor}
           font={font}
+          align={align}
         >
           {value}
         </FitText>
@@ -259,7 +277,7 @@ function StatStripItem({ label, value, valueColor: valueColorProp, labelColor: l
           lineHeight={`${ctx.valueLineHeight}px`}
           fontWeight="600"
           color={valueColor}
-          ta="center"
+          ta={ta}
           wordWrap="break-word"
         >
           {value}
@@ -276,6 +294,7 @@ function FitText({
   minScale,
   color,
   font,
+  align,
   children,
 }: {
   fontSize: number;
@@ -283,6 +302,7 @@ function FitText({
   minScale: number;
   color: ColorTokens;
   font: TextProps['fontFamily'];
+  align: StatStripAlign;
   children: ReactNode;
 }) {
   const [available, setAvailable] = useState(0);
@@ -302,7 +322,7 @@ function FitText({
       lineHeight={`${lineHeight}px`}
       fontWeight="600"
       color={color}
-      ta="center"
+      ta={align === 'start' ? 'left' : 'center'}
       numberOfLines={1}
       // Native shrinks on its own; the web measures below.
       adjustsFontSizeToFit
@@ -319,7 +339,7 @@ function FitText({
       // Size to the unscaled text, so the column's width never depends on the scale.
       width={natural ? Math.ceil(natural) : undefined}
       maxWidth="100%"
-      ai="center"
+      ai={align === 'start' ? 'flex-start' : 'center'}
       overflow="hidden"
       onLayout={(e) => setAvailable(e.nativeEvent.layout.width)}
     >

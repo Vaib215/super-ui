@@ -256,7 +256,7 @@ const numpad = useNumpad({ maxLength: 10, defaultVisible: true });
       'tamagui',
     ],
     description:
-      'Rounded strip of labelled values split by thin dividers. Three sizes (large = a "Key figures" card); per-item value and label colours; label/value size and line height, gap, column padding and divider height can be overridden. Values shrink to fit or wrap on narrow screens.',
+      'Rounded strip of labelled values split by thin dividers. Three sizes (large = a "Key figures" card); per-item value and label colours; label/value size and line height, gap, column padding and divider height can be overridden. Values shrink to fit or wrap on narrow screens. align="start" left-aligns labels and values and lines the first column up with content above the strip.',
     example: `import { StatStrip } from '@/components/v2/stat-strip';
 
 <StatStrip size="medium">
@@ -706,10 +706,12 @@ import { IconList } from '@/components/v2/icon-list';
     dependencies: [
       'tamagui',
       'react-native-reanimated',
+      'react-native-worklets',
+      'react-native-gesture-handler',
       'expo-haptics',
     ],
     description:
-      'Mutually exclusive options as a grey track with a sliding white thumb, or as separate pills that scroll sideways when they overflow. Sizes, icons, disabled options, tab or radio semantics and arrow-key navigation. Selection haptic on change; haptics={false} opts out. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
+      'Mutually exclusive options as a grey track with a sliding white thumb, or as separate pills that scroll sideways when they overflow. The track thumb can be dragged like iOS: the segment under it lights up with a tick on each crossing and it selects the nearest on release (vertical moves still scroll a parent). Sizes, icons, disabled options, tab or radio semantics and arrow-key navigation. Selection haptic on change; haptics={false} opts out. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
     example: `import { SegmentedControl } from '@/components/v2/segmented-control';
 
 <SegmentedControl

@@ -190,6 +190,32 @@ export default function StatStripShowcase() {
           </ComponentPreview>
 
           <ComponentPreview
+            title="Left-aligned"
+            description='align="start" left-aligns each column&apos;s label and value and drops the first column&apos;s left padding, so the strip lines up with content above it, here a summary total on a card. Defaults to "center".'
+            code={`<YStack gap={12} padding={16} borderRadius={16} backgroundColor="white">
+  <Text fontSize={30} fontWeight="600" color="green10">+₹2,840</Text>
+  <StatStrip align="start" itemPaddingHorizontal={16} backgroundColor="transparent" paddingHorizontal={0}>
+    <StatStrip.Item label="Trades" value="18" />
+    <StatStrip.Item label="Won" value="12" />
+    <StatStrip.Item label="Biggest loss" value="−₹1,120" valueColor="red10" />
+  </StatStrip>
+</YStack>`}
+          >
+            <Frame>
+              <YStack gap={12} padding={16} borderRadius={16} backgroundColor="white" borderWidth={1} borderColor="color4">
+                <Text fontSize={30} lineHeight={36} fontWeight="600" color="green10">
+                  +₹2,840
+                </Text>
+                <StatStrip align="start" itemPaddingHorizontal={16} backgroundColor="transparent" paddingHorizontal={0}>
+                  <StatStrip.Item label="Trades" value="18" />
+                  <StatStrip.Item label="Won" value="12" />
+                  <StatStrip.Item label="Biggest loss" value="−₹1,120" valueColor="red10" />
+                </StatStrip>
+              </YStack>
+            </Frame>
+          </ComponentPreview>
+
+          <ComponentPreview
             title="Custom value"
             description="label and value take any node."
             code={`<StatStrip>

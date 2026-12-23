@@ -17,6 +17,8 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from 'react-native-reanimated';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { scheduleOnRN } from 'react-native-worklets';
 import { Text, View, XStack, useTheme, useThemeName, type ColorTokens, type TextProps, type XStackProps } from 'tamagui';
 import { haptic } from '@/components/v2/haptics';
 
@@ -25,6 +27,8 @@ const isWeb = Platform.OS === 'web';
 const nativeGroup = isWeb ? null : { accessible: true };
 
 const THUMB_SPRING = { damping: 22, stiffness: 260, mass: 0.9 };
+/** Stiff spring for the thumb chasing a dragging finger: tracks closely, no jump when the drag starts. */
+const FOLLOW_SPRING = { damping: 40, stiffness: 700, mass: 0.6 };
 
 export type SegmentedControlVariant = 'track' | 'pills';
 export type SegmentedControlSize = 'sm' | 'md' | 'lg';
@@ -274,12 +278,13 @@ function SegmentedControlInner<T extends string>({
     (index: number, e: LayoutChangeEvent) => {
       const { x, width } = e.nativeEvent.layout;
       layoutsRef.current[index] = { x, w: width };
-      const nextX = xs.get().slice(0, count);
-      const nextW = ws.get().slice(0, count);
-      nextX[index] = x;
-      nextW[index] = width;
-      xs.set(nextX);
-      ws.set(nextW);
+      // Build from the JS-side ref, not by reading xs/ws back: every segment lays out in the same
+      // frame, and a shared value read on the JS thread still has the old array until the UI
+      // thread applies the last write, so each segment would drop the others and the thumb never
+      // got all its widths (stayed hidden).
+      const layouts = Array.from({ length: count }, (_, i) => layoutsRef.current[i]);
+      xs.set(layouts.map((l) => l?.x as number));
+      ws.set(layouts.map((l) => l?.w as number));
     },
     [xs, ws, count],
   );
@@ -292,7 +297,10 @@ function SegmentedControlInner<T extends string>({
     let ready = n === count && n > 0;
     for (let i = 0; ready && i < n; i++) if (w[i] === undefined) ready = false;
     if (!ready) return { opacity: 0, width: 0, transform: [{ translateX: 0 }] };
-    const input = Array.from({ length: n }, (_, i) => i);
+    // A plain loop: the compiler hoists an Array.from callback out of the worklet, and calling it
+    // on the UI thread throws.
+    const input: number[] = [];
+    for (let i = 0; i < n; i++) input.push(i);
     const p = progress.get();
     return {
       opacity: 1,
@@ -300,6 +308,90 @@ function SegmentedControlInner<T extends string>({
       transform: [{ translateX: n === 1 ? x[0] : interpolate(p, input, x) }],
     };
   });
+
+  // ── Drag (track) ──
+  // Like iOS: drag the thumb across the track; the label under it lights up with a haptic tick as it
+  // crosses into each segment, and on release it settles on the nearest one and selects it. Taps still
+  // go to the segments: the pan only starts after a few px of horizontal travel, and vertical moves
+  // fail it so a parent ScrollView keeps scrolling.
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const dragging = useSharedValue(false);
+  const lastDragIndex = useSharedValue(-1);
+
+  const onDragCross = useCallback(
+    (i: number) => {
+      setDragIndex(i);
+      if (haptics) haptic.selection();
+    },
+    [haptics],
+  );
+  const onDragEnd = useCallback(
+    (i: number) => {
+      setDragIndex(null);
+      const option = options[i];
+      if (!option || option.disabled || option.value === selected) {
+        // Released over the current or a disabled segment: settle back on the selection.
+        progress.set(withSpring(Math.max(0, selectedIndex), THUMB_SPRING));
+        return;
+      }
+      // The crossing already ticked, so no extra haptic here.
+      if (!controlled) setInner(option.value);
+      onValueChange?.(option.value);
+    },
+    [options, selected, selectedIndex, controlled, onValueChange, progress],
+  );
+
+  const pan = useMemo(() => {
+    // Fractional segment index under x: 0 at the first segment's centre, 1 at the second's, ...
+    const indexAt = (fx: number) => {
+      'worklet';
+      const x = xs.get();
+      const w = ws.get();
+      const n = x.length;
+      if (n === 0) return -1;
+      for (let i = 0; i < n; i++) if (w[i] === undefined) return -1;
+      if (fx <= x[0] + w[0] / 2) return 0;
+      for (let i = 0; i < n - 1; i++) {
+        const a = x[i] + w[i] / 2;
+        const b = x[i + 1] + w[i + 1] / 2;
+        if (fx <= b) return i + (fx - a) / (b - a);
+      }
+      return n - 1;
+    };
+    return Gesture.Pan()
+      .enabled(!disabled && !pills)
+      .activeOffsetX([-6, 6])
+      .failOffsetY([-12, 12])
+      .onStart((e) => {
+        const p = indexAt(e.x);
+        if (p < 0) return;
+        dragging.set(true);
+        lastDragIndex.set(-1);
+        progress.set(withSpring(p, FOLLOW_SPRING));
+      })
+      .onUpdate((e) => {
+        if (!dragging.get()) return;
+        const p = indexAt(e.x);
+        if (p < 0) return;
+        progress.set(withSpring(p, FOLLOW_SPRING));
+        const nearest = Math.round(p);
+        if (nearest !== lastDragIndex.get()) {
+          // The first report only sets the highlight; ticks are for crossings.
+          if (lastDragIndex.get() >= 0) scheduleOnRN(onDragCross, nearest);
+          else scheduleOnRN(setDragIndex, nearest);
+          lastDragIndex.set(nearest);
+        }
+      })
+      .onEnd(() => {
+        if (!dragging.get()) return;
+        const nearest = Math.round(progress.get());
+        progress.set(withSpring(nearest, THUMB_SPRING));
+        scheduleOnRN(onDragEnd, nearest);
+      })
+      .onFinalize(() => {
+        dragging.set(false);
+      });
+  }, [disabled, pills, xs, ws, progress, dragging, lastDragIndex, onDragCross, onDragEnd]);
 
   // Pills: keep the selected pill in view.
   useEffect(() => {
@@ -321,6 +413,7 @@ function SegmentedControlInner<T extends string>({
       index={index}
       option={option}
       selected={option.value === selected}
+      highlighted={dragIndex != null ? index === dragIndex : option.value === selected}
       disabled={disabled || !!option.disabled}
       tabbable={option.value === tabStop}
       semantics={semantics}
@@ -374,36 +467,38 @@ function SegmentedControlInner<T extends string>({
   }
 
   return (
-    <XStack
-      {...groupProps}
-      position="relative"
-      alignSelf={stretch ? 'stretch' : 'flex-start'}
-      width={stretch ? '100%' : undefined}
-      height={sizing.track}
-      padding={sizing.pad}
-      borderRadius={999}
-      backgroundColor={colors.track as ColorTokens}
-      opacity={disabled ? 0.5 : 1}
-      {...rest}
-    >
-      <Animated.View
-        aria-hidden
-        pointerEvents="none"
-        style={[
-          {
-            position: 'absolute',
-            top: sizing.pad,
-            bottom: sizing.pad,
-            left: 0,
-            borderRadius: 999,
-          },
-          thumbStyle,
-        ]}
+    <GestureDetector gesture={pan} touchAction="pan-y">
+      <XStack
+        {...groupProps}
+        position="relative"
+        alignSelf={stretch ? 'stretch' : 'flex-start'}
+        width={stretch ? '100%' : undefined}
+        height={sizing.track}
+        padding={sizing.pad}
+        borderRadius={999}
+        backgroundColor={colors.track as ColorTokens}
+        opacity={disabled ? 0.5 : 1}
+        {...rest}
       >
-        <Thumb color={colors.thumb as ColorTokens} dark={dark} />
-      </Animated.View>
-      {segments}
-    </XStack>
+        <Animated.View
+          aria-hidden
+          pointerEvents="none"
+          style={[
+            {
+              position: 'absolute',
+              top: sizing.pad,
+              bottom: sizing.pad,
+              left: 0,
+              borderRadius: 999,
+            },
+            thumbStyle,
+          ]}
+        >
+          <Thumb color={colors.thumb as ColorTokens} dark={dark} />
+        </Animated.View>
+        {segments}
+      </XStack>
+    </GestureDetector>
   );
 }
 
@@ -431,6 +526,8 @@ type SegmentProps = {
   index: number;
   option: SegmentedControlOption<any>;
   selected: boolean;
+  /** Drawn as the active segment: the selection, or the segment under a dragging thumb. */
+  highlighted: boolean;
   disabled: boolean;
   tabbable: boolean;
   semantics: 'tabs' | 'radio';
@@ -450,6 +547,7 @@ const Segment = memo(function Segment({
   index,
   option,
   selected,
+  highlighted,
   disabled,
   tabbable,
   semantics,
@@ -465,10 +563,10 @@ const Segment = memo(function Segment({
   onSegmentLayout,
 }: SegmentProps) {
   const theme = useTheme();
-  const textColor = (selected ? colors.active : colors.inactive) as ColorTokens;
+  const textColor = (highlighted ? colors.active : colors.inactive) as ColorTokens;
   const label = option.accessibilityLabel ?? (typeof option.label === 'string' ? option.label : undefined);
   const iconNode = option.icon
-    ? renderIcon(option.icon, sizing.icon, resolveColor(theme, selected ? colors.active : colors.inactive))
+    ? renderIcon(option.icon, sizing.icon, resolveColor(theme, highlighted ? colors.active : colors.inactive))
     : null;
   const pillBg = (selected ? colors.thumb : colors.track) as string;
 
@@ -521,7 +619,7 @@ const Segment = memo(function Segment({
           fontFamily={font}
           fontSize={pills ? sizing.pillFontSize : sizing.fontSize}
           lineHeight={pills ? sizing.pillLineHeight : sizing.lineHeight}
-          fontWeight={pills || selected ? '500' : '400'}
+          fontWeight={pills || highlighted ? '500' : '400'}
           color={textColor}
           numberOfLines={1}
           whiteSpace="nowrap"
