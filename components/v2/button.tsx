@@ -2,7 +2,7 @@ import { isValidElement, type ComponentType, type ReactNode } from 'react';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { css, useReducedMotion } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
-import { GlassSurface, LiquidView, glassRadius, useGlass, useLiquidPress } from '@/components/v2/glass';
+import { GlassSurface, LiquidView, glassRadius, glassTint, useGlass, useLiquidPress } from '@/components/v2/glass';
 import { haptic } from '@/components/v2/haptics';
 import {
   Text,
@@ -248,7 +248,7 @@ export function Button({
           enabled={glassOn}
           radius={radius}
           inset={1}
-          tint={rest.backgroundColor == null ? tokens.bg : undefined}
+          tint={glassTint(rest.backgroundColor, tokens.bg)}
         />
       )}
       {liquid.enabled && GLOW[variant] > 0 ? (

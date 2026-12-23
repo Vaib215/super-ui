@@ -13,7 +13,7 @@ import {
   type ViewProps,
   type XStackProps,
 } from 'tamagui';
-import { GlassSurface, LiquidView, glassRadius, useGlass, useLiquidPress } from '@/components/v2/glass';
+import { GlassSurface, LiquidView, glassRadius, glassTint, useGlass, useLiquidPress } from '@/components/v2/glass';
 
 export type NavHeaderProps = Omit<XStackProps, 'children'> & {
   /** Shows a round back button on the left and calls this when it's pressed. */
@@ -155,7 +155,7 @@ function NavHeaderBack({ size = 40, onPress, children, glass, ...rest }: NavHead
         enabled={glassOn}
         radius={radius}
         inset={1}
-        tint={rest.backgroundColor == null ? 'color1' : undefined}
+        tint={glassTint(rest.backgroundColor, 'color1')}
       />
       {liquid.enabled ? (
         <Animated.View

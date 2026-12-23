@@ -18,7 +18,7 @@ import {
   type ViewProps,
   type XStackProps,
 } from 'tamagui';
-import { GlassSurface, LiquidView, glassRadius, useGlass, useLiquidPress } from '@/components/v2/glass';
+import { GlassSurface, LiquidView, glassRadius, glassTint, useGlass, useLiquidPress } from '@/components/v2/glass';
 
 export type ChipVariant = 'subtle' | 'outline' | 'solid';
 /** `tag` is a compact uppercase label with small corners, e.g. "BUY". */
@@ -248,7 +248,7 @@ function ChipRoot({
         enabled={glassOn && pressable}
         radius={radius}
         inset={1}
-        tint={rest.backgroundColor == null ? tokens.bg : undefined}
+        tint={glassTint(rest.backgroundColor, tokens.bg)}
       />
       {liquid.enabled ? (
         <Animated.View

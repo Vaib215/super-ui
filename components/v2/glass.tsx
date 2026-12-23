@@ -151,6 +151,19 @@ function GlassLayer({
 }
 
 /**
+ * Tint for `GlassSurface` when a caller can override the surface's `backgroundColor` through props:
+ * their resting color if given (without any `hover:` / `press:` clauses), else the default. Untinted
+ * light glass over a dark custom fill would turn the surface grey. A color that isn't a string
+ * can't be read here, so it gets no tint.
+ */
+export function glassTint(backgroundColor: unknown, fallback: string): string | undefined {
+  if (backgroundColor == null) return fallback;
+  if (typeof backgroundColor !== 'string') return undefined;
+  const resting = backgroundColor.replace(/(^|\s)\$?[\w-]+:(?:[^\s(]*\([^)]*\)|\S+)/g, ' ').trim();
+  return resting || fallback;
+}
+
+/**
  * Radius for `GlassSurface` when a caller can override the surface's `borderRadius` (and height)
  * through props: their number if given, else the default, capped at half the height so a 999
  * pill stays a capsule.

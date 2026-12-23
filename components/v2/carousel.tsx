@@ -23,7 +23,7 @@ import Animated, {
   type WithSpringConfig,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { GlassSurface, LiquidView, glassRadius, useGlass, useLiquidPress } from '@/components/v2/glass';
+import { GlassSurface, LiquidView, glassRadius, glassTint, useGlass, useLiquidPress } from '@/components/v2/glass';
 import { haptic } from '@/components/v2/haptics';
 import { View, XStack, YStack, type ViewProps, type XStackProps, type YStackProps } from 'tamagui';
 
@@ -617,7 +617,7 @@ function ControlButton({
     <GlassSurface
       enabled={glassOn && !disabled}
       radius={radius}
-      tint={rest.backgroundColor == null ? 'color3' : undefined}
+      tint={glassTint(rest.backgroundColor, 'color3')}
     />
   );
 
