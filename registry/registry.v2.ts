@@ -792,7 +792,7 @@ import { IconList } from '@/components/v2/icon-list';
     files: [{ path: 'components/v2/list-group.tsx' }, { path: 'components/v2/button.tsx' }, { path: 'components/v2/haptics.ts' }, { path: 'components/v2/glass.tsx' }],
     dependencies: ['tamagui', 'react-native-gesture-handler', 'react-native-worklets', '@tamagui/lucide-icons-2', 'react-native-reanimated', 'react-native-svg', 'expo-haptics', 'expo-glass-effect'],
     description:
-      'Grouped rows with a header, total or link. Leading icons or step markers, subtitles, colored values, small trailing buttons and chevrons; inset, outlined or plain with solid or dashed dividers. Pressable, memoised rows. Rows have no haptic; the action button gives a light impact. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
+      'Grouped rows with a header, total or link. Leading icons or step markers, subtitles, colored values, small trailing buttons and chevrons; inset, outlined or plain with solid or dashed dividers. Titles can be elements, e.g. text with a chip. Pressable, memoised rows; on plain rows the pressed fill extends 12px past the content with rounded corners. Rows have no haptic; the action button gives a light impact. setHapticsEnabled(false) from haptics.ts silences every v2 haptic app-wide.',
     example: `import { Landmark, User } from '@tamagui/lucide-icons-2';
 import { ListGroup } from '@/components/v2/list-group';
 

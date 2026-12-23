@@ -127,7 +127,7 @@ export default function StoryViewerShowcase() {
 
           <ComponentPreview
             title="On its own route"
-            description="The viewer fills its parent and doesn't present itself. Give it a stack route that slides up; it never claims vertical pans, so the native swipe down to dismiss works. Leave presentation out: iOS has no such swipe on a fullScreenModal. The status bar should be light. The button opens it in a Modal."
+            description="The viewer fills its parent and doesn't present itself. Give it a stack route that slides up; it never claims vertical pans, so the native swipe down to dismiss works. Leave presentation out: iOS has no such swipe on a fullScreenModal. To zoom out of a card on iOS 18+ use Expo Router's Link.AppleZoom instead, with no animation or gestureDirection on the route. The status bar should be light. The button opens it in a Modal."
             code={`// app/_layout.tsx
 <Stack.Screen
   name="story/[id]"

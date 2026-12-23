@@ -275,11 +275,20 @@ function Divider({ dashed, color, inset }: { dashed: boolean; color: ColorTokens
 
 // ── Item ─────────────────────────────────────────────────────────
 
+/** How far a plain row's hover and pressed fill extends past its content, and its corner radius. */
+const PLAIN_BLEED = 12;
+/** A caller that sets any of these places the row's sides itself, so the fill isn't extended. */
+const SIDE_PROPS = [
+  'padding', 'paddingHorizontal', 'paddingLeft', 'paddingRight', 'paddingStart', 'paddingEnd', 'p', 'px', 'pl', 'pr',
+  'margin', 'marginHorizontal', 'marginLeft', 'marginRight', 'marginStart', 'marginEnd', 'm', 'mx', 'ml', 'mr',
+];
+
 export type ListGroupItemProps = Omit<XStackProps, 'children' | 'title' | 'role'> & {
   /** Leading icon (lucide component), avatar, or a `ListGroup.Marker`. */
   leading?: ListGroupIcon;
   /** `plain` bare icon, `circle` icon in a grey circle, `outline` icon in a white bordered circle. */
   leadingStyle?: ListGroupLeadingStyle;
+  /** Text, or an element rendered as given (e.g. an XStack with a Text and a Chip). */
   title: ReactNode;
   /** Muted line under the title. Strings and `ListGroup.Note` runs render as one line of text. */
   subtitle?: ReactNode;
@@ -299,7 +308,7 @@ export type ListGroupItemProps = Omit<XStackProps, 'children' | 'title' | 'role'
   /** `button` (default) or `link` for rows that navigate. */
   role?: 'button' | 'link';
   disabled?: boolean;
-  /** Props for the title text. */
+  /** Props for a text title, e.g. its color or size. */
   titleProps?: TextProps;
   /** Props for a text subtitle, e.g. its color or size. */
   subtitleProps?: TextProps;
@@ -332,6 +341,11 @@ function ListGroupItemImpl({
   const hasAction = actionLabel != null;
   const showChevron = chevron ?? (interactive && !hasAction);
   const hasSubtitle = subtitle != null;
+  // Plain rows have no side padding, so their fill reaches out past the icon and chevron.
+  const bleed =
+    variant === 'plain' && pressable && SIDE_PROPS.every((p) => (rest as Record<string, unknown>)[p] == null)
+      ? PLAIN_BLEED
+      : 0;
 
   let lead: ReactNode = null;
   if (leading != null) {
@@ -398,7 +412,9 @@ function ListGroupItemImpl({
       ai="center"
       gap={leadingStyle === 'plain' ? 16 : 14}
       minHeight={48}
-      paddingHorizontal={v.padX}
+      paddingHorizontal={v.padX + bleed}
+      marginHorizontal={bleed ? -bleed : undefined}
+      borderRadius={bleed || undefined}
       paddingVertical={hasAction ? 18 : strong ? 18 : hasSubtitle ? 12 : 14}
       backgroundColor={
         pressable
@@ -417,16 +433,21 @@ function ListGroupItemImpl({
     >
       {lead}
       <YStack flexGrow={1} flexShrink={1} flexBasis={0} minWidth={0} gap={strong ? 4 : 2}>
-        <Text
-          fontFamily={font}
-          fontSize={strong ? 16 : 15}
-          lineHeight={strong ? '22px' : '21px'}
-          fontWeight={strong ? '600' : '400'}
-          color="color12"
-          {...titleProps}
-        >
-          {title}
-        </Text>
+        {isTextLike(title) ? (
+          <Text
+            fontFamily={font}
+            fontSize={strong ? 16 : 15}
+            lineHeight={strong ? '22px' : '21px'}
+            fontWeight={strong ? '600' : '400'}
+            color="color12"
+            {...titleProps}
+          >
+            {title}
+          </Text>
+        ) : (
+          // Not inside a Text: iOS would clip a chip to the line.
+          title
+        )}
         {hasSubtitle &&
           (isTextLike(subtitle) ? (
             <Text fontFamily={font} fontSize={13} lineHeight="18px" color="color10" {...subtitleProps}>
@@ -534,7 +555,9 @@ function ListGroupMarker({
 function isTextLike(node: ReactNode): boolean {
   if (typeof node === 'string' || typeof node === 'number') return true;
   if (Array.isArray(node)) return node.every((n) => n == null || typeof n === 'boolean' || isTextLike(n));
-  return isValidElement(node) && (node.type === ListGroupNote || node.type === Text);
+  if (!isValidElement(node)) return false;
+  if (node.type === Fragment) return isTextLike((node.props as { children?: ReactNode }).children);
+  return node.type === ListGroupNote || node.type === Text;
 }
 
 function renderIcon(icon: ListGroupIcon, size: number, color: string) {

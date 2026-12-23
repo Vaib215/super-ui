@@ -12,10 +12,11 @@ import {
 } from '@tamagui/lucide-icons-2';
 import { useCallback, useState } from 'react';
 import { Platform, ScrollView } from 'react-native';
-import { Text, View, YStack } from 'tamagui';
+import { Text, View, XStack, YStack } from 'tamagui';
 
 import { ComponentPreview } from '@/components/ui/component-preview';
 import { InstallCommand } from '@/components/ui/install-command';
+import { Chip } from '@/components/v2/chip';
 import { ListGroup } from '@/components/v2/list-group';
 
 const noop = () => {};
@@ -92,7 +93,7 @@ export default function ListGroupShowcase() {
 
           <ComponentPreview
             title="Default"
-            description='An account screen: an inset grey group, then plain sections with small grey headers. Pressable rows get a chevron, hover and press fills and a focus ring. A muted value sits before the chevron.'
+            description='An account screen: an inset grey group, then plain sections with small grey headers. Pressable rows get a chevron, hover and press fills and a focus ring. On plain rows the fill reaches 12px past the content with rounded corners, unless the row sets its own side padding or margin. A muted value sits before the chevron. A title can be an element, e.g. text with a chip.'
             code={`<ListGroup variant="inset">
   <ListGroup.Item leading={CalendarDays} title="Your plan" value="Month 4 of 13" valueTone="muted" onPress={open} />
   <ListGroup.Item leading={ChartLine} title="Current value" value="₹1,04,820" onPress={open} />
@@ -101,6 +102,16 @@ export default function ListGroupShowcase() {
 <ListGroup title="Plan & rewards">
   <ListGroup.Item leading={User} title="Refer a friend, get 1 month free" onPress={open} />
   <ListGroup.Item leading={Plus} title="Add money" onPress={open} />
+  <ListGroup.Item
+    leading={Wallet}
+    title={
+      <XStack ai="center" gap={8}>
+        <Text fontSize={15} lineHeight="21px" color="color12">Autopay</Text>
+        <Chip size="tag" tone="positive">New</Chip>
+      </XStack>
+    }
+    onPress={open}
+  />
 </ListGroup>
 
 <ListGroup title="Account">
@@ -126,6 +137,20 @@ export default function ListGroupShowcase() {
                 <ListGroup title="Plan & rewards">
                   <ListGroup.Item leading={User} title="Refer a friend, get 1 month free" onPress={noop} />
                   <ListGroup.Item leading={Plus} title="Add money" onPress={noop} />
+                  <ListGroup.Item
+                    leading={Wallet}
+                    title={
+                      <XStack ai="center" gap={8}>
+                        <Text fontSize={15} lineHeight="21px" color="color12">
+                          Autopay
+                        </Text>
+                        <Chip size="tag" tone="positive">
+                          New
+                        </Chip>
+                      </XStack>
+                    }
+                    onPress={noop}
+                  />
                 </ListGroup>
                 <ListGroup title="Account">
                   <ListGroup.Item leading={User} title="Personal details" onPress={noop} />
