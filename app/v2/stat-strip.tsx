@@ -203,7 +203,7 @@ export default function StatStripShowcase() {
           >
             <Frame>
               <YStack gap={12} padding={16} borderRadius={16} backgroundColor="white" borderWidth={1} borderColor="color4">
-                <Text fontSize={30} lineHeight={36} fontWeight="600" color="green10">
+                <Text fontSize={30} lineHeight="36px" fontWeight="600" color="green10">
                   +₹2,840
                 </Text>
                 <StatStrip align="start" itemPaddingHorizontal={16} backgroundColor="transparent" paddingHorizontal={0}>

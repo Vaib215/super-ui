@@ -15,7 +15,9 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withDelay,
   withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -317,6 +319,16 @@ function SegmentedControlInner<T extends string>({
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const dragging = useSharedValue(false);
   const lastDragIndex = useSharedValue(-1);
+  // Raised for a moment after a drag ends. On the web the release also clicks the segment the drag
+  // started on, which would select it again; presses while it's up are ignored.
+  const justDragged = useSharedValue(0);
+  const pressSelect = useCallback(
+    (v: T) => {
+      if (dragging.get() || justDragged.get() > 0) return;
+      select(v);
+    },
+    [dragging, justDragged, select],
+  );
 
   const onDragCross = useCallback(
     (i: number) => {
@@ -382,16 +394,21 @@ function SegmentedControlInner<T extends string>({
           lastDragIndex.set(nearest);
         }
       })
-      .onEnd(() => {
+      .onEnd((e) => {
         if (!dragging.get()) return;
-        const nearest = Math.round(progress.get());
+        justDragged.set(1);
+        justDragged.set(withDelay(250, withTiming(0, { duration: 0 })));
+        // Where the finger let go, not where the chasing spring has got to, so a quick flick
+        // still lands on the segment it was released over.
+        const p = indexAt(e.x);
+        const nearest = Math.round(p >= 0 ? p : progress.get());
         progress.set(withSpring(nearest, THUMB_SPRING));
         scheduleOnRN(onDragEnd, nearest);
       })
       .onFinalize(() => {
         dragging.set(false);
       });
-  }, [disabled, pills, xs, ws, progress, dragging, lastDragIndex, onDragCross, onDragEnd]);
+  }, [disabled, pills, xs, ws, progress, dragging, lastDragIndex, justDragged, onDragCross, onDragEnd]);
 
   // Pills: keep the selected pill in view.
   useEffect(() => {
@@ -423,7 +440,7 @@ function SegmentedControlInner<T extends string>({
       colors={colors}
       font={fontFamily as TextProps['fontFamily']}
       reducedMotion={reducedMotion}
-      select={select}
+      select={pressSelect}
       move={move}
       setNode={setNode}
       onSegmentLayout={onSegmentLayout}
