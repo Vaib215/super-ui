@@ -29,7 +29,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { Text, View, XStack, YStack, type ColorTokens, type TextProps, type ViewProps } from 'tamagui';
 
 import { Button, type ButtonProps } from '@/components/v2/button';
-import { GlassSurface, useGlass } from '@/components/v2/glass';
+import { GlassSurface, LiquidView, useGlass, useLiquidPress, type LiquidPress } from '@/components/v2/glass';
 import { Sheet, type SheetProps } from '@/components/v2/sheet';
 
 /** Seconds between progress events from the player. The bar eases between them. */
@@ -96,8 +96,10 @@ export type VideoSheetProps = Omit<SheetProps, 'children' | 'title'> & {
   fontFamily?: string;
   /**
    * Liquid Glass (iOS 26+, clear style) under the play glyph and the mute button, which keep their
-   * dark translucent fill, and on a `secondary` play button. Defaults to the `GlassProvider` setting
-   * (on). Off on Android, web and with Reduce Transparency.
+   * dark translucent fill, and on the play button. The mute button and the play glyph (pressed by a
+   * tap on the video) take the liquid press: they swell under the finger, lean after it while held
+   * and spring back on release. Defaults to the `GlassProvider` setting (on). Off on Android, web and
+   * with Reduce Transparency.
    */
   glass?: boolean;
   /** Extra content between the caption and the button. */
@@ -373,6 +375,65 @@ function VideoSheetContent({
   };
 
   const showPoster = poster != null && !firstFrame;
+  // Liquid press (glass only): the mute button, and the play glyph while it shows (a tap on the
+  // video presses it).
+  const muteLiquid = useLiquidPress(glassOn && showMuteToggle);
+  const glyphLiquid = useLiquidPress(glassOn && hideButton && !playing);
+
+  const tapArea = (
+    <View
+      position="absolute"
+      top={0}
+      left={0}
+      right={0}
+      bottom={SCRUB_HIT}
+      role="button"
+      aria-label={playing ? pauseLabel : playLabel}
+      tabIndex={0}
+      onPress={toggle}
+      onKeyDown={(e: any) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        toggle();
+      }}
+      cursor="pointer"
+      outlineStyle="focus-visible:solid"
+      outlineWidth="focus-visible:2px"
+      outlineColor="focus-visible:blue8"
+      outlineOffset={-2}
+      borderRadius={20}
+    />
+  );
+
+  const muteIcon = (
+    <View aria-hidden>{muted ? <VolumeX size={16} color="white" /> : <Volume2 size={16} color="white" />}</View>
+  );
+  const muteProps = {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    ai: 'center',
+    jc: 'center',
+    role: 'button',
+    'aria-label': muted ? 'Unmute' : 'Mute',
+    'aria-pressed': muted,
+    tabIndex: 0,
+    onPress: toggleMute,
+    onKeyDown: (e: any) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      toggleMute();
+    },
+    cursor: 'pointer',
+    hitSlop: 8,
+    outlineStyle: 'focus-visible:solid',
+    outlineWidth: 'focus-visible:2px',
+    outlineColor: 'focus-visible:blue8',
+  } as const;
 
   return (
     <>
@@ -408,66 +469,26 @@ function VideoSheetContent({
           {hideButton ? (
             <PlayGlyph
               glass={glassOn}
+              liquid={glyphLiquid}
               visible={!playing}
               // Give autoPlay a moment to start before offering a play button it doesn't need.
               delay={autoPlay && !firstFrame ? 800 : 0}
             />
           ) : null}
           {/* Tap anywhere above the scrub bar to play or pause. */}
-          <View
-            position="absolute"
-            top={0}
-            left={0}
-            right={0}
-            bottom={SCRUB_HIT}
-            role="button"
-            aria-label={playing ? pauseLabel : playLabel}
-            tabIndex={0}
-            onPress={toggle}
-            onKeyDown={(e: any) => {
-              if (e.key !== 'Enter' && e.key !== ' ') return;
-              e.preventDefault();
-              toggle();
-            }}
-            cursor="pointer"
-            outlineStyle="focus-visible:solid"
-            outlineWidth="focus-visible:2px"
-            outlineColor="focus-visible:blue8"
-            outlineOffset={-2}
-            borderRadius={20}
-          />
+          {glassOn ? <GestureDetector gesture={glyphLiquid.gesture}>{tapArea}</GestureDetector> : tapArea}
           {showMuteToggle ? (
-            <View
-              position="absolute"
-              top={10}
-              right={10}
-              width={32}
-              height={32}
-              borderRadius={16}
-              backgroundColor="rgba(0,0,0,0.45)"
-              ai="center"
-              jc="center"
-              role="button"
-              aria-label={muted ? 'Unmute' : 'Mute'}
-              aria-pressed={muted}
-              tabIndex={0}
-              onPress={toggleMute}
-              onKeyDown={(e: any) => {
-                if (e.key !== 'Enter' && e.key !== ' ') return;
-                e.preventDefault();
-                toggleMute();
-              }}
-              cursor="pointer"
-              hitSlop={8}
-              outlineStyle="focus-visible:solid"
-              outlineWidth="focus-visible:2px"
-              outlineColor="focus-visible:blue8"
-            >
-              <GlassSurface enabled={glassOn} radius={16} variant="clear" colorScheme="dark" interactive />
-              <View aria-hidden>
-                {muted ? <VolumeX size={16} color="white" /> : <Volume2 size={16} color="white" />}
-              </View>
-            </View>
+            glassOn ? (
+              <GestureDetector gesture={muteLiquid.gesture}>
+                <LiquidView {...muteProps} style={muteLiquid.style} onLayout={muteLiquid.onLayout}>
+                  <GlassSurface enabled radius={16} variant="clear" colorScheme="dark" />
+                  <Glow liquid={muteLiquid} radius={16} />
+                  {muteIcon}
+                </LiquidView>
+              </GestureDetector>
+            ) : (
+              <View {...muteProps}>{muteIcon}</View>
+            )
           ) : null}
           <Scrubber
             progress={progress}
@@ -538,7 +559,17 @@ function VideoSheetContent({
  * With `hideButton`, the only control is a tap on the video: a round play glyph sits in the
  * middle while paused, so tapping shows something, and fades away as playback resumes.
  */
-function PlayGlyph({ visible, delay, glass }: { visible: boolean; delay: number; glass: boolean }) {
+function PlayGlyph({
+  visible,
+  delay,
+  glass,
+  liquid,
+}: {
+  visible: boolean;
+  delay: number;
+  glass: boolean;
+  liquid: LiquidPress;
+}) {
   const reducedMotion = useReducedMotion();
   const shown = useSharedValue(0);
 
@@ -552,14 +583,36 @@ function PlayGlyph({ visible, delay, glass }: { visible: boolean; delay: number;
     opacity: shown.get(),
     transform: [{ scale: 0.9 + 0.1 * shown.get() }],
   }));
+  const glyph = <Play size={24} color="white" fill="white" style={{ marginLeft: 3 }} />;
 
   return (
     <View position="absolute" top={0} left={0} right={0} bottom={SCRUB_HIT} ai="center" jc="center" pointerEvents="none" aria-hidden>
-      <Animated.View style={[styles.glyph, style]}>
-        <GlassSurface enabled={glass} radius={28} variant="clear" colorScheme="dark" />
-        <Play size={24} color="white" fill="white" style={{ marginLeft: 3 }} />
-      </Animated.View>
+      {glass ? (
+        // The liquid press on its own layer: the glyph's fade sets its own transform.
+        <Animated.View style={liquid.style} onLayout={liquid.onLayout}>
+          <Animated.View style={[styles.glyph, style]}>
+            <GlassSurface enabled radius={28} variant="clear" colorScheme="dark" />
+            <Glow liquid={liquid} radius={28} />
+            {glyph}
+          </Animated.View>
+        </Animated.View>
+      ) : (
+        <Animated.View style={[styles.glyph, style]}>{glyph}</Animated.View>
+      )}
     </View>
+  );
+}
+
+/** The liquid press highlight: a faint white fill that comes up with the press. */
+function Glow({ liquid, radius }: { liquid: LiquidPress; radius: number }) {
+  return (
+    <Animated.View
+      aria-hidden
+      pointerEvents="none"
+      style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius }, liquid.glowStyle]}
+    >
+      <View flex={1} borderRadius={radius} backgroundColor="white" opacity={0.14} />
+    </Animated.View>
   );
 }
 

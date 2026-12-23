@@ -73,8 +73,8 @@ export type HeroHeaderProps = Omit<YStackProps, 'children' | 'title'> & {
   /** Accessible label for the back button. Default "Back". */
   backLabel?: string;
   /**
-   * Liquid Glass on the back button (iOS 26+). Defaults to the `GlassProvider` setting (on). Off on
-   * Android, web and with Reduce Transparency.
+   * Liquid Glass on the back button (iOS 26+), with the liquid press. Defaults to the
+   * `GlassProvider` setting (on). Off on Android, web and with Reduce Transparency.
    */
   glass?: boolean;
   /** Right side of the top row, e.g. `<NavHeader.Action>`. */

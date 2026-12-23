@@ -1,7 +1,8 @@
 import { Image, type ImageSource } from 'expo-image';
 import { isValidElement, type ComponentType, type ReactNode } from 'react';
 import { Platform } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import { GestureDetector } from 'react-native-gesture-handler';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import {
   Text,
@@ -13,7 +14,7 @@ import {
   type TextProps,
   type XStackProps,
 } from 'tamagui';
-import { GlassSurface, useGlass } from '@/components/v2/glass';
+import { GlassSurface, LiquidView, useGlass, useLiquidPress, type LiquidPress } from '@/components/v2/glass';
 
 const SERIF = Platform.select({
   web: 'ui-serif, Georgia, "Times New Roman", serif',
@@ -64,7 +65,9 @@ export type MediaCardProps = Omit<XStackProps, 'children' | 'title'> & {
   disabled?: boolean;
   /**
    * Liquid Glass (iOS 26+, clear style) under the default play circle, which keeps its tinted fill.
-   * Defaults to the `GlassProvider` setting (on). Off on Android, web and with Reduce Transparency.
+   * When the card is pressable, pressing it gives the circle the liquid press: it swells, leans
+   * after the finger while held and springs back on release. Defaults to the `GlassProvider`
+   * setting (on). Off on Android, web and with Reduce Transparency.
    */
   glass?: boolean;
   /**
@@ -105,6 +108,8 @@ export function MediaCard({
   const glassOn = useGlass(glass);
   const reducedMotion = useReducedMotion();
   const pressable = !!onPress && !disabled;
+  // The card takes the press; its play circle (the default one) shows the liquid response.
+  const liquid = useLiquidPress(glassOn && pressable && overlayIcon !== null && !isValidElement(overlayIcon));
   const font = fontFamily as TextProps['fontFamily'];
   const label =
     ariaLabel ??
@@ -143,6 +148,7 @@ export function MediaCard({
         opacity={overlayOpacity}
         size={overlaySize}
         glass={glassOn}
+        liquid={liquid}
       />
       {duration ? (
         <View
@@ -161,7 +167,7 @@ export function MediaCard({
     </View>
   );
 
-  return (
+  const card = (
     <XStack
       role={onPress ? 'button' : undefined}
       aria-label={onPress ? label : undefined}
@@ -232,6 +238,8 @@ export function MediaCard({
       {thumbnailPosition === 'right' ? thumb : null}
     </XStack>
   );
+  // Glass only: never on the web, where a gesture detector would change the card's touch-action.
+  return glassOn ? <GestureDetector gesture={liquid.gesture}>{card}</GestureDetector> : card;
 }
 
 function Overlay({
@@ -240,17 +248,19 @@ function Overlay({
   opacity,
   size,
   glass,
+  liquid,
 }: {
   icon: MediaCardIcon | null | undefined;
   fill: string;
   opacity: number;
   size: number;
   glass: boolean;
+  liquid: LiquidPress;
 }) {
   if (icon === null) return null;
   if (isValidElement(icon)) return icon;
-  return (
-    <View width={size} height={size} ai="center" jc="center">
+  const body = (
+    <>
       {/* Glass under the fill: the fill's opacity shows the glass through, as it showed the image. */}
       <GlassSurface enabled={glass} radius={size / 2} variant="clear" colorScheme="dark" />
       {/* The fill sits on its own layer so its opacity doesn't fade the icon. */}
@@ -264,6 +274,16 @@ function Overlay({
         opacity={opacity}
         style={{ backgroundColor: fill }}
       />
+      {glass ? (
+        // The liquid press highlight: a faint white fill that comes up with the press.
+        <Animated.View
+          aria-hidden
+          pointerEvents="none"
+          style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: size / 2 }, liquid.glowStyle]}
+        >
+          <View flex={1} borderRadius={size / 2} backgroundColor="white" opacity={0.14} />
+        </Animated.View>
+      ) : null}
       {icon == null ? (
         // Solid triangle on a 32 grid, as in the design: nudged right so it looks centred.
         <Svg width={size} height={size} viewBox="0 0 32 32" style={{ position: 'absolute', top: 0, left: 0 }}>
@@ -272,6 +292,15 @@ function Overlay({
       ) : (
         renderIcon(icon, Math.round(size * 0.4), '#fff')
       )}
+    </>
+  );
+  return glass ? (
+    <LiquidView width={size} height={size} ai="center" jc="center" style={liquid.style} onLayout={liquid.onLayout}>
+      {body}
+    </LiquidView>
+  ) : (
+    <View width={size} height={size} ai="center" jc="center">
+      {body}
     </View>
   );
 }

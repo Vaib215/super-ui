@@ -286,7 +286,7 @@ export default function SegmentedControlShowcase() {
 
           <ComponentPreview
             title="Liquid Glass"
-            description="On iOS 26+ the track thumb is Liquid Glass (expo-glass-effect): the same fill and shadow under glass tinted with the fill, and while dragged it rises above the labels as a glass-rimmed lens that magnifies the labels sliding through it, then settles back. Android, web, older iOS and Reduce Transparency show the flat thumb, as here. glass={false} opts out; GlassProvider from glass.tsx sets the default for every v2 component. Chip, Button (secondary), NavHeader.Back, HeroHeader, Metric (glass pill), Carousel.Prev / Next, MediaCard and VideoSheet take the same prop."
+            description="On iOS 26+ the track thumb is Liquid Glass (expo-glass-effect): the same fill and shadow under glass tinted with the fill, and while dragged it rises above the labels as a glass-rimmed lens that magnifies the labels sliding through it, then settles back. Android, web, older iOS and Reduce Transparency show the flat thumb, as here. glass={false} opts out; GlassProvider from glass.tsx sets the default for every v2 component. Chip, Button, NavHeader.Back, HeroHeader, Metric (glass pill), Carousel.Prev / Next, MediaCard and VideoSheet take the same prop. Their pressable glass surfaces also take the liquid press: they swell under the finger, lean after it while held and spring back."
             code={`import { GlassProvider } from '@/components/v2/glass';
 
 // Glass thumb on iOS 26+, flat elsewhere; glass={false} keeps it flat.

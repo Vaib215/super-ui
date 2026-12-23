@@ -1,7 +1,8 @@
 import { isValidElement, type ComponentType, type ReactNode } from 'react';
+import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { css, useReducedMotion } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
-import { GlassSurface, glassRadius, useGlass } from '@/components/v2/glass';
+import { GlassSurface, LiquidView, glassRadius, useGlass, useLiquidPress } from '@/components/v2/glass';
 import { haptic } from '@/components/v2/haptics';
 import {
   Text,
@@ -35,6 +36,9 @@ const SIZES: Record<
   md: { height: 52, paddingX: 20, fontSize: 15, icon: 18, gap: 8 },
   lg: { height: 60, paddingX: 24, fontSize: 17, icon: 20, gap: 10 },
 };
+
+/** Liquid Glass press highlight: the label color over the fill, at this opacity, at full press. */
+const GLOW: Record<ButtonVariant, number> = { primary: 0.12, secondary: 0.05, ghost: 0.06 };
 
 type Tokens = {
   bg: string;
@@ -125,9 +129,11 @@ export type ButtonProps = Omit<ViewProps, 'children' | 'size' | 'variant' | 'col
   /** Light impact on press (native only; never while disabled or loading). Defaults to true. `setHapticsEnabled(false)` from `haptics.ts` silences it app-wide. */
   haptics?: boolean;
   /**
-   * Liquid Glass on `secondary` (iOS 26+): the same white fill and outline with tinted glass on top
-   * and the glass press response. `primary` and `ghost` stay flat. Defaults to the `GlassProvider`
-   * setting (on). Off on Android, web and with Reduce Transparency.
+   * Liquid Glass (iOS 26+). `primary` and `secondary` keep their fill and outline with glass tinted
+   * by the fill on top; `ghost` has no surface at rest and shows a clear glass capsule while
+   * pressed. All three take the liquid press: the surface swells under the finger, leans after it
+   * while held and springs back on release (none while disabled or loading). Defaults to the
+   * `GlassProvider` setting (on). Off on Android, web and with Reduce Transparency.
    */
   glass?: boolean;
   children?: ReactNode;
@@ -151,7 +157,7 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const theme = useTheme();
-  const glassOn = useGlass(glass) && variant === 'secondary';
+  const glassOn = useGlass(glass);
   const dark = useThemeName().startsWith('dark');
   const reducedMotion = useReducedMotion();
   const sizing = SIZES[size];
@@ -161,6 +167,7 @@ export function Button({
   const fg = (color ?? tokens.text) as ColorTokens;
   const fgRaw = resolveColor(theme, fg);
   const inactive = disabled || loading;
+  const liquid = useLiquidPress(glassOn && !inactive);
   const press = (e: any) => {
     if (inactive) return;
     if (haptics) haptic.light();
@@ -198,51 +205,64 @@ export function Button({
       ? String(children)
       : undefined;
 
-  return (
-    <View
-      role="button"
-      aria-label={busyName}
-      aria-disabled={inactive}
-      aria-busy={loading}
-      // Stays focusable while loading so focus isn't lost mid-request.
-      tabIndex={disabled ? -1 : 0}
-      onPress={inactive ? undefined : press}
-      onKeyDown={(e: any) => {
-        if (inactive || (e.key !== 'Enter' && e.key !== ' ')) return;
-        e.preventDefault();
-        press(e);
-      }}
-      height={sizing.height}
-      paddingHorizontal={sizing.paddingX}
-      width={fullWidth ? '100%' : undefined}
-      alignSelf={fullWidth ? undefined : 'flex-start'}
-      ai="center"
-      jc="center"
-      borderRadius={4}
-      borderWidth={1}
-      borderColor={tokens.border as ColorTokens}
-      backgroundColor={
-        (inactive ? tokens.bg : `${tokens.bg} hover:${tokens.bgHover}`) as ColorTokens
-      }
-      // Glass gives its own press response; fading it would blank the glass mid-press.
-      opacity={inactive || glassOn ? undefined : variant === 'primary' ? 'press:0.88' : 'press:0.7'}
-      scale={inactive || reducedMotion ? undefined : 'press:0.985'}
-      transition={reducedMotion ? undefined : 'quick'}
-      cursor={disabled ? 'not-allowed' : loading ? 'progress' : 'pointer'}
-      userSelect="none"
-      outlineStyle="focus-visible:solid"
-      outlineWidth="focus-visible:2px"
-      outlineColor="focus-visible:blue8"
-      outlineOffset={2}
-      {...rest}
-    >
-      <GlassSurface
-        enabled={glassOn}
-        radius={glassRadius(rest.borderRadius, 4, rest.height, sizing.height)}
-        inset={1}
-        tint={rest.backgroundColor == null ? tokens.bg : undefined}
-        interactive={!inactive}
-      />
+  const ghost = variant === 'ghost';
+  const radius = glassRadius(rest.borderRadius, ghost ? sizing.height / 2 : 4, rest.height, sizing.height);
+  const surface = {
+    role: 'button',
+    'aria-label': busyName,
+    'aria-disabled': inactive,
+    'aria-busy': loading,
+    // Stays focusable while loading so focus isn't lost mid-request.
+    tabIndex: disabled ? -1 : 0,
+    onPress: inactive ? undefined : press,
+    onKeyDown: (e: any) => {
+      if (inactive || (e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault();
+      press(e);
+    },
+    height: sizing.height,
+    paddingHorizontal: sizing.paddingX,
+    width: fullWidth ? '100%' : undefined,
+    alignSelf: fullWidth ? undefined : 'flex-start',
+    ai: 'center',
+    jc: 'center',
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: tokens.border as ColorTokens,
+    backgroundColor: (inactive ? tokens.bg : `${tokens.bg} hover:${tokens.bgHover}`) as ColorTokens,
+    cursor: disabled ? 'not-allowed' : loading ? 'progress' : 'pointer',
+    userSelect: 'none',
+    outlineStyle: 'focus-visible:solid',
+    outlineWidth: 'focus-visible:2px',
+    outlineColor: 'focus-visible:blue8',
+    outlineOffset: 2,
+  } as const;
+
+  const body = (
+    <>
+      {ghost ? (
+        // No surface at rest: clear glass materializes while pressed.
+        <GlassSurface enabled={glassOn} radius={radius} variant={liquid.held ? 'clear' : 'none'} animate />
+      ) : (
+        <GlassSurface
+          enabled={glassOn}
+          radius={radius}
+          inset={1}
+          tint={rest.backgroundColor == null ? tokens.bg : undefined}
+        />
+      )}
+      {liquid.enabled && GLOW[variant] > 0 ? (
+        <Animated.View
+          aria-hidden
+          pointerEvents="none"
+          style={[
+            { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: Math.max(0, radius - 1) },
+            liquid.glowStyle,
+          ]}
+        >
+          <View flex={1} borderRadius={Math.max(0, radius - 1)} backgroundColor={fg} opacity={GLOW[variant]} />
+        </Animated.View>
+      ) : null}
       {loading ? (
         loadingText ? (
           <XStack ai="center" jc="center" gap={sizing.gap}>
@@ -272,6 +292,38 @@ export function Button({
       ) : (
         content
       )}
+    </>
+  );
+
+  if (glassOn) {
+    // The liquid press replaces the fade and shrink; the whole surface moves on the UI thread.
+    const { style, onLayout, ...props } = rest;
+    return (
+      <GestureDetector gesture={liquid.gesture}>
+        <LiquidView
+          {...surface}
+          {...props}
+          style={[style, liquid.style]}
+          onLayout={(e: any) => {
+            liquid.onLayout(e);
+            onLayout?.(e);
+          }}
+        >
+          {body}
+        </LiquidView>
+      </GestureDetector>
+    );
+  }
+
+  return (
+    <View
+      {...surface}
+      opacity={inactive ? undefined : variant === 'primary' ? 'press:0.88' : 'press:0.7'}
+      scale={inactive || reducedMotion ? undefined : 'press:0.985'}
+      transition={reducedMotion ? undefined : 'quick'}
+      {...rest}
+    >
+      {body}
     </View>
   );
 }

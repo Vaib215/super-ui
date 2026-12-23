@@ -1,6 +1,8 @@
 import { ChevronLeft } from '@tamagui/lucide-icons-2';
 import { createContext, useContext, type ReactNode } from 'react';
 import { Platform } from 'react-native';
+import { GestureDetector } from 'react-native-gesture-handler';
+import Animated from 'react-native-reanimated';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import {
   Text,
@@ -11,7 +13,7 @@ import {
   type ViewProps,
   type XStackProps,
 } from 'tamagui';
-import { GlassSurface, glassRadius, useGlass } from '@/components/v2/glass';
+import { GlassSurface, LiquidView, glassRadius, useGlass, useLiquidPress } from '@/components/v2/glass';
 
 export type NavHeaderProps = Omit<XStackProps, 'children'> & {
   /** Shows a round back button on the left and calls this when it's pressed. */
@@ -108,8 +110,9 @@ export type NavHeaderBackProps = Omit<ViewProps, 'children'> & {
   /** Icon to show instead of the chevron. */
   children?: ReactNode;
   /**
-   * Liquid Glass (iOS 26+) over the same white fill and border, with the glass press response.
-   * Defaults to the `GlassProvider` setting (on). Off on Android, web and with Reduce Transparency.
+   * Liquid Glass (iOS 26+) over the same white fill and border, with the liquid press: it swells
+   * under the finger, leans after it while held and springs back. Defaults to the `GlassProvider`
+   * setting (on). Off on Android, web and with Reduce Transparency.
    */
   glass?: boolean;
 };
@@ -120,48 +123,90 @@ export type NavHeaderBackProps = Omit<ViewProps, 'children'> & {
  */
 function NavHeaderBack({ size = 40, onPress, children, glass, ...rest }: NavHeaderBackProps) {
   const glassOn = useGlass(glass);
-  return (
-    <View
-      role="button"
-      aria-label="Back"
-      tabIndex={0}
-      onPress={onPress}
-      onKeyDown={(e: any) => {
-        if (e.key !== 'Enter' && e.key !== ' ') return;
-        e.preventDefault();
-        onPress?.(e);
-      }}
-      width={size}
-      height={size}
-      borderRadius={size / 2}
-      borderWidth={1}
-      borderColor="color5"
-      // `color1` rather than `background`: the theme's `background` is a light grey.
-      backgroundColor="color1 hover:color2 press:color3"
-      ai="center"
-      jc="center"
-      // Color-only feedback, so there's no motion to reduce.
-      transition="quick"
-      cursor="pointer"
-      hitSlop={8}
-      outlineStyle="focus-visible:solid"
-      outlineWidth="focus-visible:2px"
-      outlineColor="focus-visible:blue8"
-      outlineOffset={2}
-      {...rest}
-    >
+  const liquid = useLiquidPress(glassOn);
+  const radius = glassRadius(rest.borderRadius, size / 2, rest.height, size);
+  const surface = {
+    role: 'button',
+    'aria-label': 'Back',
+    tabIndex: 0,
+    onPress,
+    onKeyDown: (e: any) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      onPress?.(e);
+    },
+    width: size,
+    height: size,
+    borderRadius: size / 2,
+    borderWidth: 1,
+    borderColor: 'color5',
+    ai: 'center',
+    jc: 'center',
+    cursor: 'pointer',
+    hitSlop: 8,
+    outlineStyle: 'focus-visible:solid',
+    outlineWidth: 'focus-visible:2px',
+    outlineColor: 'focus-visible:blue8',
+    outlineOffset: 2,
+  } as const;
+  const body = (
+    <>
       <GlassSurface
         enabled={glassOn}
-        radius={glassRadius(rest.borderRadius, size / 2, rest.height, size)}
+        radius={radius}
         inset={1}
         tint={rest.backgroundColor == null ? 'color1' : undefined}
-        interactive
       />
+      {liquid.enabled ? (
+        <Animated.View
+          aria-hidden
+          pointerEvents="none"
+          style={[
+            { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: Math.max(0, radius - 1) },
+            liquid.glowStyle,
+          ]}
+        >
+          <View flex={1} borderRadius={Math.max(0, radius - 1)} backgroundColor="color12" opacity={0.05} />
+        </Animated.View>
+      ) : null}
       <View aria-hidden>
-        {children ?? (
-          <ChevronLeft size={Math.round(size * 0.5)} color="color12" strokeWidth={1.5} />
-        )}
+        {children ?? <ChevronLeft size={Math.round(size * 0.5)} color="color12" strokeWidth={1.5} />}
       </View>
+    </>
+  );
+
+  if (glassOn) {
+    // The liquid press (swell, lean, spring back) replaces the pressed color.
+    const { style, onLayout, ...props } = rest;
+    return (
+      <GestureDetector gesture={liquid.gesture}>
+        <LiquidView
+          {...surface}
+          // `color1` rather than `background`: the theme's `background` is a light grey.
+          backgroundColor="color1"
+          {...props}
+          style={[style, liquid.style]}
+          onLayout={(e: any) => {
+            liquid.onLayout(e);
+            onLayout?.(e);
+          }}
+        >
+          {body}
+        </LiquidView>
+      </GestureDetector>
+    );
+  }
+
+  return (
+    <View
+      {...surface}
+      // `color1` rather than `background`: the theme's `background` is a light grey.
+      backgroundColor="color1 hover:color2 press:color3"
+      // Color-only feedback, so there's no motion to reduce.
+      transition="quick"
+      {...rest}
+    >
+      {body}
     </View>
   );
 }

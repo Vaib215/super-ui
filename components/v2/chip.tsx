@@ -6,6 +6,7 @@ import {
   type ComponentType,
   type ReactNode,
 } from 'react';
+import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { css, useReducedMotion } from 'react-native-reanimated';
 import {
   Text,
@@ -17,7 +18,7 @@ import {
   type ViewProps,
   type XStackProps,
 } from 'tamagui';
-import { GlassSurface, glassRadius, useGlass } from '@/components/v2/glass';
+import { GlassSurface, LiquidView, glassRadius, useGlass, useLiquidPress } from '@/components/v2/glass';
 
 export type ChipVariant = 'subtle' | 'outline' | 'solid';
 /** `tag` is a compact uppercase label with small corners, e.g. "BUY". */
@@ -46,6 +47,9 @@ const SIZES: Record<
   md: { height: 34, paddingX: 14, fontSize: 15, icon: 16, dot: 7, check: 22, gap: 8 },
   lg: { height: 42, paddingX: 16, fontSize: 16, icon: 18, dot: 8, check: 26, gap: 10 },
 };
+
+/** Liquid Glass press highlight: the label color over the fill, at this opacity, at full press. */
+const GLOW: Record<ChipVariant, number> = { solid: 0.16, subtle: 0.05, outline: 0.04 };
 
 const VARIANTS: Record<
   ChipVariant,
@@ -146,9 +150,10 @@ export type ChipProps = Omit<XStackProps, 'children'> & {
   textProps?: TextProps;
   disabled?: boolean;
   /**
-   * Liquid Glass (iOS 26+) on a pressable chip: the same fill, tinted glass on top and the glass
-   * press response. Static chips stay flat. Defaults to the `GlassProvider` setting (on). Off on
-   * Android, web and with Reduce Transparency.
+   * Liquid Glass (iOS 26+) on a pressable chip: the same fill with tinted glass on top, and the
+   * liquid press: it swells under the finger, leans after it while held and springs back on
+   * release. Static and disabled chips stay flat. Defaults to the `GlassProvider` setting (on). Off
+   * on Android, web and with Reduce Transparency.
    */
   glass?: boolean;
   /** Label. Strings and `<Chip.Strong>` runs are laid out as one line of text. */
@@ -182,6 +187,7 @@ function ChipRoot({
     toneTokens && variant === 'subtle' ? { ...toneTokens, border: 'transparent' } : VARIANTS[variant];
   const dotColor = (toneTokens?.dot ?? 'blue10') as ColorTokens;
   const pressable = !!onPress && !disabled;
+  const liquid = useLiquidPress(glassOn && pressable);
   const isTag = size === 'tag';
   // A lone icon (no label, no trailing) makes a round button the height of the chip.
   const iconOnly = children == null && trailing == null && leading == null && !dot && !check && !!icon;
@@ -202,77 +208,126 @@ function ChipRoot({
   // A filled check circle hugs the edge, like an avatar in a pill.
   const hugsStart = leading == null && !!check;
 
+  const radius = glassRadius(rest.borderRadius, isTag ? 4 : 999, rest.height, sizing.height);
+  const surface = {
+    // Static text unless it does something.
+    role: onPress ? 'button' : undefined,
+    'aria-disabled': onPress ? disabled : undefined,
+    tabIndex: onPress ? (pressable ? 0 : -1) : undefined,
+    onPress: pressable ? onPress : undefined,
+    onKeyDown: pressable
+      ? (e: any) => {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          e.preventDefault();
+          onPress?.(e);
+        }
+      : undefined,
+    alignSelf: 'flex-start',
+    ai: 'center',
+    jc: iconOnly ? 'center' : undefined,
+    gap: sizing.gap,
+    height: sizing.height,
+    width: iconOnly ? sizing.height : undefined,
+    paddingLeft: iconOnly ? 0 : hugsStart ? (sizing.height - sizing.check) / 2 : sizing.paddingX,
+    paddingRight: iconOnly ? 0 : sizing.paddingX + (hugsStart ? 2 : 0),
+    borderRadius: isTag ? 4 : 999,
+    borderWidth: 1,
+    borderColor: tokens.border as ColorTokens,
+    opacity: disabled ? 0.5 : 1,
+    cursor: pressable ? 'pointer' : disabled && onPress ? 'not-allowed' : undefined,
+    userSelect: onPress ? 'none' : undefined,
+    outlineStyle: pressable ? 'focus-visible:solid' : undefined,
+    outlineWidth: pressable ? 'focus-visible:2px' : undefined,
+    outlineColor: pressable ? 'focus-visible:blue8' : undefined,
+    outlineOffset: 2,
+  } as const;
+
+  const body = (
+    <>
+      <GlassSurface
+        enabled={glassOn && pressable}
+        radius={radius}
+        inset={1}
+        tint={rest.backgroundColor == null ? tokens.bg : undefined}
+      />
+      {liquid.enabled ? (
+        <Animated.View
+          aria-hidden
+          pointerEvents="none"
+          style={[
+            { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: Math.max(0, radius - 1) },
+            liquid.glowStyle,
+          ]}
+        >
+          <View
+            flex={1}
+            borderRadius={Math.max(0, radius - 1)}
+            backgroundColor={(color ?? tokens.text) as ColorTokens}
+            opacity={GLOW[variant]}
+          />
+        </Animated.View>
+      ) : null}
+      {lead}
+      {children == null ? null : isTextLike(children) ? (
+        <Text
+          fontSize={sizing.fontSize}
+          color={color ?? (tokens.text as ColorTokens)}
+          numberOfLines={1}
+          {...(isTag && {
+            fontWeight: '600',
+            letterSpacing: 0.4,
+            textTransform: 'uppercase',
+            lineHeight: '14px',
+          })}
+          {...textProps}
+        >
+          {children}
+        </Text>
+      ) : (
+        children
+      )}
+      {trailing}
+    </>
+  );
+
+  if (liquid.enabled) {
+    // The liquid press replaces the color-only press feedback; the whole chip moves on the UI thread.
+    const { style, onLayout, ...props } = rest;
+    return (
+      <ChipContext.Provider value={{ size, variant, strong: tokens.strong, dot: dotColor }}>
+        <GestureDetector gesture={liquid.gesture}>
+          <LiquidView
+            flexDirection="row"
+            {...surface}
+            backgroundColor={tokens.bg as ColorTokens}
+            {...props}
+            style={[style, liquid.style]}
+            onLayout={(e: any) => {
+              liquid.onLayout(e);
+              onLayout?.(e);
+            }}
+          >
+            {body}
+          </LiquidView>
+        </GestureDetector>
+      </ChipContext.Provider>
+    );
+  }
+
   return (
     <ChipContext.Provider value={{ size, variant, strong: tokens.strong, dot: dotColor }}>
       <XStack
-        // Static text unless it does something.
-        role={onPress ? 'button' : undefined}
-        aria-disabled={onPress ? disabled : undefined}
-        tabIndex={onPress ? (pressable ? 0 : -1) : undefined}
-        onPress={pressable ? onPress : undefined}
-        onKeyDown={
-          pressable
-            ? (e: any) => {
-                if (e.key !== 'Enter' && e.key !== ' ') return;
-                e.preventDefault();
-                onPress?.(e);
-              }
-            : undefined
-        }
-        alignSelf="flex-start"
-        ai="center"
-        jc={iconOnly ? 'center' : undefined}
-        gap={sizing.gap}
-        height={sizing.height}
-        width={iconOnly ? sizing.height : undefined}
-        paddingLeft={iconOnly ? 0 : hugsStart ? (sizing.height - sizing.check) / 2 : sizing.paddingX}
-        paddingRight={iconOnly ? 0 : sizing.paddingX + (hugsStart ? 2 : 0)}
-        borderRadius={isTag ? 4 : 999}
-        borderWidth={1}
-        borderColor={tokens.border as ColorTokens}
+        {...surface}
         backgroundColor={
           (pressable
             ? `${tokens.bg} hover:${tokens.bgHover} press:${tokens.bgHover}`
             : tokens.bg) as ColorTokens
         }
-        opacity={disabled ? 0.5 : 1}
         // Color-only feedback, so there's no motion to reduce.
         transition="quick"
-        cursor={pressable ? 'pointer' : disabled && onPress ? 'not-allowed' : undefined}
-        userSelect={onPress ? 'none' : undefined}
-        outlineStyle={pressable ? 'focus-visible:solid' : undefined}
-        outlineWidth={pressable ? 'focus-visible:2px' : undefined}
-        outlineColor={pressable ? 'focus-visible:blue8' : undefined}
-        outlineOffset={2}
         {...rest}
       >
-        <GlassSurface
-          enabled={glassOn && pressable}
-          radius={glassRadius(rest.borderRadius, isTag ? 4 : 999, rest.height, sizing.height)}
-          inset={1}
-          tint={rest.backgroundColor == null ? tokens.bg : undefined}
-          interactive
-        />
-        {lead}
-        {children == null ? null : isTextLike(children) ? (
-          <Text
-            fontSize={sizing.fontSize}
-            color={color ?? (tokens.text as ColorTokens)}
-            numberOfLines={1}
-            {...(isTag && {
-              fontWeight: '600',
-              letterSpacing: 0.4,
-              textTransform: 'uppercase',
-              lineHeight: '14px',
-            })}
-            {...textProps}
-          >
-            {children}
-          </Text>
-        ) : (
-          children
-        )}
-        {trailing}
+        {body}
       </XStack>
     </ChipContext.Provider>
   );

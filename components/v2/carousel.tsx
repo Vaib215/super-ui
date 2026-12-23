@@ -23,7 +23,7 @@ import Animated, {
   type WithSpringConfig,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { GlassSurface, glassRadius, useGlass } from '@/components/v2/glass';
+import { GlassSurface, LiquidView, glassRadius, useGlass, useLiquidPress } from '@/components/v2/glass';
 import { haptic } from '@/components/v2/haptics';
 import { View, XStack, YStack, type ViewProps, type XStackProps, type YStackProps } from 'tamagui';
 
@@ -572,11 +572,14 @@ function Dot({
 
 // ── Prev / Next ──────────────────────────────────────────────────
 
+/** Liquid Glass press highlight on the grey fill: the icon color at this opacity, at full press. */
+const GLOW = 0.05;
+
 export type CarouselButtonProps = ViewProps & {
   /**
-   * Liquid Glass (iOS 26+) over the same grey fill, with the glass press response; off while
-   * disabled. Defaults to the `GlassProvider` setting (on). Off on Android, web and with Reduce
-   * Transparency.
+   * Liquid Glass (iOS 26+) over the same grey fill, with the liquid press: the button swells under
+   * the finger, leans after it while held and springs back on release. Off while disabled. Defaults
+   * to the `GlassProvider` setting (on). Off on Android, web and with Reduce Transparency.
    */
   glass?: boolean;
 };
@@ -589,34 +592,67 @@ function ControlButton({
   ...rest
 }: CarouselButtonProps & { disabled: boolean; onMove: () => void }) {
   const glassOn = useGlass(glass);
+  const liquid = useLiquidPress(glassOn && !disabled);
+  const radius = glassRadius(rest.borderRadius, 18, rest.height, 36);
+  const surface = {
+    role: 'button',
+    'aria-disabled': disabled,
+    tabIndex: disabled ? -1 : 0,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    ai: 'center',
+    jc: 'center',
+    ...FOCUS_RING,
+    opacity: disabled ? 0.4 : 1,
+    cursor: disabled ? 'not-allowed' : 'pointer',
+    onPress: disabled ? undefined : onMove,
+    onKeyDown: (e: any) => {
+      if (disabled || (e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault();
+      onMove();
+    },
+  } as const;
+  const glassLayer = (
+    <GlassSurface
+      enabled={glassOn && !disabled}
+      radius={radius}
+      tint={rest.backgroundColor == null ? 'color3' : undefined}
+    />
+  );
+
+  if (liquid.enabled) {
+    // The liquid press replaces the press fill; the whole button moves on the UI thread.
+    const { style, onLayout, ...props } = rest;
+    return (
+      <GestureDetector gesture={liquid.gesture}>
+        <LiquidView
+          {...surface}
+          backgroundColor="color3"
+          {...props}
+          style={[style, liquid.style]}
+          onLayout={(e: any) => {
+            liquid.onLayout(e);
+            onLayout?.(e);
+          }}
+        >
+          {glassLayer}
+          <Animated.View
+            aria-hidden
+            pointerEvents="none"
+            style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius }, liquid.glowStyle]}
+          >
+            <View flex={1} borderRadius={radius} backgroundColor="color12" opacity={GLOW} />
+          </Animated.View>
+          {children}
+        </LiquidView>
+      </GestureDetector>
+    );
+  }
+
   return (
-    <View
-      role="button"
-      aria-disabled={disabled}
-      tabIndex={disabled ? -1 : 0}
-      width={36}
-      height={36}
-      borderRadius={18}
-      ai="center"
-      jc="center"
-      backgroundColor="color3 hover:color4 press:color5"
-      {...FOCUS_RING}
-      opacity={disabled ? 0.4 : 1}
-      cursor={disabled ? 'not-allowed' : 'pointer'}
-      onPress={disabled ? undefined : onMove}
-      onKeyDown={(e: any) => {
-        if (disabled || (e.key !== 'Enter' && e.key !== ' ')) return;
-        e.preventDefault();
-        onMove();
-      }}
-      {...rest}
-    >
-      <GlassSurface
-        enabled={glassOn && !disabled}
-        radius={glassRadius(rest.borderRadius, 18, rest.height, 36)}
-        tint={rest.backgroundColor == null ? 'color3' : undefined}
-        interactive
-      />
+    <View {...surface} backgroundColor="color3 hover:color4 press:color5" {...rest}>
+      {glassLayer}
       {children}
     </View>
   );
