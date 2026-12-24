@@ -126,8 +126,9 @@ const toText = (v: number | string | null | undefined, decimals: number, maxDigi
 function useFormatter(locale: string, format?: (value: number) => string) {
   return useMemo(() => {
     const whole = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+    // Whatever sits between the digits of "1.5": Hermes on iOS has no `formatToParts`.
     const point =
-      new Intl.NumberFormat(locale).formatToParts(1.5).find((p) => p.type === 'decimal')?.value ?? '.';
+      new Intl.NumberFormat(locale, { minimumFractionDigits: 1 }).format(1.5).slice(1, -1) || '.';
     const formatWhole = format ?? ((n: number) => whole.format(n));
     /** Formats the text being typed, keeping a trailing point or zeros. */
     const formatText = (text: string) => {
@@ -266,7 +267,8 @@ export function AmountInput({
       : fontSize;
   const lineHeight = Math.round(size * 1.2);
 
-  const textStyle = { fontSize: size, lineHeight: isWeb ? `${lineHeight}px` : lineHeight } as const;
+  // In px on native too: Tamagui reads a bare number as a multiple of the font size.
+  const textStyle = { fontSize: size, lineHeight: `${lineHeight}px` } as const;
   const showCaret = focused && !disabled;
 
   return (
